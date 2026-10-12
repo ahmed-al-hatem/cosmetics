@@ -1,0 +1,72 @@
+import { z } from "zod";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { paymentMethodEnum } from "@/db/schema";
+
+/** أي صيغة رقم → E.164. بدون رمز دولة = تركيا */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    const phone = parsePhoneNumberFromString(value, "TR");
+    if (!phone?.isValid()) {
+      ctx.addIssue({ code: "custom", message: "invalid_phone" });
+      return z.NEVER;
+    }
+    return phone.number; // +905xxxxxxxxx
+  });
+
+export const addressFieldsSchema = z.object({
+  provinceId: z.number().int().min(1).max(81),
+  districtId: z.number().int().positive(),
+  neighborhood: z.string().trim().min(2).max(120), // Mahalle
+  street: z.string().trim().min(2).max(200), //       Cadde / Sokak
+  buildingNo: z.string().trim().min(1).max(20),
+  apartmentNo: z.string().trim().max(20).optional(),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "invalid_postal_code")
+    .optional(),
+  directions: z.string().trim().max(300).optional(),
+});
+
+export const checkoutSchema = z.object({
+  /** يولّده المتصفح مرة لكل checkout — يمنع تكرار الطلب */
+  idempotencyKey: z.uuid(),
+  turnstileToken: z.string().min(1),
+
+  /** العميل يرسل المتغير والكمية فقط — السعر يحسبه السيرفر */
+  items: z
+    .array(
+      z.object({
+        variantId: z.number().int().positive(),
+        quantity: z.number().int().min(1).max(20),
+      }),
+    )
+    .min(1)
+    .max(50),
+
+  paymentMethod: z.enum(paymentMethodEnum.enumValues),
+
+  customer: z.object({
+    fullName: z.string().trim().min(2).max(100),
+    phone: phoneSchema,
+    email: z.email().optional(),
+  }),
+
+  address: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("saved"), addressId: z.number().int().positive() }),
+    z.object({
+      kind: z.literal("new"),
+      fields: addressFieldsSchema,
+      saveToAccount: z.boolean().default(false),
+    }),
+  ]),
+
+  note: z.string().trim().max(500).optional(),
+
+  acceptTerms: z.literal(true), // عقد البيع عن بعد + المعلومات المسبقة
+  acceptKvkk: z.literal(true),
+});
+
+export type CheckoutInput = z.infer<typeof checkoutSchema>;

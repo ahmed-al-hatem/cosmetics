@@ -1,0 +1,46 @@
+import "server-only";
+import { desc } from "drizzle-orm";
+import { db, type Executor } from "@/db";
+import { exchangeRates, settings, type StoreSettings } from "@/db/schema";
+
+export const DEFAULT_SETTINGS: StoreSettings = {
+  payment_methods: { bank_transfer: true, whatsapp: true, cod: false },
+  reservation_windows: { bank_transfer: 48, whatsapp: 48 },
+  store_whatsapp: "",
+  telegram: { chatId: "" },
+  shipping: { mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 },
+  inventory: { defaultLowStockThreshold: 3, expiryWarningDays: 60 },
+  currency: { defaultForTurkey: "TRY", defaultOther: "USD" },
+};
+
+/** يدمج القيم المحفوظة فوق الافتراضية (دمج سطحي للكائنات) */
+export async function getSettings(executor: Executor = db): Promise<StoreSettings> {
+  const rows = await executor.select().from(settings);
+  const out: Record<string, unknown> = structuredClone(DEFAULT_SETTINGS);
+
+  for (const row of rows) {
+    const base = out[row.key];
+    out[row.key] =
+      base && typeof base === "object" && row.value && typeof row.value === "object"
+        ? { ...base, ...(row.value as object) }
+        : row.value;
+  }
+  return out as StoreSettings;
+}
+
+export class NoExchangeRateError extends Error {
+  constructor() {
+    super("NO_EXCHANGE_RATE");
+  }
+}
+
+/** سعر الصرف الساري = آخر صف. يرجع نص (numeric) مثل "34.2150" */
+export async function getCurrentRate(executor: Executor = db): Promise<string> {
+  const [row] = await executor
+    .select({ usdToTry: exchangeRates.usdToTry })
+    .from(exchangeRates)
+    .orderBy(desc(exchangeRates.createdAt), desc(exchangeRates.id))
+    .limit(1);
+  if (!row) throw new NoExchangeRateError();
+  return row.usdToTry;
+}
