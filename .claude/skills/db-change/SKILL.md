@@ -49,7 +49,7 @@ description: Use whenever a task needs to change src/db/schema.ts (new table, co
    ```
    تعديل بيلمس الطلبات أو المخزون أو المال = اختبار integration جديد على الأقل.
 
-7. **طبّق على main** — بس بعد ما أوافق:
+7. **طبّق على production** (Neon branch) — بس بعد ما أوافق:
    ```bash
    pnpm db:migrate
    ```
