@@ -1,0 +1,16 @@
+import { NextResponse } from "next/server";
+import { expireOverdueOrders } from "@/server/orders/expire";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * أي مجدول يستدعيه كل 15 دقيقة مع: Authorization: Bearer <CRON_SECRET>
+ * (Vercel Cron بيبعت هالـ header تلقائياً، و cron-job.org أو crontab على VPS نفس الشي)
+ */
+export async function GET(req: Request) {
+  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const result = await expireOverdueOrders();
+  return NextResponse.json(result);
+}
