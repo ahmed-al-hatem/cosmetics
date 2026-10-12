@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orderStatusHistory, orders, paymentReceipts } from "@/db/schema";
@@ -25,12 +25,13 @@ import {
 /** تخزين بالذاكرة بدل R2 — الداتابيز حقيقية (Neon test branch) */
 class MemoryStorage implements ObjectStorage {
   objects = new Map<string, { body: Uint8Array; contentType: string }>();
-  /** بيتنفّذ بعد كل put — لمحاكاة تغيير متزامن أثناء الرفع */
-  onPut: ((key: string) => Promise<void>) | null = null;
+  /** hook بعد put لطلب معيّن — لمحاكاة تغيير متزامن أثناء الرفع (لكل طلب لحاله، لأن الاختبارات concurrent) */
+  onPut = new Map<string, () => Promise<void>>();
 
   async put(bucket: Bucket, key: string, body: Uint8Array, contentType: string) {
     this.objects.set(`${bucket}/${key}`, { body, contentType });
-    await this.onPut?.(key);
+    const orderId = key.split("/")[1];
+    await this.onPut.get(orderId)?.();
   }
   async delete(bucket: Bucket, key: string) {
     this.objects.delete(`${bucket}/${key}`);
@@ -49,7 +50,9 @@ const storage = new MemoryStorage();
 
 let admin: string;
 let customer: string;
+/** متغير مختلف لكل طلب بالدور — الاختبارات concurrent وcreateOrder بيقفل المتغير */
 let catalog: Catalog;
+let variantNext = 0;
 /** متغير خاص باختبار الـ expire — الـ cron بيلغي كل طلبات الملف بنفس اللحظة */
 let expiryCatalog: Catalog;
 
@@ -57,7 +60,7 @@ beforeAll(async () => {
   setStorage(storage);
   admin = await createTestUser();
   customer = await createTestUser("customer");
-  catalog = await createCatalog([{ stock: 200 }]);
+  catalog = await createCatalog(Array.from({ length: 24 }, () => ({ stock: 200 })));
   expiryCatalog = await createCatalog([{ stock: 10 }]);
 });
 
@@ -66,13 +69,9 @@ afterAll(async () => {
   await cleanup([catalog, expiryCatalog], [admin, customer]);
 });
 
-beforeEach(() => {
-  storage.onPut = null;
-});
-
 async function newOrder(
   paymentMethod: "bank_transfer" | "whatsapp" = "bank_transfer",
-  variantId = catalog.variantIds[0],
+  variantId = catalog.variantIds[variantNext++ % catalog.variantIds.length],
 ) {
   const input = await checkoutInput({
     items: [{ variantId, quantity: 1 }],
@@ -122,9 +121,11 @@ async function setDue(orderId: string, paymentDueAt: Date | null) {
 const HOUR = 3_600_000;
 
 /* ───────────────────────── uploadReceipt ───────────────────────── */
+// كل اختبار بطلبه الخاص → concurrent. اختبار الـ expire بالآخر بيضل متسلسل
+// لأنه بيلغي كل طلبات الـ awaiting_payment بالداتابيز.
 
 describe("uploadReceipt", () => {
-  it("stores the file privately under a random key and marks the order submitted", async () => {
+  it.concurrent("stores the file privately under a random key and marks the order submitted", async () => {
     const o = await newOrder();
     const r = await uploadReceipt(o.token, file());
 
@@ -150,7 +151,7 @@ describe("uploadReceipt", () => {
     expect(h.toStatus).toBe("awaiting_payment");
   });
 
-  it("detects the type from bytes, not the name or browser MIME", async () => {
+  it.concurrent("detects the type from bytes, not the name or browser MIME", async () => {
     const o = await newOrder();
     const pdf = [..."%PDF-1.4"].map((c) => c.charCodeAt(0));
     await uploadReceipt(o.token, file(pdf, 500, "x.jpg", "image/jpeg"));
@@ -159,11 +160,11 @@ describe("uploadReceipt", () => {
     expect(row.storageKey.endsWith(".pdf")).toBe(true);
   });
 
-  it.each([
+  it.concurrent.for([
     ["exe named .jpg", () => file([0x4d, 0x5a], 1000, "a.jpg", "image/jpeg"), "FILE_TYPE_NOT_ALLOWED"],
     ["empty file", () => new File([], "a.png", { type: "image/png" }), "FILE_EMPTY"],
     ["file over 4MB", () => file(PNG, RECEIPT_MAX_BYTES + 1), "FILE_TOO_LARGE"],
-  ])("rejects %s without touching storage or the order", async (_, make, code) => {
+  ] as const)("rejects %s without touching storage or the order", async ([, make, code]) => {
     const o = await newOrder();
     await expectCode(uploadReceipt(o.token, make()), code);
     expect(storage.keysFor(o.id)).toHaveLength(0);
@@ -171,32 +172,32 @@ describe("uploadReceipt", () => {
     expect((await getOrder(o.id)).paymentStatus).toBe("pending");
   });
 
-  it("rejects an unknown tracking token", async () => {
+  it.concurrent("rejects an unknown tracking token", async () => {
     await expectCode(uploadReceipt("no-such-token", file()), "ORDER_NOT_FOUND");
   });
 
-  it("rejects non-bank-transfer orders", async () => {
+  it.concurrent("rejects non-bank-transfer orders", async () => {
     // COD معطّل بالإعدادات الافتراضية — واتساب كمان awaiting_payment فهو الحالة المهمة
     const wa = await newOrder("whatsapp");
     await expectCode(uploadReceipt(wa.token, file()), "NOT_BANK_TRANSFER");
     expect(storage.keysFor(wa.id)).toHaveLength(0);
   });
 
-  it("rejects orders that are no longer awaiting payment", async () => {
+  it.concurrent("rejects orders that are no longer awaiting payment", async () => {
     const o = await newOrder();
     await transitionOrder(o.id, "new", { actorId: admin });
     await expectCode(uploadReceipt(o.token, file()), "NOT_AWAITING_PAYMENT");
     expect(storage.keysFor(o.id)).toHaveLength(0);
   });
 
-  it("blocks a second upload while one is under review", async () => {
+  it.concurrent("blocks a second upload while one is under review", async () => {
     const o = await newOrder();
     await uploadReceipt(o.token, file());
     await expectCode(uploadReceipt(o.token, file()), "RECEIPT_UNDER_REVIEW");
     expect(storage.keysFor(o.id)).toHaveLength(1);
   });
 
-  it("allows 5 uploads per order per hour", async () => {
+  it.concurrent("allows 5 uploads per order per hour", async () => {
     const o = await newOrder();
     await db.insert(paymentReceipts).values(
       Array.from({ length: 5 }, (_, i) => ({
@@ -218,12 +219,12 @@ describe("uploadReceipt", () => {
     expect((await getOrder(o.id)).paymentStatus).toBe("submitted");
   });
 
-  it("deletes the uploaded file if the DB transaction fails", async () => {
+  it.concurrent("deletes the uploaded file if the DB transaction fails", async () => {
     const o = await newOrder();
     // أثناء الرفع لـ R2، الأدمن بيلغي الطلب → الفحص بعد القفل بيفشل
-    storage.onPut = async () => {
+    storage.onPut.set(o.id, async () => {
       await transitionOrder(o.id, "cancelled", { actorId: admin, cancelReason: "اختبار" });
-    };
+    });
     await expectCode(uploadReceipt(o.token, file()), "NOT_AWAITING_PAYMENT");
     expect(storage.keysFor(o.id)).toHaveLength(0);
     expect(await receiptsOf(o.id)).toHaveLength(0);
@@ -233,7 +234,7 @@ describe("uploadReceipt", () => {
 /* ───────────────────────── getReceiptUrl ───────────────────────── */
 
 describe("getReceiptUrl", () => {
-  it("returns a 5-minute signed URL for admins only", async () => {
+  it.concurrent("returns a 5-minute signed URL for admins only", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     const [row] = await receiptsOf(o.id);
@@ -243,7 +244,7 @@ describe("getReceiptUrl", () => {
     expect(await getReceiptUrl(receiptId, admin)).toBe(`https://r2.test/${row.storageKey}?ttl=300`);
   });
 
-  it("rejects an unknown receipt", async () => {
+  it.concurrent("rejects an unknown receipt", async () => {
     await expectCode(getReceiptUrl(2_000_000_000, admin), "RECEIPT_NOT_FOUND");
   });
 });
@@ -251,7 +252,7 @@ describe("getReceiptUrl", () => {
 /* ───────────────────────── reviewReceipt ───────────────────────── */
 
 describe("reviewReceipt", () => {
-  it("approve → receipt approved, order new, payment verified", async () => {
+  it.concurrent("approve → receipt approved, order new, payment verified", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
 
@@ -277,7 +278,7 @@ describe("reviewReceipt", () => {
     await expectCode(reviewReceipt(receiptId, "reject", admin, "x"), "ALREADY_REVIEWED");
   });
 
-  it("approve fails if the order was cancelled meanwhile, and leaves the receipt pending", async () => {
+  it.concurrent("approve fails if the order was cancelled meanwhile, and leaves the receipt pending", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     await transitionOrder(o.id, "cancelled", { actorId: admin, cancelReason: "اختبار" });
@@ -287,7 +288,7 @@ describe("reviewReceipt", () => {
     expect((await receiptsOf(o.id))[0].review).toBe("pending");
   });
 
-  it("reject requires a reason", async () => {
+  it.concurrent("reject requires a reason", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     await expectCode(reviewReceipt(receiptId, "reject", admin), "REASON_REQUIRED");
@@ -295,7 +296,7 @@ describe("reviewReceipt", () => {
     expect((await receiptsOf(o.id))[0].review).toBe("pending");
   });
 
-  it("reject → order stays awaiting_payment and the customer can upload again", async () => {
+  it.concurrent("reject → order stays awaiting_payment and the customer can upload again", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     const dueBefore = (await getOrder(o.id)).paymentDueAt;
@@ -323,7 +324,7 @@ describe("reviewReceipt", () => {
     expect(await receiptsOf(o.id)).toHaveLength(2);
   });
 
-  it("reject with 1h left → due becomes ≈ now + 24h", async () => {
+  it.concurrent("reject with 1h left → due becomes ≈ now + 24h", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     await setDue(o.id, new Date(Date.now() + HOUR));
@@ -335,7 +336,7 @@ describe("reviewReceipt", () => {
     expect(due).toBeLessThanOrEqual(Date.now() + 24 * HOUR + 1000);
   });
 
-  it("reject with no auto-cancel (null) keeps paymentDueAt null", async () => {
+  it.concurrent("reject with no auto-cancel (null) keeps paymentDueAt null", async () => {
     const o = await newOrder();
     const { receiptId } = await uploadReceipt(o.token, file());
     await setDue(o.id, null);

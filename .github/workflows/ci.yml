@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+# push جديد بيلغي الـ run القديم — والاتنين بيشتغلوا على نفس Neon branch الـ test،
+# فما لازم يمشوا مع بعض (الـ reset بيمسح الـ schema تحت الاختبارات)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # الـ secret الوحيد: connection string لـ Neon branch الـ test (مش production)
+      DATABASE_URL_TEST: ${{ secrets.DATABASE_URL_TEST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm test:unit
+
+      # الـ seed بيحتاج أدمن و Better Auth secret — قيم مؤقتة لكل run، مخفية بالـ logs
+      - name: Generate throwaway seed credentials
+        run: |
+          for name in ADMIN_PASSWORD BETTER_AUTH_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Reset Neon test branch (migrations + seed)
+        run: pnpm db:test:reset
+        env:
+          ADMIN_EMAIL: ci-admin@test.local
+          BETTER_AUTH_URL: http://localhost:3000
+
+      - run: pnpm test:int

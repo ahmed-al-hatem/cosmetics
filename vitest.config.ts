@@ -27,8 +27,11 @@ export default defineConfig({
           include: ["src/**/*.int.test.ts"],
           setupFiles: ["./src/db/test-setup.int.ts"],
           fileParallelism: false,
+          // انقطاع شبكة عابر لـ Neon ما يفشّل الـ suite. ما بيشمل beforeAll/afterAll
+          retry: 1,
           testTimeout: 30_000,
-          hookTimeout: 30_000,
+          // الـ hooks فيها أثقل تجهيز وما إلها retry، فمهلتها أطول
+          hookTimeout: 60_000,
         },
       },
     ],

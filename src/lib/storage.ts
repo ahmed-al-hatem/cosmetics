@@ -30,10 +30,16 @@ function env(name: string): string {
   return v;
 }
 
+/** R2_ACCOUNT_ID: الـ ID لحاله، أو رابط الـ S3 API كامل كما بيعرضه Cloudflare */
+function r2Endpoint(): string {
+  const account = env("R2_ACCOUNT_ID").trim().replace(/\/+$/, "");
+  return account.startsWith("https://") ? account : `https://${account}.r2.cloudflarestorage.com`;
+}
+
 function createR2Storage(): ObjectStorage {
   const client = new S3Client({
     region: "auto",
-    endpoint: `https://${env("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+    endpoint: r2Endpoint(),
     credentials: {
       accessKeyId: env("R2_ACCESS_KEY_ID"),
       secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
@@ -62,6 +68,11 @@ function createR2Storage(): ObjectStorage {
       );
     },
   };
+}
+
+/** رابط عام لملف بالـ bucket العام (صور المنتجات) */
+export function publicUrl(key: string): string {
+  return `${env("R2_PUBLIC_URL").replace(/\/+$/, "")}/${key}`;
 }
 
 let instance: ObjectStorage | null = null;

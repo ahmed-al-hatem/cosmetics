@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --conditions=react-server src/db/scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server src/db/seed/index.ts",
-    "db:test:reset": "tsx --conditions=react-server src/db/scripts/test-reset.ts"
+    "db:test:reset": "tsx --conditions=react-server src/db/scripts/test-reset.ts",
+    "r2:smoke": "tsx --conditions=react-server src/scripts/r2-smoke.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1149.0",

@@ -176,6 +176,7 @@ pnpm db:seed
 pnpm db:test:reset   # reset the Neon test branch: migrations + seed
 pnpm typecheck
 pnpm test            # vitest — money, inventory and transition logic must have tests
+pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete) — not part of pnpm test
 ```
 
 ## Working style
@@ -185,7 +186,8 @@ pnpm test            # vitest — money, inventory and transition logic must hav
 - Changed `schema.ts`? Follow the `db-change` skill; never edit an old migration.
 - Money and inventory logic: write the test first.
 - Tests: `*.test.ts` = unit (no DB, `pnpm test:unit`); `*.int.test.ts` = integration against the Neon `test` branch (`pnpm test:int`, files run serially, fail without `DATABASE_URL_TEST`). `pnpm test` runs both.
-- During development run `pnpm test:unit`; run the full `pnpm test` before committing.
+- During development run `pnpm test:unit`. Commit when test:unit is green locally; the full suite must be green in CI.
+- CI (`.github/workflows/ci.yml`) runs on every push to `main`: typecheck → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
 - Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
 - Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs.
 - UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.

@@ -50,32 +50,39 @@ export async function createCatalog(variants: { stock: number; priceUsdCents?: n
     .insert(products)
     .values({ categoryId: category.id, status: "active", hasVariants: variants.length > 1 })
     .returning({ id: products.id });
-  await db.insert(productTranslations).values({
-    productId: product.id,
-    locale: "ar",
-    name: `منتج اختبار ${suffix}`,
-    slug: `test-${suffix}`,
-  });
-
-  const variantIds: number[] = [];
-  for (const [i, v] of variants.entries()) {
-    const [row] = await db
+  // كل round trip لـ Neon ~175ms — الترجمة والمتغيرات بالتوازي، والمتغيرات بـ insert واحد
+  const [, rows] = await Promise.all([
+    db.insert(productTranslations).values({
+      productId: product.id,
+      locale: "ar",
+      name: `منتج اختبار ${suffix}`,
+      slug: `test-${suffix}`,
+    }),
+    db
       .insert(productVariants)
-      .values({
-        productId: product.id,
-        isDefault: i === 0,
-        sku: `TEST-${suffix}-${i}`,
-        priceUsdCents: v.priceUsdCents ?? 1000,
-        sortOrder: i,
-      })
-      .returning({ id: productVariants.id });
-    variantIds.push(row.id);
-    if (v.stock > 0) {
-      await db.transaction((tx) =>
-        applyStockMovement(tx, { variantId: row.id, type: "restock", onHandDelta: v.stock, note: "fixture" }),
-      );
-    }
-  }
+      .values(
+        variants.map((v, i) => ({
+          productId: product.id,
+          isDefault: i === 0,
+          sku: `TEST-${suffix}-${i}`,
+          priceUsdCents: v.priceUsdCents ?? 1000,
+          sortOrder: i,
+        })),
+      )
+      .returning({ id: productVariants.id, sortOrder: productVariants.sortOrder }),
+  ]);
+  const variantIds = rows.sort((a, b) => a.sortOrder - b.sortOrder).map((r) => r.id);
+
+  // متغير لكل transaction بالتوازي — صفوف مختلفة، فما في تضارب أقفال
+  await Promise.all(
+    variants.map((v, i) =>
+      v.stock > 0
+        ? db.transaction((tx) =>
+            applyStockMovement(tx, { variantId: variantIds[i], type: "restock", onHandDelta: v.stock, note: "fixture" }),
+          )
+        : null,
+    ),
+  );
   return { categoryId: category.id, productId: product.id, variantIds };
 }
 
