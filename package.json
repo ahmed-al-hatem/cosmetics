@@ -9,8 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed/index.ts"
+    "db:migrate": "tsx --conditions=react-server src/db/scripts/migrate.ts",
+    "db:seed": "tsx --conditions=react-server src/db/seed/index.ts",
+    "db:test:reset": "tsx --conditions=react-server src/db/scripts/test-reset.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

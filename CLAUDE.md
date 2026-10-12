@@ -144,6 +144,7 @@ src/
 ### Phone and address
 - Phone in E.164 via `libphonenumber-js`, `+90` by default.
 - Address: `provinceId` and `districtId` from the lists (seed); the rest is free text.
+- Province dropdown shows both names: «nameAr — name» (e.g. إسطنبول — İstanbul).
 
 ### Compliance
 - Mandatory checkbox: distance sales contract + preliminary information form + KVKK → `termsAcceptedAt`, `kvkkAcceptedAt`.
