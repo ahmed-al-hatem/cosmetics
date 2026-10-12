@@ -56,3 +56,21 @@ export async function notifyNewOrder(o: OrderSummary) {
 
   await sendTelegram(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
 }
+
+export async function notifyReceiptUploaded(r: {
+  orderId: string;
+  orderNumber: number;
+  customerName: string;
+  totalTry: number;
+}) {
+  const text = [
+    `🧾 <b>إشعار حوالة — طلب #${r.orderNumber}</b>`,
+    "",
+    `👤 ${esc(r.customerName)}`,
+    `💰 <b>${formatTry(r.totalTry)}</b>`,
+    "",
+    "بانتظار المراجعة",
+  ].join("\n");
+
+  await sendTelegram(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
+}

@@ -64,105 +64,113 @@ export async function transitionOrder(
   toStatus: OrderStatus,
   opts: TransitionOpts,
 ): Promise<Order> {
-  return db.transaction(async (tx) => {
-    const order = await lockOrder(tx, orderId);
-    const from = order.status;
+  return db.transaction((tx) => transitionOrderTx(tx, orderId, toStatus, opts));
+}
 
-    if (!ORDER_TRANSITIONS[from].includes(toStatus)) {
-      throw new TransitionError("INVALID_TRANSITION", { from, to: toStatus });
-    }
+/** نفس transitionOrder جوّا transaction موجودة (مثلاً قبول إشعار الحوالة مع تحديث الإشعار) */
+export async function transitionOrderTx(
+  tx: Tx,
+  orderId: string,
+  toStatus: OrderStatus,
+  opts: TransitionOpts,
+): Promise<Order> {
+  const order = await lockOrder(tx, orderId);
+  const from = order.status;
 
-    const carrierName = opts.carrierName?.trim();
-    const trackingNumber = opts.trackingNumber?.trim();
-    const cancelReason = opts.cancelReason?.trim();
-    if (toStatus === "shipped" && (!carrierName || !trackingNumber)) {
-      throw new TransitionError("TRACKING_REQUIRED");
-    }
-    if (toStatus === "cancelled" && !cancelReason) {
-      throw new TransitionError("CANCEL_REASON_REQUIRED");
-    }
-    if (
-      toStatus === "new" &&
-      order.paymentMethod === "whatsapp" &&
-      opts.paymentStatus !== "verified" &&
-      opts.paymentStatus !== "collect_on_delivery"
-    ) {
-      throw new TransitionError("PAYMENT_STATUS_REQUIRED");
-    }
+  if (!ORDER_TRANSITIONS[from].includes(toStatus)) {
+    throw new TransitionError("INVALID_TRANSITION", { from, to: toStatus });
+  }
 
-    const now = new Date();
-    const patch: Partial<typeof orders.$inferInsert> = { status: toStatus };
+  const carrierName = opts.carrierName?.trim();
+  const trackingNumber = opts.trackingNumber?.trim();
+  const cancelReason = opts.cancelReason?.trim();
+  if (toStatus === "shipped" && (!carrierName || !trackingNumber)) {
+    throw new TransitionError("TRACKING_REQUIRED");
+  }
+  if (toStatus === "cancelled" && !cancelReason) {
+    throw new TransitionError("CANCEL_REASON_REQUIRED");
+  }
+  if (
+    toStatus === "new" &&
+    order.paymentMethod === "whatsapp" &&
+    opts.paymentStatus !== "verified" &&
+    opts.paymentStatus !== "collect_on_delivery"
+  ) {
+    throw new TransitionError("PAYMENT_STATUS_REQUIRED");
+  }
 
-    switch (toStatus) {
-      case "new":
-        // تأكيد الطلب — COD ما بيمر من awaiting_payment أصلاً
-        if (order.paymentMethod === "bank_transfer") patch.paymentStatus = "verified";
-        if (order.paymentMethod === "whatsapp") patch.paymentStatus = opts.paymentStatus;
-        patch.paymentDueAt = null;
-        break;
+  const now = new Date();
+  const patch: Partial<typeof orders.$inferInsert> = { status: toStatus };
 
-      case "shipped": {
-        const items = await lockedItems(tx, orderId);
-        for (const item of items) {
-          await applyStockMovement(tx, {
-            variantId: item.variantId,
-            type: "order_shipped",
-            onHandDelta: -item.quantity,
-            reservedDelta: -item.quantity,
-            orderId,
-            createdBy: opts.actorId,
-            note: `طلب #${order.orderNumber}`,
-          });
-        }
-        patch.carrierName = carrierName;
-        patch.trackingNumber = trackingNumber;
-        patch.shippedAt = now;
-        break;
+  switch (toStatus) {
+    case "new":
+      // تأكيد الطلب — COD ما بيمر من awaiting_payment أصلاً
+      if (order.paymentMethod === "bank_transfer") patch.paymentStatus = "verified";
+      if (order.paymentMethod === "whatsapp") patch.paymentStatus = opts.paymentStatus;
+      patch.paymentDueAt = null;
+      break;
+
+    case "shipped": {
+      const items = await lockedItems(tx, orderId);
+      for (const item of items) {
+        await applyStockMovement(tx, {
+          variantId: item.variantId,
+          type: "order_shipped",
+          onHandDelta: -item.quantity,
+          reservedDelta: -item.quantity,
+          orderId,
+          createdBy: opts.actorId,
+          note: `طلب #${order.orderNumber}`,
+        });
       }
-
-      case "delivered":
-        await adjustSalesCount(tx, orderId, +1);
-        patch.deliveredAt = now;
-        break;
-
-      case "cancelled":
-        await releaseOrderReservation(tx, orderId, opts.actorId, cancelReason!);
-        patch.cancelledAt = now;
-        patch.cancelReason = cancelReason;
-        break;
-
-      case "returned": {
-        const restock = opts.restock ?? true;
-        // الأكثر طلباً بيحسب المسلَّم بس — مرتجع من shipped ما انحسب أصلاً
-        if (from === "delivered") await adjustSalesCount(tx, orderId, -1);
-        const items = await lockedItems(tx, orderId);
-        for (const item of items) {
-          await applyStockMovement(tx, {
-            variantId: item.variantId,
-            type: "order_returned",
-            onHandDelta: restock ? item.quantity : 0,
-            orderId,
-            createdBy: opts.actorId,
-            note: restock ? `طلب #${order.orderNumber}` : UNSELLABLE_RETURN_NOTE,
-          });
-        }
-        break;
-      }
+      patch.carrierName = carrierName;
+      patch.trackingNumber = trackingNumber;
+      patch.shippedAt = now;
+      break;
     }
 
-    const [updated] = await tx.update(orders).set(patch).where(eq(orders.id, orderId)).returning();
+    case "delivered":
+      await adjustSalesCount(tx, orderId, +1);
+      patch.deliveredAt = now;
+      break;
 
-    await tx.insert(orderStatusHistory).values({
-      orderId,
-      fromStatus: from,
-      toStatus,
-      changedBy: opts.actorId,
-      source: opts.actorId ? "admin" : "system",
-      note: opts.note ?? (toStatus === "cancelled" ? cancelReason : null),
-    });
+    case "cancelled":
+      await releaseOrderReservation(tx, orderId, opts.actorId, cancelReason!);
+      patch.cancelledAt = now;
+      patch.cancelReason = cancelReason;
+      break;
 
-    return updated;
+    case "returned": {
+      const restock = opts.restock ?? true;
+      // الأكثر طلباً بيحسب المسلَّم بس — مرتجع من shipped ما انحسب أصلاً
+      if (from === "delivered") await adjustSalesCount(tx, orderId, -1);
+      const items = await lockedItems(tx, orderId);
+      for (const item of items) {
+        await applyStockMovement(tx, {
+          variantId: item.variantId,
+          type: "order_returned",
+          onHandDelta: restock ? item.quantity : 0,
+          orderId,
+          createdBy: opts.actorId,
+          note: restock ? `طلب #${order.orderNumber}` : UNSELLABLE_RETURN_NOTE,
+        });
+      }
+      break;
+    }
+  }
+
+  const [updated] = await tx.update(orders).set(patch).where(eq(orders.id, orderId)).returning();
+
+  await tx.insert(orderStatusHistory).values({
+    orderId,
+    fromStatus: from,
+    toStatus,
+    changedBy: opts.actorId,
+    source: opts.actorId ? "admin" : "system",
+    note: opts.note ?? (toStatus === "cancelled" ? cancelReason : null),
   });
+
+  return updated;
 }
 
 /**
@@ -206,7 +214,7 @@ export async function extendPaymentDue(
 
 /* ───────────────────────── Helpers ───────────────────────── */
 
-async function lockOrder(tx: Tx, orderId: string): Promise<Order> {
+export async function lockOrder(tx: Tx, orderId: string): Promise<Order> {
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
   if (!order) throw new TransitionError("ORDER_NOT_FOUND");
   return order;
