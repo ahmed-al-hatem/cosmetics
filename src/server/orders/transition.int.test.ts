@@ -116,28 +116,51 @@ describe("transitionOrder", () => {
       expect(ALLOWED.length + FORBIDDEN.length).toBe(STATUSES.length ** 2);
     });
 
-    it.each(ALLOWED)("allows %s → %s", async (from, to) => {
+    // الاختبارات هون concurrent: البطء من latency الشبكة لـ Neon، مش من الداتابيز.
+    // كل انتقال مسموح إله طلبه الخاص، فما في تداخل بالحالة.
+    it.concurrent.for(ALLOWED)("allows %s → %s", async ([from, to], { expect }) => {
       const id = await orderIn(from);
       const updated = await transitionOrder(id, to, STEP_OPTS());
       expect(updated.status).toBe(to);
       expect((await getOrder(id)).status).toBe(to);
     });
 
-    const byStatus = new Map<OrderStatus, string>();
+    /** طلب مشترك لكل حالة مصدر + صورته قبل أي محاولة ممنوعة */
+    const shared = new Map<
+      OrderStatus,
+      { id: string; order: Awaited<ReturnType<typeof getOrder>>; history: number; movements: number }
+    >();
     beforeAll(async () => {
-      // طلب لكل حالة مصدر، بالتوازي (كل واحد مسار عدة transactions على Neon)
-      const ids = await Promise.all(STATUSES.map((s) => orderIn(s)));
-      STATUSES.forEach((s, i) => byStatus.set(s, ids[i]));
+      await Promise.all(
+        STATUSES.map(async (s) => {
+          const id = await orderIn(s);
+          const [order, history, movements] = await Promise.all([
+            getOrder(id),
+            countHistory(id),
+            countMovements(id),
+          ]);
+          shared.set(s, { id, order, history, movements });
+        }),
+      );
     }, 120_000);
 
-    it.each(FORBIDDEN)(
+    // الانتقال الممنوع بيرجع rollback، فكل المحاولات على نفس الطلب ممكن تمشي بالتوازي
+    it.concurrent.for(FORBIDDEN)(
       "rejects %s → %s with INVALID_TRANSITION and leaves the order untouched",
-      async (from, to) => {
-        const id = byStatus.get(from)!;
-        const historyBefore = await countHistory(id);
-        await expectCode(transitionOrder(id, to, STEP_OPTS()), "INVALID_TRANSITION");
-        expect((await getOrder(id)).status).toBe(from);
-        expect(await countHistory(id)).toBe(historyBefore);
+      async ([from, to], { expect }) => {
+        const s = shared.get(from)!;
+        const err: unknown = await transitionOrder(s.id, to, STEP_OPTS()).catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(TransitionError);
+        expect((err as TransitionError).code).toBe("INVALID_TRANSITION");
+
+        const [order, history, movements] = await Promise.all([
+          getOrder(s.id),
+          countHistory(s.id),
+          countMovements(s.id),
+        ]);
+        expect(order).toEqual(s.order);
+        expect(history).toBe(s.history);
+        expect(movements).toBe(s.movements);
       },
     );
   });
