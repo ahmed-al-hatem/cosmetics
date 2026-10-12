@@ -168,12 +168,16 @@ export const shippingZones = pgTable("shipping_zones", {
 });
 
 /** 81 ولاية — المعرّف = رقم لوحة السيارات (01 أضنة … 34 إسطنبول … 81 دوزجه) */
-export const provinces = pgTable("provinces", {
-  id: smallint("id").primaryKey(),
-  name: text("name").notNull(), // Türkçe: İstanbul
-  nameAr: text("name_ar"), //       إسطنبول
-  shippingZoneId: integer("shipping_zone_id").references(() => shippingZones.id),
-});
+export const provinces = pgTable(
+  "provinces",
+  {
+    id: smallint("id").primaryKey(),
+    name: text("name").notNull(), // Türkçe: İstanbul
+    nameAr: text("name_ar"), //       إسطنبول
+    shippingZoneId: integer("shipping_zone_id").references(() => shippingZones.id),
+  },
+  (t) => [index("provinces_zone_idx").on(t.shippingZoneId)],
+);
 
 export const districts = pgTable(
   "districts",
@@ -365,7 +369,10 @@ export const productImages = pgTable(
     height: integer("height"),
     sortOrder: integer("sort_order").notNull().default(0), // 0 = الصورة الرئيسية
   },
-  (t) => [index("images_product_idx").on(t.productId, t.sortOrder)],
+  (t) => [
+    index("images_product_idx").on(t.productId, t.sortOrder),
+    index("images_variant_idx").on(t.variantId),
+  ],
 );
 
 /** منتجات ذات صلة / يُستخدم مع */
@@ -383,6 +390,7 @@ export const productRelations = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.productId, t.relatedProductId, t.type] }),
+    index("product_relations_related_idx").on(t.relatedProductId),
     check("no_self_relation", sql`${t.productId} <> ${t.relatedProductId}`),
   ],
 );
@@ -412,6 +420,7 @@ export const stockBatches = pgTable(
   },
   (t) => [
     index("batches_variant_idx").on(t.variantId),
+    index("batches_created_by_idx").on(t.createdBy),
     index("batches_expiry_idx")
       .on(t.expiryDate)
       .where(sql`${t.isDepleted} = false AND ${t.expiryDate} IS NOT NULL`),
@@ -442,6 +451,8 @@ export const stockMovements = pgTable(
   (t) => [
     index("movements_variant_idx").on(t.variantId, t.createdAt),
     index("movements_order_idx").on(t.orderId),
+    index("movements_batch_idx").on(t.batchId),
+    index("movements_created_by_idx").on(t.createdBy),
   ],
 );
 
@@ -474,6 +485,8 @@ export const customerAddresses = pgTable(
   },
   (t) => [
     index("addresses_user_idx").on(t.userId),
+    index("addresses_province_idx").on(t.provinceId),
+    index("addresses_district_idx").on(t.districtId),
     uniqueIndex("addresses_one_default_per_user")
       .on(t.userId)
       .where(sql`${t.isDefault} = true`),
@@ -561,6 +574,7 @@ export const orders = pgTable(
     index("orders_payment_idx").on(t.paymentMethod, t.paymentStatus),
     index("orders_phone_idx").on(t.customerPhone),
     index("orders_user_idx").on(t.userId),
+    index("orders_shipping_province_idx").on(t.shippingProvinceId),
     index("orders_created_idx").on(t.createdAt),
     index("orders_payment_due_idx")
       .on(t.paymentDueAt)
@@ -600,6 +614,8 @@ export const orderItems = pgTable(
   },
   (t) => [
     index("order_items_order_idx").on(t.orderId),
+    index("order_items_variant_idx").on(t.variantId),
+    index("order_items_product_idx").on(t.productId),
     check("quantity_positive", sql`${t.quantity} > 0`),
   ],
 );
@@ -619,7 +635,10 @@ export const orderStatusHistory = pgTable(
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("status_history_order_idx").on(t.orderId, t.createdAt)],
+  (t) => [
+    index("status_history_order_idx").on(t.orderId, t.createdAt),
+    index("status_history_changed_by_idx").on(t.changedBy),
+  ],
 );
 
 /** إشعارات الحوالة — تخزين خاص، تُعرض بروابط موقّعة مؤقتة فقط */
@@ -641,6 +660,7 @@ export const paymentReceipts = pgTable(
   },
   (t) => [
     index("receipts_order_idx").on(t.orderId),
+    index("receipts_reviewed_by_idx").on(t.reviewedBy),
     check(
       "receipt_mime_allowed",
       sql`${t.mimeType} IN ('image/jpeg','image/png','image/webp','application/pdf')`,
@@ -676,17 +696,22 @@ export const exchangeRates = pgTable(
   },
   (t) => [
     index("exchange_rates_created_idx").on(t.createdAt),
+    index("exchange_rates_created_by_idx").on(t.createdBy),
     check("rate_positive", sql`${t.usdToTry} > 0`),
   ],
 );
 
 /** إعدادات عامة كـ key/value — الأنواع معرّفة تحت بـ StoreSettings */
-export const settings = pgTable("settings", {
-  key: text("key").primaryKey(),
-  value: jsonb("value").notNull(),
-  updatedBy: text("updated_by").references(() => users.id),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const settings = pgTable(
+  "settings",
+  {
+    key: text("key").primaryKey(),
+    value: jsonb("value").notNull(),
+    updatedBy: text("updated_by").references(() => users.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("settings_updated_by_idx").on(t.updatedBy)],
+);
 
 export type StoreSettings = {
   payment_methods: { bank_transfer: boolean; whatsapp: boolean; cod: boolean };

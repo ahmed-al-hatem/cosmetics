@@ -178,5 +178,7 @@ pnpm test            # vitest — money, inventory and transition logic must hav
 - If a session runs long before the task is done: write the current state to `PROGRESS.md`, so the next session can resume from it.
 - Changed `schema.ts`? Follow the `db-change` skill; never edit an old migration.
 - Money and inventory logic: write the test first.
+- Tests: `*.test.ts` = unit (no DB, `pnpm test:unit`); `*.int.test.ts` = integration against the Neon `test` branch (`pnpm test:int`, files run serially, fail without `DATABASE_URL_TEST`). `pnpm test` runs both.
+- Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
 - Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs.
 - UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.

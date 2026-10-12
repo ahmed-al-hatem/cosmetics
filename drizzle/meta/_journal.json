@@ -15,6 +15,13 @@
       "when": 1791810069158,
       "tag": "0001_rich_black_panther",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791812165367,
+      "tag": "0002_cloudy_jackal",
+      "breakpoints": true
     }
   ]
 }
