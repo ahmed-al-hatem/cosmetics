@@ -1,0 +1,144 @@
+# CLAUDE.md — Cosmetics Store (MVP)
+
+Online store for a physical cosmetics shop in Turkey: beauty products, medical/pharmacy products, herbs and supplements (~500 products).
+The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs living in Turkey.
+
+> Read this whole file before any task. The decisions here are **fixed** — don't propose alternatives unless asked.
+
+---
+
+## Stack (locked — don't add libraries outside this list without asking)
+
+| Layer | Tool | Notes |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript strict | Server Components by default, Server Actions for mutations |
+| UI | Tailwind CSS + shadcn/ui | **Logical properties only**: `ms-` `me-` `ps-` `pe-` `start-` `end-` — `ml-` `mr-` `pl-` `pr-` `left-` `right-` are forbidden |
+| i18n | next-intl | `ar` is the default with no prefix; `tr` and `en` later |
+| DB | Neon Postgres (eu-central-1) | |
+| ORM | Drizzle | Schema in `src/db/schema.ts` |
+| DB driver | **`drizzle-orm/neon-serverless` (Pool/WebSocket)** | ⚠️ **`neon-http` is forbidden** — it doesn't support interactive transactions, and order creation needs them |
+| Auth | Better Auth + Admin plugin | Users live in the `user` table in our DB. No Clerk / NextAuth / supabase-js |
+| Validation | Zod | All client input goes through a schema in `src/lib/validation/` |
+| Storage | Cloudflare R2 (S3 API) | Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs) |
+| Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
+| Store notifications | Telegram Bot API (direct fetch) | No library |
+| Hosting | Vercel (fra1) + Vercel Cron | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
+
+## Project structure
+
+```
+src/
+├── app/
+│   ├── [locale]/
+│   │   ├── (store)/                 # Storefront
+│   │   │   ├── page.tsx             # Home: featured + best sellers + categories
+│   │   │   ├── [category]/          # /عناية-بالبشرة  and  /عناية-بالبشرة/سيروم
+│   │   │   ├── products/[slug]/     # Product page (SSG + ISR)
+│   │   │   ├── cart/
+│   │   │   ├── checkout/
+│   │   │   ├── order/[token]/       # Confirmation + tracking + receipt upload (no login)
+│   │   │   └── account/             # Orders and addresses (signed-in users)
+│   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
+│   │       ├── orders/
+│   │       ├── products/
+│   │       ├── categories/
+│   │       ├── inventory/
+│   │       └── settings/
+│   ├── api/
+│   │   ├── auth/[...all]/route.ts   # Better Auth
+│   │   └── cron/expire-orders/route.ts
+│   ├── sitemap.ts
+│   └── robots.ts
+├── db/
+│   ├── schema.ts                    # Single source of truth for data
+│   ├── index.ts                     # Connection (neon-serverless Pool)
+│   └── seed/                        # Provinces, districts, default settings
+├── lib/
+│   ├── money.ts                     # Currency conversion and formatting
+│   ├── shipping.ts                  # Shipping fee calculation
+│   ├── settings.ts                  # Settings reader (cached)
+│   ├── arabic.ts                    # Arabic text normalization for search and slugs
+│   ├── whatsapp.ts                  # wa.me link builder
+│   └── validation/                  # Zod schemas
+├── server/                          # Business logic — "use server" or pure server functions
+│   ├── orders/
+│   │   ├── create-order.ts          # ⭐ Order-creation transaction
+│   │   ├── transition.ts            # Status change + inventory + history
+│   │   └── expire.ts                # Auto-cancel after the reservation window
+│   ├── inventory/
+│   │   └── movements.ts             # The only function allowed to modify stock
+│   └── notify/
+│       └── telegram.ts
+└── components/
+    ├── ui/                          # shadcn
+    ├── store/
+    └── admin/
+```
+
+---
+
+## Business rules (non-negotiable)
+
+### Money
+- Admin prices are in USD, stored as **cents (integer)**. No floats for any amount, ever.
+- Lira (TRY) is **always an integer**. Convert with `usdCentsToTry()` from `schema.ts` (rounds up).
+- Round **per unit**, then multiply by quantity — so the cart price matches the product page price.
+- The active exchange rate = the latest row in `exchange_rates`. The order copies it at creation time.
+- The order's reference amount is TRY (`totalTry`); `totalUsdCents` is for reporting only.
+
+### Inventory
+- **Any change to `stockOnHand` or `stockReserved` goes through `server/inventory/movements.ts` only**, and writes a row to `stock_movements` in the same transaction. No `UPDATE product_variants SET stock...` anywhere else.
+- Available = `stockOnHand - stockReserved`.
+- Lock rows with `SELECT ... FOR UPDATE`, ordered by `variant.id` ascending (avoids deadlocks).
+
+| Event | onHand | reserved | Movement type |
+|---|---|---|---|
+| Order created | 0 | +qty | `order_reserved` |
+| Cancelled before shipping | 0 | −qty | `order_released` |
+| → `shipped` | −qty | −qty | `order_shipped` |
+| → `returned` | +qty | 0 | `order_returned` |
+
+### Orders
+- Allowed transitions are in `ORDER_TRANSITIONS` (schema.ts). Any other transition is rejected server-side.
+- Every status change writes a row to `order_status_history` in the same transaction.
+- Initial status comes from `INITIAL_STATUS`: bank transfer and WhatsApp → `awaiting_payment`, COD → `new`.
+- **Reservation window** comes from `settings.reservation_windows[method]` (hours, default 48, `null` = no auto-cancel). It's computed into `paymentDueAt` at creation. The admin can extend or remove it from the order page.
+- A cron every 15 minutes cancels `awaiting_payment` orders past `paymentDueAt` and releases the reservation.
+- `shipped` requires `carrierName` + `trackingNumber` (also enforced by a CHECK constraint).
+- `idempotencyKey` is generated by the browser per checkout attempt — a duplicate submission returns the original order instead of creating a new one.
+- Prices and amounts are **never accepted from the client** — the client sends only `variantId + quantity`; the server computes everything.
+
+### Phone and address
+- Phone in E.164 via `libphonenumber-js`, `+90` by default.
+- Address: `provinceId` and `districtId` from the lists (seed); the rest is free text.
+
+### Compliance
+- Mandatory checkbox: distance sales contract + preliminary information form + KVKK → `termsAcceptedAt`, `kvkkAcceptedAt`.
+- No therapeutic/medical claims in UI copy.
+
+---
+
+## SEO
+- Product and category pages: `generateStaticParams` + ISR (`revalidate`), regenerated on admin edits (`revalidatePath`).
+- `generateMetadata` on every page: title/description from translations, or an automatic fallback.
+- JSON-LD: `Product`, `BreadcrumbList`, `Organization`, `LocalBusiness`.
+- Arabic URLs: slugs are generated by `lib/arabic.ts`. Filter pages set `canonical` to the base page.
+- `next/image` for all images, with correct `sizes`.
+
+## Commands
+
+```bash
+pnpm dev
+pnpm db:generate   # drizzle-kit generate
+pnpm db:migrate    # drizzle-kit migrate
+pnpm db:seed
+pnpm typecheck
+pnpm test          # vitest — money, inventory and transition logic must have tests
+```
+
+## Working style
+- One task per session. Read only the files related to the task.
+- Changed `schema.ts`? Generate a migration; never edit an old migration.
+- Money and inventory logic: write the test first.
+- Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs.
+- UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.
