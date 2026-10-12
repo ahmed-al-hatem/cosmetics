@@ -1,0 +1,67 @@
+---
+name: seo-page
+description: Use when creating or changing any public storefront page (home, category, product, brand, static pages) — covers rendering mode, metadata, Arabic slugs, JSON-LD, canonical/hreflang, sitemap and revalidation after admin edits.
+---
+
+# صفحة عامة جاهزة لـ SEO
+
+كل صفحة عامة بالمتجر لازم تمر على هالخطوات. الهدف: جوجل يشوف HTML كامل من السيرفر، والزائر ما يستنى قاعدة البيانات.
+
+## 1. طريقة العرض
+| الصفحة | الطريقة |
+|---|---|
+| المنتج، التصنيف، الماركة | `generateStaticParams` + ISR (`export const revalidate = 3600`) |
+| الرئيسية | ISR (`revalidate = 600`) |
+| السلة، الـ checkout، صفحة الطلب، الحساب | dynamic + `robots: { index: false }` |
+
+- ممنوع `"use client"` على مستوى الصفحة. المكونات التفاعلية (زر السلة، اختيار المتغير) بتكون client components صغيرة جوا server page.
+- البيانات من دوال بـ `src/server/queries/` (مش من المكون مباشرة).
+
+## 2. الـ Metadata
+```ts
+export async function generateMetadata({ params }): Promise<Metadata> {
+  // metaTitle ?? `${name} | اسم المتجر`
+  // metaDescription ?? أول 155 حرف من الوصف بدون HTML
+  // alternates.canonical: الرابط الأساسي بدون query
+  // alternates.languages: { ar: ..., tr: ... } فقط للغات الموجودة ترجمتها
+  // openGraph: الصورة الرئيسية 1200×630، type "website" (للمنتج كمان)
+}
+```
+- `notFound()` إذا ما في ترجمة `ar` أو المنتج `status !== "active"`.
+- المنتج "غير متوفر" **ما بيرجع 404** — بينعرض مع `availability: OutOfStock`.
+
+## 3. الروابط
+- الـ slug من `slugifyArabic()` بـ `@/lib/arabic` — حروف عربية وأرقام وشرطات بس.
+- تغيير slug منتج: احفظ القديم بجدول redirects (إذا ما موجود، نبّهني قبل ما تضيفه للـ schema).
+- صفحات الفلاتر (`?brand=&price=`) canonical للصفحة بدون query.
+
+## 4. JSON-LD
+مكون واحد `<JsonLd data={...} />` بـ `src/components/seo/`. لكل صفحة:
+- **منتج:** `Product` + `Offer` (`priceCurrency: "TRY"`, السعر من `usdCentsToTry` بسعر الصرف الحالي، `availability` حسب المتاح = onHand − reserved، `brand`، `image`، `sku`)
+- **منتج ومتغيرات:** `AggregateOffer` بـ lowPrice / highPrice
+- **تصنيف:** `BreadcrumbList` + `ItemList` لأول 20 منتج
+- **الرئيسية:** `Organization` + `LocalBusiness` (عنوان المحل، الهاتف، ساعات العمل من الإعدادات) + `WebSite` مع `SearchAction`
+
+## 5. الصور
+- `next/image` دايماً، مع `sizes` صحيح (مثلاً `"(max-width: 768px) 50vw, 25vw"` لشبكة المنتجات).
+- أول صورة فوق الطي: `priority`.
+- `alt` من `productImages.alt.ar`، أو اسم المنتج كبديل.
+
+## 6. بعد تعديل الأدمن
+أي server action بيعدّل منتج أو تصنيف أو ماركة أو سعر صرف لازم يستدعي:
+```ts
+revalidatePath(`/products/${slug}`);
+revalidatePath(`/${categorySlug}`);   // والتصنيف الأب
+revalidatePath("/");                  // إذا المنتج مميز
+```
+تغيير سعر الصرف = `revalidatePath("/", "layout")` لأنه بيغيّر كل الأسعار.
+
+## 7. Sitemap
+`src/app/sitemap.ts` بيشمل: المنتجات النشطة، التصنيفات النشطة، الماركات، الصفحات الثابتة — مع `lastModified` من `updatedAt`.
+
+## Checklist
+- [ ] `view-source` بيبين الاسم والسعر والوصف (مش بس skeleton)
+- [ ] JSON-LD صالح (انسخه لـ validator.schema.org)
+- [ ] title ≤ 60 حرف، description ≤ 155
+- [ ] الصفحة موجودة بالـ sitemap
+- [ ] canonical صحيح

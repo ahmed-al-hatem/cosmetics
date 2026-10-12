@@ -1,0 +1,83 @@
+---
+name: admin-action
+description: Use when building any admin dashboard feature that reads or changes data (orders, products, categories, inventory, settings, receipts). Gives the server-action pattern — admin guard, Zod, transaction, audit trail, revalidation, typed result — plus the admin page layout conventions.
+---
+
+# أكشن لوحة التحكم
+
+كل عملية باللوحة بتمشي على نفس النمط. الأدمن شخصين بنفس الصلاحيات، بس كل واحد بحسابه، وكل تعديل لازم ينعرف مين عمله.
+
+## 1. النمط
+ملف بـ `src/server/admin/<feature>.ts`:
+
+```ts
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/server/admin/guard";
+import { db } from "@/db";
+
+const input = z.object({ /* ... */ });
+
+export type ActionResult<T = void> =
+  | { ok: true; data: T }
+  | { ok: false; code: string; message?: string; fieldErrors?: Record<string, string> };
+
+export async function updateSomethingAction(raw: unknown): Promise<ActionResult> {
+  const admin = await requireAdmin();              // 1. الصلاحية أولاً — دايماً
+  const parsed = input.safeParse(raw);             // 2. التحقق
+  if (!parsed.success) return { ok: false, code: "INVALID_INPUT", fieldErrors: toFieldErrors(parsed.error) };
+
+  try {
+    await db.transaction(async (tx) => {           // 3. transaction لأي تعديل على أكثر من صف
+      // ...
+      // 4. سجّل مين عمل التعديل: changedBy / createdBy / updatedBy = admin.id
+    });
+  } catch (e) {
+    // أخطاء الأعمال المعروفة → code واضح. غير هيك:
+    console.error(e);
+    return { ok: false, code: "UNKNOWN" };
+  }
+
+  revalidatePath("/admin/...");                     // 5. اللوحة
+  // + صفحات المتجر المتأثرة (شوف seo-page skill)
+  return { ok: true, data: undefined };
+}
+```
+
+- `requireAdmin()` بـ `src/server/admin/guard.ts`: بيجيب الـ session من Better Auth، وإذا مش `role === "admin"` بيرمي (أو `redirect` بالصفحات).
+- **ممنوع** الاعتماد على الـ middleware وحده للحماية — كل action بيتحقق بنفسه.
+- الـ action ما بيرجع كائن Drizzle كامل للمتصفح؛ بيرجع الحقول اللي الواجهة محتاجتها بس.
+
+## 2. قواعد حسب الميزة
+| الميزة | القاعدة |
+|---|---|
+| حالة الطلب | عبر `transitionOrder()` فقط |
+| المخزون | عبر `applyStockMovement()` فقط، مع نوع الحركة والسبب (`note`) إلزامي للتعديل اليدوي |
+| سعر الصرف | صف جديد بـ `exchange_rates` (ممنوع update)، وبعده `revalidatePath("/", "layout")` |
+| مراجعة الإشعار | عبر `reviewReceipt()`؛ والرفض سببه إلزامي |
+| الحذف | منتجات وتصنيفات: **أرشفة** (`status = "archived"` / `isActive = false`)، مش حذف |
+| الإعدادات | `settings` صف لكل مفتاح، مع `updatedBy` |
+
+## 3. صفحات اللوحة
+- Server component بيجيب البيانات، وclient component للفورم أو الجدول.
+- الجداول: فلترة وبحث بالـ URL (`searchParams`) حتى الرابط ينحفظ ويتشارك بين الأدمنين، وpagination من السيرفر (25 صف).
+- الفورمات: `react-hook-form` + نفس Zod schema تبع الـ action.
+- بعد النجاح: toast بالعربي، وبعد الفشل: رسالة الخطأ جنب الحقل أو بأعلى الفورم.
+- العمليات اللي ما بترجع (إلغاء طلب، رفض إشعار، أرشفة): dialog تأكيد.
+- كل صفحة تحت `app/[locale]/(admin)/admin/` وبتستخدم `requireAdmin()` بالـ layout.
+
+## 4. اختبارات
+لكل action جديد بيعدّل بيانات: اختبار integration بيتأكد إنه
+- غير الأدمن بيترفض
+- التعديل انكتب صح
+- سجل التدقيق (history / movements) فيه `admin.id`
+
+## Checklist
+- [ ] `requireAdmin()` أول سطر
+- [ ] Zod على كل input
+- [ ] transaction إذا أكثر من كتابة
+- [ ] مين عمل التعديل مسجّل
+- [ ] revalidate للوحة وللمتجر
+- [ ] نصوص الواجهة من `messages/ar.json`
