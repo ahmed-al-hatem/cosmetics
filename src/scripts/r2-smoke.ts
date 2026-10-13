@@ -8,9 +8,10 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { serverEnv } from "@/config/env";
 import { getStorage, publicUrl } from "@/lib/storage";
 
-// storage بيقرأ متغيرات R2 عند أول استخدام، فتحميلها هون كافي
+// env.ts و storage بيقروا متغيرات R2 عند أول استخدام، فتحميلها هون كافي
 try {
   process.loadEnvFile(".env.local");
 } catch {}
@@ -32,9 +33,14 @@ function safeMessage(e: unknown) {
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
     "R2_PUBLIC_URL",
-  ]) {
-    const v = process.env[name];
-    if (v) msg = msg.split(v).join(`<${name}>`);
+  ] as const) {
+    let v: string;
+    try {
+      v = serverEnv[name];
+    } catch {
+      continue; // متغير غلط — رسالة env.ts ما فيها القيمة
+    }
+    msg = msg.split(v).join(`<${name}>`);
   }
   return msg.slice(0, 200);
 }

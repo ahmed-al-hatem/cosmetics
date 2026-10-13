@@ -3,6 +3,7 @@ import "./target-test";
 import "../load-env";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { serverEnv } from "@/config/env";
 import { assertSafeTestTarget } from "../load-env";
 import { runSeed } from "../seed";
 import { runMigrations } from "./migrate";
@@ -13,7 +14,7 @@ import { runMigrations } from "./migrate";
  */
 try {
   // فحص تاني صريح قبل أي شي مدمّر (load-env بيفحص كمان)
-  if (process.env.DATABASE_URL !== assertSafeTestTarget()) {
+  if (serverEnv.DATABASE_URL !== assertSafeTestTarget()) {
     throw new Error("DATABASE_URL is not the test target — aborting.");
   }
 

@@ -6,6 +6,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { serverEnv } from "@/config/env";
 
 /**
  * تخزين الملفات على Cloudflare R2 (S3 API).
@@ -24,28 +25,18 @@ export interface ObjectStorage {
   signedGetUrl(key: string, ttlSeconds: number): Promise<string>;
 }
 
-function env(name: string): string {
-  const v = process.env[name];
-  if (!v) throw new Error(`${name} is not set`);
-  return v;
-}
-
-/** R2_ACCOUNT_ID: الـ ID لحاله، أو رابط الـ S3 API كامل كما بيعرضه Cloudflare */
-function r2Endpoint(): string {
-  const account = env("R2_ACCOUNT_ID").trim().replace(/\/+$/, "");
-  return account.startsWith("https://") ? account : `https://${account}.r2.cloudflarestorage.com`;
-}
-
 function createR2Storage(): ObjectStorage {
   const client = new S3Client({
     region: "auto",
-    endpoint: r2Endpoint(),
+    // R2_ACCOUNT_ID = الـ ID لحاله (env.ts بيرفض الرابط)
+    endpoint: `https://${serverEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     credentials: {
-      accessKeyId: env("R2_ACCESS_KEY_ID"),
-      secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
+      accessKeyId: serverEnv.R2_ACCESS_KEY_ID,
+      secretAccessKey: serverEnv.R2_SECRET_ACCESS_KEY,
     },
   });
-  const bucketName = (b: Bucket) => env(b === "public" ? "R2_PUBLIC_BUCKET" : "R2_PRIVATE_BUCKET");
+  const bucketName = (b: Bucket) =>
+    b === "public" ? serverEnv.R2_PUBLIC_BUCKET : serverEnv.R2_PRIVATE_BUCKET;
 
   return {
     async put(bucket, key, body, contentType) {
@@ -77,12 +68,12 @@ function createR2Storage(): ObjectStorage {
 
 /** رابط عام لملف بالـ bucket العام (صور المنتجات) */
 export function publicUrl(key: string): string {
-  return `${env("R2_PUBLIC_URL").replace(/\/+$/, "")}/${key}`;
+  return `${serverEnv.R2_PUBLIC_URL}/${key}`;
 }
 
 let instance: ObjectStorage | null = null;
 
-/** العميل بيتنشأ عند أول استخدام — الـ import ما بيحتاج متغيرات R2 */
+/** العميل بيتنشأ عند أول استخدام — الـ import ما بيحتاج متغيرات R2 (وما بيتحقق منها) */
 export function getStorage(): ObjectStorage {
   instance ??= createR2Storage();
   return instance;

@@ -129,7 +129,21 @@ const config = [
     },
   },
 
-  // TODO(4.3): no-restricted-properties على process.env إلا src/config/env.ts و src/db/load-env.ts
+  // متغيرات البيئة من @/config/env بس. load-env و target-test بيختاروا الـ DB قبل أي import لـ @/db
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/config/env.ts", "src/db/load-env.ts", "src/db/scripts/target-test.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "process",
+          property: "env",
+          message: "استعمل serverEnv/clientEnv من @/config/env (متحقق منها بـ Zod).",
+        },
+      ],
+    },
+  },
 
   prettier,
 ];

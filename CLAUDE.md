@@ -26,6 +26,13 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
 
+## Environment variables
+- **Only `src/config/env.ts` reads `process.env`** (ESLint `no-restricted-properties`). Exceptions: `db/load-env.ts` and `db/scripts/target-test.ts`, which pick the DB target before `@/db` is imported.
+- `serverEnv.X` (server only), `clientEnv.NEXT_PUBLIC_X` (also fine on the server), `scriptEnv` (seed's `ADMIN_*`).
+- Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
+- Errors name the variable and the reason, never the value.
+- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). `TELEGRAM_BOT_TOKEN` is the only optional one.
+
 ## Database & Neon
 
 | Neon branch | Env var | Used for |
@@ -96,7 +103,7 @@ src/
 ├── components/{ui,layout}           # ui = shadcn
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, file-type, whatsapp, arabic
-├── config/
+├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags
 ├── i18n/
 ├── db/
 │   ├── schema.ts                    # Single source of truth for data

@@ -1,8 +1,9 @@
 import "server-only";
+import { serverEnv } from "@/config/env";
 
 export async function verifyTurnstile(token: string, ip: string | null): Promise<boolean> {
   const body = new FormData();
-  body.append("secret", process.env.TURNSTILE_SECRET_KEY!);
+  body.append("secret", serverEnv.TURNSTILE_SECRET_KEY);
   body.append("response", token);
   if (ip) body.append("remoteip", ip);
 

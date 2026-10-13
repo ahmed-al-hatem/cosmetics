@@ -5,7 +5,8 @@ import { afterAll, beforeAll } from "vitest";
  * بيتنفّذ قبل imports ملف الاختبار (vitest setupFiles)، فـ @/db بيقرأ الـ URL الصحيح.
  * ما في skip: بدون DATABASE_URL_TEST الاختبارات بتفشل.
  */
-process.env.DB_TARGET = "test";
+// ⚠️ target-test لازم يتنفّذ قبل load-env
+await import("./scripts/target-test");
 
 try {
   await import("./load-env"); // بيرمي إذا DATABASE_URL_TEST فاضي أو بيأشّر على production

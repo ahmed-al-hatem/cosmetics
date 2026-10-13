@@ -2,6 +2,7 @@ import "../load-env"; // ⚠️ لازم يضل أول import (بيحدد DATABA
 import { pathToFileURL } from "node:url";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { scriptEnv } from "@/config/env";
 import {
   districts,
   exchangeRates,
@@ -41,9 +42,8 @@ const ZONES = [
 ] as const;
 
 async function seedAdmin(): Promise<string> {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD;
-  if (!email || !password) throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD are required.");
+  const email = scriptEnv.ADMIN_EMAIL;
+  const password = scriptEnv.ADMIN_PASSWORD;
 
   let [existing] = await db
     .select({ id: users.id })

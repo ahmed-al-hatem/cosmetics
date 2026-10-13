@@ -8,7 +8,7 @@
 |---|---|---|
 | 4.1 | إعادة الهيكلة لـ Hybrid (نقل فقط) | ✅ |
 | 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ✅ |
-| 4.3 | `config/`: env.ts و site و constants و cache-tags | ⬜ |
+| 4.3 | `config/`: env.ts و site و constants و cache-tags | ✅ |
 | 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ⬜ |
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ⬜ |
 | 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ⬜ |
@@ -137,7 +137,7 @@ src/
 
 ---
 
-## 4.3 `config/` ⬜
+## 4.3 `config/` ✅
 
 **الهدف:** مصدر واحد لمتغيرات البيئة والثوابت التقنية.
 
@@ -160,6 +160,13 @@ src/
 **مكتبات جديدة:** لا شي.
 **معايير الإنهاء:** unit tests لـ env.ts (R2_ACCOUNT_ID غلط، http على دومين حقيقي مرفوض، http على localhost مقبول، رسالة الخطأ ما فيها القيمة). `grep -rn "process.env" src` بيطلع بس env.ts و load-env.ts. CI أخضر.
 **خطوات يدوية:** صحّح `R2_ACCOUNT_ID` إذا كان رابط، وتأكد من `https://` على Vercel (فوق).
+
+**اللي صار فعلياً:**
+- **التحقق lazy لكل متغير لحاله** (مش الـ object كله): `serverEnv.X` بيتحقق من X بس أول مرة وبيتخزّن. هيك الـ seed بالـ CI ما بيحتاج R2، والـ int tests بتحتاج `DATABASE_URL` بس. فما احتجنا قائمة "اختياري بالـ test" ولا قيم وهمية بالـ CI — `ci.yml` ما تغيّر. `assertServerEnv()`/`assertClientEnv()` بـ `instrumentation.ts` بيتحققوا من الكل وقت الإقلاع.
+- `TELEGRAM_BOT_TOKEN` اختياري دايماً (بدونه ما في إشعارات، متل قبل). `CRON_SECRET` صار إجباري (≥16): قبل كان `Bearer undefined` بيمرق إذا المتغير فاضي. `BETTER_AUTH_SECRET` ≥32 وبينمرّر مع `baseURL` صريح لـ `betterAuth()`.
+- استثناء تالت لـ `process.env`: `db/scripts/target-test.ts` (بيحط `DB_TARGET=test` قبل load-env). `test-setup.int.ts` صار يستورده بدل ما يكتب على `process.env`.
+- `R2_PUBLIC_URL` و `NEXT_PUBLIC_SITE_URL` و `BETTER_AUTH_URL` بينشال منهم الـ `/` الأخير بالتحقق.
+- `pnpm r2:smoke` نجح مع الـ endpoint الجديد.
 
 ---
 

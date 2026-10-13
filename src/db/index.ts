@@ -1,6 +1,7 @@
 import { Pool, neonConfig, type PoolClient } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import ws from "ws";
+import { serverEnv } from "@/config/env";
 import * as schema from "./schema";
 
 /**
@@ -10,7 +11,7 @@ import * as schema from "./schema";
  */
 neonConfig.webSocketConstructor = ws;
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL! });
+const pool = new Pool({ connectionString: serverEnv.DATABASE_URL });
 
 // اتصال انقطع (Neon سكّره، أو الشبكة): بدون listener، الـ "error" بيصير
 // uncaught exception وبيوقع الـ process.

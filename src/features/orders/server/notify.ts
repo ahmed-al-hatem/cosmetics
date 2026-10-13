@@ -1,4 +1,5 @@
 import "server-only";
+import { clientEnv } from "@/config/env";
 import { sendTelegram } from "@/lib/telegram";
 import { getSettings } from "@/features/settings/server/settings";
 import { formatTry } from "@/utils/money";
@@ -39,7 +40,7 @@ export async function notifyNewOrder(o: OrderSummary) {
     `${METHOD_LABEL[o.paymentMethod]}${due}`,
   ].join("\n");
 
-  await send(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
+  await send(text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
 }
 
 export async function notifyReceiptUploaded(r: {
@@ -57,5 +58,5 @@ export async function notifyReceiptUploaded(r: {
     "بانتظار المراجعة",
   ].join("\n");
 
-  await send(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
+  await send(text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
 }

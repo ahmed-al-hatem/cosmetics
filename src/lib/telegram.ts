@@ -1,11 +1,12 @@
 import "server-only";
+import { serverEnv } from "@/config/env";
 
 export async function sendTelegram(
   chatId: string | null | undefined,
   text: string,
   buttonUrl?: string,
 ) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const token = serverEnv.TELEGRAM_BOT_TOKEN;
   if (!token || !chatId) return;
 
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

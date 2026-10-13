@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { headers } from "next/headers";
+import { clientEnv } from "@/config/env";
 import { auth } from "@/lib/auth";
 import { checkoutSchema } from "@/features/checkout/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -54,7 +55,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
       after(() => notifyNewOrder(order).catch((e) => console.error("telegram failed", e)));
     }
 
-    const trackingUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/order/${order.trackingToken}`;
+    const trackingUrl = `${clientEnv.NEXT_PUBLIC_SITE_URL}/order/${order.trackingToken}`;
     let whatsappUrl: string | null = null;
     if (order.paymentMethod === "whatsapp") {
       const settings = await getSettings();
