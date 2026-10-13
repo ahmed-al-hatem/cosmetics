@@ -1,0 +1,297 @@
+# المرحلة 4: أساس الواجهة (Foundation)
+
+ما في تصميم بهالمرحلة. الألوان والخط والمكونات المرئية بتيجي بجلسة التصميم بعدها (`frontend-design` ← `DESIGN.md`).
+
+## جدول الحالة
+
+| # | الجلسة | الحالة |
+|---|---|---|
+| 4.1 | إعادة الهيكلة لـ Hybrid (نقل فقط) | ⬜ |
+| 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ⬜ |
+| 4.3 | `config/`: env.ts و site و constants و cache-tags | ⬜ |
+| 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ⬜ |
+| 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ⬜ |
+| 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ⬜ |
+| 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ⬜ |
+| 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ⬜ |
+
+### ليش عدّلت الترتيب المقترح (6 ← 8 جلسات)
+- **4.3 الأصلية انقسمت لاتنين (4.3 + 4.4).** `env.ts` بيلمس كل ملف فيه `process.env` وبيلمس الـ CI، فإذا انكسر شي بدنا نعرف إنه من env لحاله. و ActionResult بيعدّل كل الـ actions الموجودة.
+- **الـ routes (`i18n/routing.ts` و `createNavigation`) انتقلت لجلسة الـ shell (4.5)** لأنها بتحتاج next-intl مركّب. ونفس الشي `cn()`، لأنها بتنضاف مع shadcn و `components.json`.
+- **4.5 الأصلية انقسمت (4.6 + 4.7).** الأمان فيه على الأغلب migration (جدول rate limit لـ Better Auth) بدها موافقتك على production، فخليناها جلسة لحالها حتى ما توقّف شغل الـ store_profile والصور.
+- `cache-tags.ts` بينكتب بـ 4.3 (ملف نقي)، وبيُستخدم فعلياً بـ 4.6.
+
+### قاعدة إنهاء كل جلسة
+`pnpm typecheck` و `pnpm test:unit` و `pnpm lint` (من 4.2 وطالع) نظاف ← commit ← push ← CI أخضر ← تحديث جدول الحالة فوق.
+من 4.5 وطالع كمان `pnpm build` محلياً.
+أي migration: `test` أولاً، و production بس بعد موافقتك.
+
+---
+
+## خطوات يدوية (مجمّعة)
+
+| متى | الخطوة |
+|---|---|
+| قبل 4.3 | تأكد إنه `R2_ACCOUNT_ID` بـ `.env.local` (وبـ Vercel إذا المشروع منشور) هو الـ ID لحاله (32 حرف hex)، مش رابط `https://...r2.cloudflarestorage.com`. الكود الحالي بيقبل الاتنين، و env.ts الجديد رح يقبل الـ ID بس |
+| قبل 4.3 | تأكد إنه `NEXT_PUBLIC_SITE_URL` و `R2_PUBLIC_URL` على Vercel بيبلشوا بـ `https://` |
+| 4.5 | افتح `http://localhost:3000` و `/admin` بالمتصفح وتأكد: `dir="rtl"`، صفحة 404 عربية، `/admin` بيحوّل لصفحة الدخول |
+| 4.6 | `pnpm approve-builds` لـ `sharp` (pnpm 11 بيمنع build scripts، وفي `allowBuilds` بـ `pnpm-workspace.yaml`). أو وافق على التعديل اللي بقترحه عليه |
+| 4.6 | جهّز نصوص الصفحات القانونية الحقيقية (KVKK، عقد البيع عن بعد، الإرجاع، الخصوصية). أنا بحط ملفات placeholder بس، والنص القانوني لازم يجي منك أو من محامي |
+| 4.6 | قيم `store_profile` الحقيقية (الاسم، الهاتف، العنوان، ساعات العمل...) لأنه ما في UI بهالمرحلة. إما بتعطيني ياها وبتنحط بالـ seed كافتراضي، أو بتستنى لوحة الإعدادات |
+| 4.7 | الموافقة على تطبيق migration جدول rate limit على production (`pnpm db:migrate`) |
+| 4.7 | إضافة `BETTER_AUTH_TRUSTED_ORIGINS` لـ `.env.local` و Vercel (اختياري إذا الدومين الوحيد هو `BETTER_AUTH_URL`) |
+| بعد النشر | افتح الموقع المنشور، شوف الـ console: ما في تحذيرات CSP (Report-Only). بعدها بتعطيني موافقة لتفعيل CSP الحقيقي |
+| كل جلسة | راقب الـ CI على GitHub إذا ما كنت حاضر (ما بشغّل `test:int` محلياً وقت الـ CI شغّال) |
+
+---
+
+## 4.1 إعادة الهيكلة لـ Hybrid (نقل فقط) ⬜
+
+**الهدف:** نقل الملفات للهيكل الجديد بـ `git mv` بدون أي تغيير بالمنطق. الـ imports بس بتتعدّل.
+
+**الهيكل المستهدف:**
+```
+src/
+├── app/                 # routing فقط (page/layout/loading/error + api routes)
+├── features/<domain>/   # catalog, cart, checkout, orders, payments, inventory, settings, auth
+│   ├── server/          # "server-only" — المكان الوحيد (مع src/db و lib) اللي بيستورد @/db
+│   ├── components/
+│   └── schemas.ts       # Zod مشترك بين الفورم والسيرفر
+├── components/{ui,layout}
+├── lib/                 # بنية تحتية فيها side effects: auth, storage, telegram, turnstile
+├── utils/               # دوال نقية (سيرفر + كلاينت)، بدون imports لـ lib أو db
+├── config/
+├── i18n/
+└── db/                  # schema, index (Pool), seed, scripts
+```
+
+**النقل (`git mv`، والتست بيمشي مع ملفه):**
+
+| من | إلى |
+|---|---|
+| `src/server/orders/{create-order,transition,expire}.ts` + `actions.ts` + اختباراتهم | `src/features/orders/server/` |
+| `src/server/orders/{receipts,receipt-actions}.ts` + `receipts.int.test.ts` | `src/features/payments/server/` |
+| `src/server/inventory/movements.ts` | `src/features/inventory/server/movements.ts` |
+| `src/lib/settings.ts` (getSettings، getCurrentRate، DEFAULT_SETTINGS) | `src/features/settings/server/settings.ts` |
+| `src/lib/validation/checkout.ts` | `src/features/checkout/schemas.ts` |
+| `src/lib/validation/receipt.ts` | `src/features/payments/schemas.ts` |
+| `src/lib/shipping.ts` + test | `src/features/checkout/shipping.ts` (نقي، مش server) |
+| `src/lib/money.ts` + test | `src/utils/money.ts` |
+| `src/lib/file-type.ts` + test | `src/utils/file-type.ts` |
+| `src/lib/whatsapp.ts` | `src/utils/whatsapp.ts` |
+| `src/server/notify/telegram.ts` | تقسيم ميكانيكي (قص/لصق بدون تغيير): `sendTelegram` ← `src/lib/telegram.ts`، و `notifyNewOrder`/`notifyReceiptUploaded` ← `src/features/orders/server/notify.ts` |
+| `src/lib/{auth,storage,turnstile}.ts` | بيضلوا |
+| `src/db/**`، `src/scripts/`، `src/test/` | بيضلوا |
+
+**قرار `usdCentsToTry`:** بيضل بـ `schema.ts` بهالجلسة (ممنوع تغيير منطق). القاعدة: `@/db/schema` (تعريفات نقية: enums، أنواع، `usdCentsToTry`) مسموح من أي مكان، و `@/db` (الاتصال) ممنوع برا features/*/server و lib و db. `utils/money.ts` بيضل يعيد التصدير منه.
+
+**تعديل:** `vitest.config.ts` (إذا لزم)، `CLAUDE.md` (قسم Project structure + قواعد الطبقات)، skills: `db-change` (مسار DEFAULT_SETTINGS)، `rtl-ui` (`@/utils/money`)، `admin-action` و `seo-page` (المسارات).
+**مكتبات جديدة:** لا شي.
+**معايير الإنهاء:**
+- `git log --follow` بيبين تاريخ كل ملف منقول.
+- ما في ملف تحت `src/server/` ولا `src/lib/validation/`.
+- `grep -rn "@/db\"" src` بيطلع بس من features/*/server و lib و db و scripts و test.
+- typecheck و test:unit نظاف، و CI أخضر (بيشغّل test:int).
+**خطوات يدوية:** لا شي.
+
+---
+
+## 4.2 أدوات الجودة ⬜
+
+**الهدف:** lint و format ثابتين، والحدود بين الطبقات مفروضة بـ ESLint.
+
+**الملفات (جديد):** `eslint.config.mjs`، `.prettierrc.json`، `.prettierignore`، `.husky/pre-commit`، `lint-staged` بـ `package.json`.
+**تعديل:** `package.json` (scripts: `lint`, `lint:fix`, `format`, `format:check`, `prepare`)، `.github/workflows/ci.yml` (خطوة `pnpm lint` بعد typecheck وقبل test:unit)، `CLAUDE.md` (Commands + Stack).
+
+**مكتبات جديدة (dev):** `eslint`، `eslint-config-next`، `eslint-config-prettier`، `prettier`، `prettier-plugin-tailwindcss`، `husky`، `lint-staged`.
+
+**قواعد ESLint (flat config، Next 16 ما فيه `next lint` ← `eslint .`):**
+- `no-restricted-imports` حسب المسار:
+  - `@/db` و `@/db/index` ممنوعين إلا بـ `src/features/*/server/**`، `src/lib/**`، `src/db/**`، `src/scripts/**`، `src/test/**`، `**/*.int.test.ts`.
+  - `src/utils/**`: ممنوع `@/lib/*`، `@/db`، `@/features/*`، `server-only`، `next/*`.
+  - `src/features/<A>/components/**`: ممنوع `@/features/<B>/components/*` (القاعدة بتتولّد بـ loop على قائمة الـ domains). منطق السيرفر والـ schemas مسموح.
+  - `src/app/**`: ممنوع `@/db` و `drizzle-orm`.
+- `no-restricted-properties` على `process.env` (بيتفعّل بـ 4.3، بعد ما يصير في env.ts) إلا بـ `src/config/env.ts` و `src/db/load-env.ts`.
+- قاعدة RTL: `no-restricted-syntax` على classNames فيها `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`/`text-left`... (نفس regex الـ rtl-ui).
+
+**Prettier:** format لكل الـ repo بـ commit منفصل (`chore: prettier`) حتى ما يختلط بأي تغيير تاني. `prettier-plugin-tailwindcss` بيتضبط `tailwindStylesheet` تبعه بـ 4.5.
+
+**Husky + lint-staged:** `eslint --fix` و `prettier --write` على الملفات المعدّلة بس. **ممنوع أي اختبار أو typecheck بالـ hook.**
+
+**تأكيد:** `strict: true` و `@/*` موجودين بـ `tsconfig.json` (موجودين حالياً).
+
+**⚠️ مخاطرة:** المشروع على TypeScript 7. إذا `typescript-eslint` (عبر eslint-config-next) ما بيدعم typed linting معه، منستخدم الـ config بدون type-aware rules. قواعد الحدود ما بتحتاج types.
+
+**معايير الإنهاء:** `pnpm lint` نظيف، والـ hook بيشتغل على commit تجريبي، و import ممنوع تجريبي (مثلاً `@/db` من `utils/`) بيفشّل lint. خطوة lint بالـ CI خضرا.
+**خطوات يدوية:** (اختياري) فعّل ESLint و Prettier بالـ editor.
+
+---
+
+## 4.3 `config/` ⬜
+
+**الهدف:** مصدر واحد لمتغيرات البيئة والثوابت التقنية.
+
+**الملفات (جديد):**
+- `src/config/env.ts`:
+  - `serverEnv` و `clientEnv` منفصلين بـ Zod. الـ client بس `NEXT_PUBLIC_*`، وكل متغير مكتوب حرفياً (`process.env.NEXT_PUBLIC_SITE_URL`) حتى Next يعمله inline.
+  - `R2_ACCOUNT_ID`: `/^[0-9a-f]{32}$/`. `R2_PUBLIC_URL` و `NEXT_PUBLIC_SITE_URL`: URL صالح بـ `https:`، و `http:` مسموح بس لـ `localhost`/`127.0.0.1`.
+  - رسالة الخطأ: اسم المتغير والسبب، **بدون القيمة**.
+  - التحقق lazy (getter بيتخزّن) حتى الاختبارات اللي ما بتحتاج كل المتغيرات ما تفشل. `instrumentation.ts` بيستورده بـ `register()` حتى التطبيق يفشل وقت الإقلاع برسالة واضحة (بيشتغل على Vercel و VPS).
+  - بالـ test (`NODE_ENV=test` أو `VITEST`): `TELEGRAM_BOT_TOKEN`، `TURNSTILE_SECRET_KEY`، `NEXT_PUBLIC_TURNSTILE_SITE_KEY`، `R2_*`، `CRON_SECRET` optional. متغيرات الـ seed (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) بـ schema منفصل للسكربتات.
+  - `db/load-env.ts` بيضل يحمّل `.env.local` ويبدّل `DATABASE_URL` للـ test قبل env.ts (هو الاستثناء الوحيد التاني لـ `process.env`).
+- `src/config/site.ts`: `locales = ["ar","tr","en"]`، `enabledLocales = ["ar"]`، `defaultLocale = "ar"`، `supportedCurrencies = ["TRY","USD"]`، `timeZone = "Europe/Istanbul"`. ممنوع اسم المتجر أو التواصل.
+- `src/config/constants.ts`: `PAGE_SIZE = 24`، `ADMIN_PAGE_SIZE = 25`، وأمثالهم. الثوابت التجارية بتضل بالـ feature (مثلاً `RECEIPT_MAX_BYTES` بـ `features/payments`، `RATE_LIMIT` بـ orders). الأدوار والحالات من enums الـ schema، ما بتتكرر.
+- `src/config/cache-tags.ts`: `tags.product(id)`, `tags.category(id)`, `tags.settings`, `tags.exchangeRate`, `tags.catalog`.
+- `src/instrumentation.ts`.
+
+**تعديل:** كل `process.env` الحالي ← `env.ts`: `db/index.ts`، `lib/storage.ts` (وشيل قبول الرابط الكامل بـ `R2_ACCOUNT_ID`)، `lib/turnstile.ts`، `lib/telegram.ts`، `features/orders/server/{actions,notify}.ts`، `app/api/cron/expire-orders/route.ts`، `db/seed/index.ts`، `scripts/r2-smoke.ts`. تفعيل قاعدة `process.env` بـ ESLint. `.env.example`. `CLAUDE.md` (قسم env.ts).
+**الـ CI:** إذا بعد التحقق في متغير مطلوب بالـ int tests، بيعطيه الـ workflow قيمة وهمية غير سرية (مثلاً `CRON_SECRET: ci-dummy`) — ما في secrets جديدة.
+
+**مكتبات جديدة:** لا شي.
+**معايير الإنهاء:** unit tests لـ env.ts (R2_ACCOUNT_ID غلط، http على دومين حقيقي مرفوض، http على localhost مقبول، رسالة الخطأ ما فيها القيمة). `grep -rn "process.env" src` بيطلع بس env.ts و load-env.ts. CI أخضر.
+**خطوات يدوية:** صحّح `R2_ACCOUNT_ID` إذا كان رابط، وتأكد من `https://` على Vercel (فوق).
+
+---
+
+## 4.4 `utils/` و ActionResult والأخطاء ⬜
+
+**الهدف:** دوال نقية مختبرة، وشكل موحّد لنتيجة كل action، ورسائل أخطاء عربية.
+
+**الملفات (جديد) بـ `src/utils/`:**
+- `format.ts`: `formatTry`, `formatUsdCents` (بينتقلوا من `money.ts`)، `formatDate`, `formatDateTime`, `formatRelative`. كلها `"ar-u-nu-latn"` و `timeZone` من `site.ts` صريح بكل دالة. `money.ts` بيضل للحساب بس.
+- `arabic.ts`: `normalizeArabic` (أ/إ/آ←ا، ة←ه، ى←ي، إزالة التشكيل والتطويل)، `slugifyArabic`.
+- `truncate.ts`.
+- `query-string.ts`: `buildQueryString(params)` بيشيل القيم الفاضية وبيرتّب المفاتيح.
+- `action-result.ts`: `ActionResult<T> = { ok: true; data: T } | { ok: false; code; message?; fieldErrors?; details? }` و `toActionResult(error)`:
+  - `OrderError` / `TransitionError` / `ReceiptError` ← الكود تبعهم، `ZodError` ← `INVALID_INPUT` + `fieldErrors`، أي شي تاني ← `UNKNOWN` (بـ `console.error` بالسيرفر، بدون الرسالة الأصلية للزبون).
+  - **إضافة `details?`** على الشكل المقترح: الواجهة بتحتاج `OUT_OF_STOCK.details.outOfStock` لتحدّث السلة. بيتعبّى بس للأخطاء المعروفة.
+- `src/i18n/zod.ts`: `z.config(z.locales.ar())` — **Zod 4.6.5 المركّب فيه `ar` مدمج** (`zod/v4/locales/ar`). بيتستورد كـ side effect من كل `schemas.ts`. الرسائل الخاصة (`invalid_phone`، `invalid_postal_code`) بتضل مفاتيح، والواجهة بتترجمها من `messages/ar.json` (`validation.*`).
+- `messages/ar.json`: `errors.<CODE>` لكل كود، و `validation.*`.
+
+**تعديل:**
+- أكواد الأخطاء بتصير arrays ثابتة (`ORDER_ERROR_CODES = [...] as const` والـ type منها) بـ orders و transition و receipts — حتى الاختبار يقدر يعدّها runtime.
+- `createOrderAction` و `uploadReceiptAction` ← `ActionResult` + `toActionResult`.
+- `checkoutSchema`: تصدير `CheckoutFormInput = z.input<...>` و `CheckoutInput = z.output<...>`.
+- **المنطقة الزمنية (L):** `features/orders/server/notify.ts` ← `formatDateTime` بدل `toLocaleString`. فحص باقي الكود (حالياً ما في غيرها، والحسابات بـ `expire.ts` و `receipts.ts` absolute وما بتحتاج تعديل).
+- `CLAUDE.md` (ActionResult، المنطقة الزمنية، utils)، skill `admin-action` (النمط الجديد).
+
+**ترتيب الـ action بالـ skill (تعديل على المقترح):** `requireAdmin()` ← Zod ← منطق ← revalidate ← ActionResult. الصلاحية **قبل** Zod (مش بعده) حتى غير الأدمن ما يعرف شو الحقول المطلوبة، وهيك الـ skill الحالي.
+
+**مكتبات جديدة:** لا شي.
+**اختبارات unit:** format (طلب الساعة 00:30 بإسطنبول = 21:30 UTC اليوم اللي قبل ← بيطلع بيوم إسطنبول، وأرقام لاتينية)، arabic، truncate، query-string (نفس النتيجة مهما كان ترتيب المفاتيح)، action-result (كل نوع خطأ + UNKNOWN ما بيسرّب)، **errors-coverage** (بيفشل إذا في كود بدون `errors.<CODE>` بـ ar.json).
+**معايير الإنهاء:** كل ما سبق أخضر + CI.
+**خطوات يدوية:** لا شي.
+
+---
+
+## 4.5 App shell ⬜
+
+**الهدف:** هيكل التطبيق شغّال بالعربي RTL بدون أي تصميم.
+
+**مكتبات جديدة:** `next-intl`، `tailwindcss@4`، `@tailwindcss/postcss`، وما بيضيفه `shadcn init` (`clsx`، `tailwind-merge`، `class-variance-authority`، `tw-animate-css`، `lucide-react`).
+
+**الملفات (جديد):**
+- `src/i18n/routing.ts`: `defineRouting` بـ `locales: enabledLocales` (ar بس حالياً)، `defaultLocale: "ar"`، `localePrefix: "as-needed"`، و `pathnames` عربية وجاهزة للتركي (`"/products/[slug]": { ar: "/منتجات/[slug]", tr: "/urunler/[slug]" }`, cart، checkout، order، account، الصفحات القانونية).
+- `src/i18n/navigation.ts`: `createNavigation(routing)` ← `Link`, `redirect`, `useRouter`, `usePathname`, `getPathname`. **ممنوع href نصي لمسار داخلي** (قاعدة ESLint: `next/link` و `next/navigation` redirect ممنوعين برا `i18n/navigation.ts`).
+- `src/i18n/request.ts`: `getRequestConfig` ← الرسائل + `timeZone` من site.ts + `now` (منع hydration mismatch).
+- `src/proxy.ts`: middleware تبع next-intl + تحويل سريع لـ `/admin` لصفحة الدخول إذا ما في cookie جلسة (`getSessionCookie` من Better Auth). **مش للأمان** — الأمان بالـ DAL (`requireAdmin`).
+- `src/app/[locale]/layout.tsx`: `lang` و `dir` من اللغة، `NextIntlClientProvider`، و `generateStaticParams` للغات.
+- `src/app/[locale]/{loading,error,not-found}.tsx`، `src/app/global-error.tsx`، `src/app/[locale]/[...rest]/page.tsx` (لـ notFound). نصوص من messages، و `error` ما بيعرض تفاصيل الخطأ (بس زر "حاول مرة تانية").
+- `src/app/globals.css`: Tailwind v4 + tokens محايدة مؤقتاً (grays)، والخط `var(--font-arabic)` بـ fallback لـ system-ui لحد جلسة التصميم.
+- `components.json` (shadcn) بـ `aliases.utils = "@/utils/cn"`، و `src/utils/cn.ts`.
+- `src/components/layout/` فاضي حالياً (README سطر).
+
+**تعديل:** `next.config.ts` (plugin تبع next-intl)، `.prettierrc.json` (`tailwindStylesheet`)، `CLAUDE.md`:
+- قواعد الواجهة: `next/dynamic` بـ `ssr: false` للمكونات الثقيلة باللوحة (SheetJS، محرر الصور، charts)، `Suspense` لأجزاء الصفحة البطيئة، `notFound()` للمنتج المحذوف/المؤرشف مقابل 200 + `OutOfStock` لغير المتوفر.
+- قاعدة الروابط (Link من `@/i18n/navigation` فقط).
+- skill `seo-page`: `getPathname` للـ canonical والـ sitemap، `@/utils/arabic`.
+
+**معايير الإنهاء:** `pnpm build` ناجح، `/` بيرجع `<html lang="ar" dir="rtl">`، مسار غلط ← 404 عربي، `/admin` بدون جلسة ← تحويل. grep الاتجاهات فاضي.
+**خطوات يدوية:** فتح المتصفح والتأكد (فوق).
+
+---
+
+## 4.6 store_profile والـ cache و requireAdmin والصور ⬜
+
+**الهدف:** بيانات المتجر الديناميكية من الإعدادات، كاش بـ tags، ومعالجة صور المنتجات.
+
+**قرار الكاش:** بنضل على نموذج ISR الحالي (`generateStaticParams` + `revalidate` حسب `seo-page`)، فـ **بدون `cacheComponents`** بهالمرحلة. قراءات الإعدادات بـ `unstable_cache` مع tags من `cache-tags.ts`. بـ Next 16: بالـ server actions منستخدم `updateTag(tag)` (read-your-writes فوري)، و `revalidateTag(tag, "max")` برا الـ actions. بتأكد من الـ API من وثائق Next 16 ببداية الجلسة.
+
+**الملفات:**
+- تعديل `schema.ts` (`StoreSettings` بس — نوع TypeScript، **مش migration**، الإعدادات jsonb): مفتاح `store_profile`:
+  `name: LocalizedText, phone, whatsapp, email, address: LocalizedText, mapUrl?, workingHours: LocalizedText, social: { instagram?, facebook?, tiktok? }, footerText: LocalizedText, logoKey?`
+  (بالـ `db-change` skill. `store_whatsapp` الحالي بيضل لحد ما نقرر ندمجه — ما منغيّر مفاتيح موجودة).
+- `features/settings/server/settings.ts`: `DEFAULT_SETTINGS.store_profile`، و `getStoreProfile()` بكاش tag `settings`.
+- `features/settings/schemas.ts`: `storeProfileSchema`.
+- `features/settings/server/actions.ts`: `updateStoreProfileAction` (requireAdmin ← Zod ← كتابة مع `updatedBy` ← `updateTag("settings")` ← ActionResult). بدون UI.
+- `features/auth/server/guard.ts`: `requireAdmin()` و `getSession()` (الـ DAL).
+- الـ seed: بيضيف `store_profile` إذا مش موجود (الـ `onConflictDoNothing` الحالي بيحقق هالشي — ما بيكتب فوق تعديلات الأدمن).
+- `content/legal/ar/{kvkk,distance-sales,returns,privacy}.md` (placeholders) + `features/settings/server/legal.ts` (قراءة الملف). مكتبة عرض Markdown قرار مؤجل لجلسة الصفحات الثابتة.
+- `features/catalog/server/images.ts`: `processProductImage(file, productId)`: magic bytes (`utils/file-type`) ← sharp `.rotate()` (حسب EXIF) ← بدون metadata (بيشيل كل الـ EXIF و GPS) ← `resize(1600,1600,{fit:"inside",withoutEnlargement:true})` ← `webp({quality:80})` ← R2 العام `products/<productId>/<uuid>.webp` ← يرجّع `{ storageKey, width, height }` لـ `product_images`.
+- `next.config.ts`: `images.remotePatterns` من `R2_PUBLIC_URL`.
+- `pnpm-workspace.yaml`: `allowBuilds: { sharp: true }`.
+
+**مكتبات جديدة:** `sharp`.
+**اختبارات:** unit لمعالجة الصور (صورة 4000px ← 1600، صورة EXIF orientation=6 ← الأبعاد مقلوبة صح وما في EXIF/GPS بالناتج، ملف نصي ← خطأ، مع storage وهمي عبر `setStorage`). integration: `updateStoreProfileAction` (غير الأدمن مرفوض، الكتابة صح، `updatedBy` = admin.id)، والـ seed ما بيكتب فوق قيمة معدّلة.
+**توثيق:** `CLAUDE.md` (store_profile، الكاش والـ tags، الصفحات القانونية)، skills `admin-action` (guard path، updateTag)، `seo-page` (tags بدل paths حيث يناسب، `LocalBusiness` من `getStoreProfile`).
+**معايير الإنهاء:** الاختبارات + build + CI.
+**خطوات يدوية:** `sharp` build approval، النصوص القانونية، قيم store_profile (فوق).
+**مؤجل:** ضغط صور إشعار الحوالة بالمتصفح قبل الرفع ← جلسة واجهة صفحة الطلب.
+
+---
+
+## 4.7 الأمان ⬜
+
+**الهدف:** headers أمان، CSP، وحماية تسجيل الدخول.
+
+**الملفات:**
+- `next.config.ts` `headers()`: `Strict-Transport-Security` (بالإنتاج)، `X-Content-Type-Options: nosniff`، `Referrer-Policy: strict-origin-when-cross-origin`، `Permissions-Policy` (camera/microphone/geolocation off)، و `frame-ancestors 'none'` ضمن الـ CSP.
+- `src/config/csp.ts`: بنّاء CSP ثابت **بدون nonce** (الـ nonce بيجبر كل الصفحات dynamic وبيكسر الـ ISR):
+  `default-src 'self'`، `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (inline لازم لـ Next بدون nonce)، `frame-src https://challenges.cloudflare.com`، `img-src 'self' data: blob: <R2_PUBLIC_URL host>`، `connect-src 'self' https://challenges.cloudflare.com`، `style-src 'self' 'unsafe-inline'`، `frame-ancestors 'none'`، `base-uri 'self'`، `form-action 'self'`، `object-src 'none'`.
+  `Content-Security-Policy-Report-Only` افتراضياً، وبيتحوّل لـ `Content-Security-Policy` بمتغير `CSP_ENFORCE=true` (بـ env.ts) بعد ما نتأكد بالإنتاج.
+- `src/lib/auth.ts`: `rateLimit: { enabled: true, storage: "database", customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": {...} } }`، `trustedOrigins` من `BETTER_AUTH_TRUSTED_ORIGINS` (env.ts، optional، comma list)، و `advanced.useSecureCookies` بالإنتاج. Better Auth الافتراضي `httpOnly` و `SameSite=Lax` — بنثبته باختبار.
+- `schema.ts` + migration لجدول `rateLimit` (بالـ `db-change` skill: `test` أولاً، production بموافقتك).
+
+**مكتبات جديدة:** لا شي.
+**اختبارات:** unit لبنّاء الـ CSP (فيه host الـ R2، ما فيه nonce، Report-Only افتراضياً). integration: 6 محاولات دخول غلط ← الأخيرة 429؛ وكوكي الجلسة فيها `HttpOnly` و `SameSite=Lax`.
+**توثيق:** `CLAUDE.md` (قسم الأمان: قرار CSP بدون nonce وسببه، خطة التفعيل، rate limit).
+**معايير الإنهاء:** `pnpm build` + `curl -I localhost:3000` بيبين الـ headers، الاختبارات، CI.
+**خطوات يدوية:** موافقة migration الـ production، `BETTER_AUTH_TRUSTED_ORIGINS`، وبعد النشر: فحص console ثم موافقة تفعيل الـ CSP.
+
+---
+
+## 4.8 السلة و priceCart و react-hook-form ⬜
+
+**الهدف:** سلة بالكلاينت آمنة من الـ hydration، وتسعير السلة من السيرفر بنفس منطق الطلب.
+
+**مكتبات جديدة:** `zustand`، `react-hook-form`، `@hookform/resolvers` (كلهم لجدول الـ Stack).
+
+**الملفات:**
+- `features/cart/store.ts`: store واحد. بيخزّن `{ variantId, quantity }[]` بس (ممنوع سعر أو اسم). `persist` بـ `skipHydration: true`، و `createJSONStorage` (localStorage).
+- `features/cart/hooks.ts`: `useCartHydrated()` (rehydrate بـ `useEffect` مرة وحدة)، و selectors (`useCartCount`, `useCartItems`) مع `useShallow` للقيم المتعددة.
+- `features/cart/components/cart-badge.tsx`: ما بيرسم شي قبل الـ hydration (بدون تصميم).
+- **استخراج منطق التسعير (بدون نسخ):** `features/orders/server/pricing.ts` → `loadPricedLines(executor, merged, { lock })`: القراءة (مع `FOR UPDATE` مرتّب بالـ id إذا `lock`)، التحقق من التوفر، والتقريب لكل قطعة. `createOrder` بيستدعيه بـ `lock: true` جوا الـ transaction، و priceCart بـ `lock: false`. **الاختبار أولاً:** `create-order.int.test.ts` لازم يضل أخضر قبل وبعد.
+- `features/cart/server/price-cart.ts` + `actions.ts`: `priceCartAction(items)` ← Zod ← `ActionResult<{ lines, subtotalTry, unavailable, reduced: { variantId, requested, available }[] }>`.
+- `features/cart/schemas.ts`: `cartItemsSchema` (مشترك مع checkoutSchema.items).
+- skill جديدة `.claude/skills/client-state/SKILL.md` (أو قسم بـ rtl-ui): قواعد Zustand (selectors دايماً، useShallow، skipHydration)، react-hook-form + `zodResolver` + نفس schema الـ action مع `z.input`/`z.output`، وعرض `fieldErrors` من ActionResult.
+- لا store للـ auth — الجلسة من Better Auth بس.
+
+**اختبارات:** Vitest unit للـ cart store (إضافة، دمج نفس المتغير، حد الكمية 20، حذف، persist ما فيه غير variantId و quantity) — بيئة node مع storage بالذاكرة، بدون jsdom. integration لـ priceCart (أسعار بالليرة مطابقة لـ createOrder بنفس سعر الصرف، متغير مؤرشف ← unavailable، كمية أكبر من المتاح ← reduced).
+**توثيق نهائي (M):** مراجعة `CLAUDE.md` كامل (الهيكل، قواعد الـ DAL، ActionResult، env.ts، المنطقة الزمنية، store_profile، CSP، السلة، الـ Stack) و skills (`admin-action`, `seo-page`, `db-change`, `rtl-ui`) إنها متسقة مع الكود.
+**معايير الإنهاء:** الاختبارات + build + CI، وجدول الحالة كله ✅.
+**خطوات يدوية:** لا شي.
+
+---
+
+## مهام وقرارات مؤجلة (برا المرحلة 4)
+- **nuqs** لحالة الفلاتر بالـ URL: قرار بجلسة الكتالوج (مقابل `buildQueryString` + `searchParams` يدوي).
+- **ضغط صور إشعار الحوالة بالمتصفح** قبل الرفع: جلسة واجهة صفحة الطلب.
+- **تفعيل CSP الحقيقي:** بعد فحص الإنتاج وموافقتك.
+- **مكتبة عرض Markdown** للصفحات القانونية: جلسة الصفحات الثابتة (مكتبة جديدة ← موافقة).
+- **UI لإعدادات store_profile:** جلسة لوحة الإعدادات.
+- **الهوية البصرية** (الألوان، الخط `--font-arabic`، المكونات): جلسة التصميم ← `DESIGN.md`.
+- **`cacheComponents` / `"use cache"`:** إعادة تقييم لاحقاً إذا صار بديل ISR مناسب.
+- **دمج `store_whatsapp` بـ `store_profile.whatsapp`:** بدها migration بيانات للإعدادات، لاحقاً.
+
+## ملاحظات الجلسة
+_(بتنكتب هون إذا جلسة طوّلت قبل ما تخلص)_
