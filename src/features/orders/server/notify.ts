@@ -1,5 +1,6 @@
 import "server-only";
 import { sendTelegram } from "@/lib/telegram";
+import { getSettings } from "@/features/settings/server/settings";
 import { formatTry } from "@/utils/money";
 import type { OrderSummary } from "@/features/orders/server/create-order";
 
@@ -8,6 +9,11 @@ const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
   whatsapp: "💬 واتساب",
   cod: "📦 عند الاستلام",
 };
+
+async function send(text: string, buttonUrl: string) {
+  const { telegram } = await getSettings();
+  await sendTelegram(telegram.chatId, text, buttonUrl);
+}
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -33,7 +39,7 @@ export async function notifyNewOrder(o: OrderSummary) {
     `${METHOD_LABEL[o.paymentMethod]}${due}`,
   ].join("\n");
 
-  await sendTelegram(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
+  await send(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
 }
 
 export async function notifyReceiptUploaded(r: {
@@ -51,5 +57,5 @@ export async function notifyReceiptUploaded(r: {
     "بانتظار المراجعة",
   ].join("\n");
 
-  await sendTelegram(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
+  await send(text, `${process.env.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
 }
