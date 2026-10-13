@@ -18,6 +18,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | ORM | Drizzle | Schema in `src/db/schema.ts` |
 | DB driver | **`drizzle-orm/neon-serverless` (Pool/WebSocket)** | ⚠️ **`neon-http` is forbidden** — it doesn't support interactive transactions, and order creation needs them |
 | Auth | Better Auth + Admin plugin | Users live in the `user` table in our DB. No Clerk / NextAuth / supabase-js / Neon Auth |
+| Lint / format | ESLint (flat, `eslint-config-next`) + Prettier + Husky/lint-staged | ESLint enforces the layering and RTL rules (`eslint.config.mjs`). TS 7 has no JS API, so `typescript` is aliased to `@typescript/typescript6` (for typescript-eslint) and `@typescript/native` is TS 7 (provides `tsc`). Prettier skips `*.md` |
 | Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
@@ -107,9 +108,11 @@ src/
 ```
 
 ### Layering rules
+Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync.
 - `app/` is routing only (page/layout/loading/error + API routes) — no `@/db` or `drizzle-orm`.
 - `@/db` (the connection) is imported only from `features/*/server`, `lib`, `db`, `scripts`, `test` and `*.int.test.ts`. `@/db/schema` (enums, types, `usdCentsToTry`) is fine anywhere.
 - `utils/` is pure: no imports from `lib`, `db` (except `@/db/schema`), `features`, `server-only` or `next/*`.
+- `lib/` never imports `features/*` (no exceptions) — pass values in as arguments (e.g. `sendTelegram(chatId, …)`).
 - `features/<A>/components` never imports `features/<B>/components`; another feature's server logic and schemas are fine.
 - A test lives next to its file.
 
@@ -180,6 +183,8 @@ pnpm db:migrate      # drizzle-kit migrate (production — ask first)
 pnpm db:seed
 pnpm db:test:reset   # reset the Neon test branch: migrations + seed
 pnpm typecheck
+pnpm lint            # eslint . (lint:fix to autofix)
+pnpm format          # prettier --write . (format:check in read-only mode)
 pnpm test            # vitest — money, inventory and transition logic must have tests
 pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete) — not part of pnpm test
 ```
@@ -191,8 +196,9 @@ pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete)
 - Changed `schema.ts`? Follow the `db-change` skill; never edit an old migration.
 - Money and inventory logic: write the test first.
 - Tests: `*.test.ts` = unit (no DB, `pnpm test:unit`); `*.int.test.ts` = integration against the Neon `test` branch (`pnpm test:int`, files run serially, fail without `DATABASE_URL_TEST`). `pnpm test` runs both.
+- The pre-commit hook runs lint-staged only (`eslint --fix` + `prettier --write` on staged files) — never tests or typecheck.
 - During development run `pnpm test:unit`. Commit when test:unit is green locally; the full suite must be green in CI.
-- CI (`.github/workflows/ci.yml`) runs on every push to `main`: typecheck → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
+- CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
 - Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
 - Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs.
 - UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.

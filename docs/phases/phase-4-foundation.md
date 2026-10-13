@@ -7,7 +7,7 @@
 | # | الجلسة | الحالة |
 |---|---|---|
 | 4.1 | إعادة الهيكلة لـ Hybrid (نقل فقط) | ✅ |
-| 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ⬜ |
+| 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ✅ |
 | 4.3 | `config/`: env.ts و site و constants و cache-tags | ⬜ |
 | 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ⬜ |
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ⬜ |
@@ -96,7 +96,7 @@ src/
 
 ---
 
-## 4.2 أدوات الجودة ⬜
+## 4.2 أدوات الجودة ✅
 
 **الهدف:** lint و format ثابتين، والحدود بين الطبقات مفروضة بـ ESLint.
 
@@ -124,6 +124,13 @@ src/
 **تأكيد:** `strict: true` و `@/*` موجودين بـ `tsconfig.json` (موجودين حالياً).
 
 **⚠️ مخاطرة:** المشروع على TypeScript 7. إذا `typescript-eslint` (عبر eslint-config-next) ما بيدعم typed linting معه، منستخدم الـ config بدون type-aware rules. قواعد الحدود ما بتحتاج types.
+
+**اللي صار فعلياً:**
+- **TS7:** typescript-eslint رفض TS 7 (ما فيه JS API)، و pnpm overrides ما بتوصل للـ peer deps. الحل الرسمي (مدونة TS 7، "side by side"): `typescript` ← `npm:@typescript/typescript6` (الـ API لـ ESLint)، و `@typescript/native` ← `npm:typescript@7` (بيعطي `tsc`، فـ `pnpm typecheck` بيضل على 7).
+- **ESLint 10** (الـ 9 صار EOL). `eslint-plugin-react/import/jsx-a11y` بيطلبوا ≤9 بالـ peer بس شغّالين (اتجرّب على .tsx).
+- `pnpm-workspace.yaml`: `unrs-resolver: false` (الـ binary من optional deps).
+- Prettier ما بيلمس `*.md` (padding الجداول) ولا الـ skills الخارجية (`neon*`، `frontend-design`).
+- الـ CI: `paths-ignore: docs/**` بس.
 
 **معايير الإنهاء:** `pnpm lint` نظيف، والـ hook بيشتغل على commit تجريبي، و import ممنوع تجريبي (مثلاً `@/db` من `utils/`) بيفشّل lint. خطوة lint بالـ CI خضرا.
 **خطوات يدوية:** (اختياري) فعّل ESLint و Prettier بالـ editor.

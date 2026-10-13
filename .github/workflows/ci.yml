@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # تعديلات التوثيق بس ما بتشغّل الاختبارات. CLAUDE.md و .claude/** مقصود إنهم يشغّلوها
+    paths-ignore:
+      - "docs/**"
 
 # push جديد بيلغي الـ run القديم — والاتنين بيشتغلوا على نفس Neon branch الـ test،
 # فما لازم يمشوا مع بعض (الـ reset بيمسح الـ schema تحت الاختبارات)
@@ -32,6 +35,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm typecheck
+
+      - run: pnpm lint
 
       - run: pnpm test:unit
 
