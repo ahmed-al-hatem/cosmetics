@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: false
+  # eslint-import-resolver (عبر eslint-config-next): الـ binary بيجي من optional deps، الـ postinstall fallback بس
+  unrs-resolver: false

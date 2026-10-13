@@ -7,6 +7,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project int",
@@ -14,7 +18,8 @@
     "db:migrate": "tsx --conditions=react-server src/db/scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server src/db/seed/index.ts",
     "db:test:reset": "tsx --conditions=react-server src/db/scripts/test-reset.ts",
-    "r2:smoke": "tsx --conditions=react-server src/scripts/r2-smoke.ts"
+    "r2:smoke": "tsx --conditions=react-server src/scripts/r2-smoke.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1149.0",
@@ -34,9 +39,24 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/ws": "^8.18.2",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^10.12.0",
+    "eslint-config-next": "^16.4.0",
+    "eslint-config-prettier": "^10.1.8",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.0.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs,js}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,css,yml,yaml}": "prettier --write"
   }
 }

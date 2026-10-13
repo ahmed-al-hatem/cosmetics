@@ -1,0 +1,15 @@
+.next
+node_modules
+drizzle
+pnpm-lock.yaml
+*.tsbuildinfo
+next-env.d.ts
+src/db/seed/data
+
+# skills خارجية (upstream) — ما منفرمتها حتى التحديث منها يضل نظيف
+.claude/skills/neon*
+.claude/skills/frontend-design
+.claude/settings.local.json
+
+# Markdown: Prettier بيعمل padding للجداول (بيكبّر CLAUDE.md والـ skills، وما بيضبط مع العربي)
+*.md
