@@ -37,7 +37,7 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 
 ## 4. JSON-LD
 مكون واحد `<JsonLd data={...} />` بـ `src/components/seo/`. لكل صفحة:
-- **منتج:** `Product` + `Offer` (`priceCurrency: "TRY"`, السعر من `usdCentsToTry` بسعر الصرف الحالي، `availability` حسب المتاح = onHand − reserved، `brand`، `image`، `sku`)
+- **منتج:** `Product` + `Offer` (`priceCurrency: "TRY"`, السعر من `usdCentsToTry` (`@/utils/money`) بسعر الصرف الحالي، `availability` حسب المتاح = onHand − reserved، `brand`، `image`، `sku`)
 - **منتج ومتغيرات:** `AggregateOffer` بـ lowPrice / highPrice
 - **تصنيف:** `BreadcrumbList` + `ItemList` لأول 20 منتج
 - **الرئيسية:** `Organization` + `LocalBusiness` (عنوان المحل، الهاتف، ساعات العمل من الإعدادات) + `WebSite` مع `SearchAction`

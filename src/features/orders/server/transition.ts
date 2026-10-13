@@ -1,7 +1,10 @@
 import "server-only";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { ORDER_TRANSITIONS, orderItems, orderStatusHistory, orders, products } from "@/db/schema";
+import { orderItems, orderStatusHistory, orders, products } from "@/db/schema";
+import { ORDER_TRANSITIONS } from "@/features/orders/status";
+import type { TransitionErrorCode } from "@/features/orders/errors";
+import { AppError } from "@/utils/app-error";
 import {
   applyStockMovement,
   lockVariants,
@@ -13,23 +16,7 @@ import {
 type Order = typeof orders.$inferSelect;
 export type OrderStatus = Order["status"];
 
-export type TransitionErrorCode =
-  | "ORDER_NOT_FOUND"
-  | "INVALID_TRANSITION"
-  | "TRACKING_REQUIRED"
-  | "CANCEL_REASON_REQUIRED"
-  | "PAYMENT_STATUS_REQUIRED"
-  | "NOT_AWAITING_PAYMENT"
-  | "INVALID_HOURS";
-
-export class TransitionError extends Error {
-  constructor(
-    public code: TransitionErrorCode,
-    public details?: unknown,
-  ) {
-    super(code);
-  }
-}
+export class TransitionError extends AppError<TransitionErrorCode> {}
 
 export type TransitionOpts = {
   /** null = النظام */

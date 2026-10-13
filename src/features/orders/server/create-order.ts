@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { and, asc, count, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  INITIAL_STATUS,
   customerAddresses,
   districts,
   orderItems,
@@ -15,10 +14,13 @@ import {
   products,
   provinces,
   shippingRates,
-  usdCentsToTry,
   type AddressSnapshot,
 } from "@/db/schema";
 import type { CheckoutInput } from "@/features/checkout/schemas";
+import { INITIAL_STATUS } from "@/features/orders/status";
+import type { OrderErrorCode } from "@/features/orders/errors";
+import { usdCentsToTry } from "@/utils/money";
+import { AppError } from "@/utils/app-error";
 import {
   getCurrentRate,
   getSettings,
@@ -29,24 +31,7 @@ import { applyStockMovement } from "@/features/inventory/server/movements";
 
 /* ───────────────────────── Types ───────────────────────── */
 
-export type OrderErrorCode =
-  | "PAYMENT_METHOD_DISABLED"
-  | "RATE_LIMITED"
-  | "LOGIN_REQUIRED"
-  | "ADDRESS_INVALID"
-  | "PRODUCT_UNAVAILABLE"
-  | "OUT_OF_STOCK"
-  | "SHIPPING_UNAVAILABLE"
-  | "NO_EXCHANGE_RATE";
-
-export class OrderError extends Error {
-  constructor(
-    public code: OrderErrorCode,
-    public details?: unknown,
-  ) {
-    super(code);
-  }
-}
+export class OrderError extends AppError<OrderErrorCode> {}
 
 export type CreateOrderContext = { userId: string | null; clientIp: string | null };
 

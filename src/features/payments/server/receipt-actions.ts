@@ -6,15 +6,11 @@ import { revalidatePath } from "next/cache";
 import { uploadReceiptSchema } from "@/features/payments/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { notifyReceiptUploaded } from "@/features/orders/server/notify";
-import { ReceiptError, uploadReceipt, type ReceiptErrorCode } from "./receipts";
+import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import type { ReceiptErrorCode } from "@/features/payments/errors";
+import { uploadReceipt } from "./receipts";
 
-export type UploadReceiptResult =
-  | { ok: true }
-  | {
-      ok: false;
-      code: ReceiptErrorCode | "INVALID_INPUT" | "BOT_CHECK_FAILED" | "UNKNOWN";
-      details?: unknown;
-    };
+export type UploadReceiptResult = ActionResult<void, ReceiptErrorCode | CommonErrorCode>;
 
 /**
  * الواجهة تستدعي هذا الـ action من صفحة الطلب /order/[token] بـ FormData:
@@ -26,13 +22,7 @@ export async function uploadReceiptAction(formData: FormData): Promise<UploadRec
     turnstileToken: formData.get("turnstileToken"),
     file: formData.get("file"),
   });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      code: "INVALID_INPUT",
-      details: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-    };
-  }
+  if (!parsed.success) return toActionResult(parsed.error);
 
   const h = await headers();
   const clientIp = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
@@ -48,10 +38,8 @@ export async function uploadReceiptAction(formData: FormData): Promise<UploadRec
     after(() => notifyReceiptUploaded(receipt).catch((e) => console.error("telegram failed", e)));
 
     revalidatePath(`/order/${parsed.data.trackingToken}`);
-    return { ok: true };
+    return { ok: true, data: undefined };
   } catch (e) {
-    if (e instanceof ReceiptError) return { ok: false, code: e.code, details: e.details };
-    console.error("uploadReceipt failed", e);
-    return { ok: false, code: "UNKNOWN" };
+    return toActionResult<ReceiptErrorCode>(e);
   }
 }

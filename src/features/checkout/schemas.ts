@@ -1,3 +1,4 @@
+import "@/i18n/zod";
 import { z } from "zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { paymentMethodEnum } from "@/db/schema";
@@ -69,4 +70,7 @@ export const checkoutSchema = z.object({
   acceptKvkk: z.literal(true),
 });
 
-export type CheckoutInput = z.infer<typeof checkoutSchema>;
+/** قيم الفورم قبل التحويل (react-hook-form) */
+export type CheckoutFormInput = z.input<typeof checkoutSchema>;
+/** بعد التحقق والتحويل (الهاتف E.164، saveToAccount بقيمته الافتراضية) — للسيرفر */
+export type CheckoutInput = z.output<typeof checkoutSchema>;

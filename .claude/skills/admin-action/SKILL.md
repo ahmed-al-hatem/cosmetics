@@ -13,39 +13,38 @@ description: Use when building any admin dashboard feature that reads or changes
 ```ts
 "use server";
 
-import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/guard";
 import { db } from "@/db";
+import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import { somethingSchema } from "@/features/<domain>/schemas"; // بأولها import "@/i18n/zod"
+import type { SomethingErrorCode } from "@/features/<domain>/errors";
 
-const input = z.object({ /* ... */ });
-
-export type ActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; message?: string; fieldErrors?: Record<string, string> };
-
-export async function updateSomethingAction(raw: unknown): Promise<ActionResult> {
-  const admin = await requireAdmin();              // 1. الصلاحية أولاً — دايماً
-  const parsed = input.safeParse(raw);             // 2. التحقق
-  if (!parsed.success) return { ok: false, code: "INVALID_INPUT", fieldErrors: toFieldErrors(parsed.error) };
+export async function updateSomethingAction(
+  raw: unknown,
+): Promise<ActionResult<void, SomethingErrorCode | CommonErrorCode>> {
+  const admin = await requireAdmin();              // 1. الصلاحية أولاً — قبل Zod، حتى غير الأدمن ما يعرف الحقول
+  const parsed = somethingSchema.safeParse(raw);   // 2. التحقق
+  if (!parsed.success) return toActionResult(parsed.error); // INVALID_INPUT + fieldErrors
 
   try {
     await db.transaction(async (tx) => {           // 3. transaction لأي تعديل على أكثر من صف
       // ...
       // 4. سجّل مين عمل التعديل: changedBy / createdBy / updatedBy = admin.id
+      // أخطاء الأعمال: throw new SomethingError("CODE", details) — class بيورث AppError
     });
   } catch (e) {
-    // أخطاء الأعمال المعروفة → code واضح. غير هيك:
-    console.error(e);
-    return { ok: false, code: "UNKNOWN" };
+    return toActionResult<SomethingErrorCode>(e);  // AppError ← كوده، غير هيك ← UNKNOWN (بينطبع بالسيرفر بس)
   }
 
   revalidatePath("/admin/...");                     // 5. اللوحة
   // + صفحات المتجر المتأثرة (شوف seo-page skill)
-  return { ok: true, data: undefined };
+  return { ok: true, data: undefined };            // 6. ActionResult
 }
 ```
 
+- أكواد الأخطاء: array `as const` بـ `features/<domain>/errors.ts` (نقي — الواجهة بتستورده)، وكل كود إله `errors.<CODE>` بـ `messages/ar.json` (ملف errors جديد ← ضيفه لـ `ALL_CODES` بـ `src/i18n/errors.test.ts`).
+- `details` بيوصل للمتصفح — ممنوع فيه شي سري.
 - `requireAdmin()` بـ `src/features/auth/server/guard.ts` (بينكتب بجلسة 4.6): بيجيب الـ session من Better Auth، وإذا مش `role === "admin"` بيرمي (أو `redirect` بالصفحات).
 - **ممنوع** الاعتماد على الـ middleware وحده للحماية — كل action بيتحقق بنفسه.
 - الـ action ما بيرجع كائن Drizzle كامل للمتصفح؛ بيرجع الحقول اللي الواجهة محتاجتها بس.
@@ -80,4 +79,5 @@ export async function updateSomethingAction(raw: unknown): Promise<ActionResult>
 - [ ] transaction إذا أكثر من كتابة
 - [ ] مين عمل التعديل مسجّل
 - [ ] revalidate للوحة وللمتجر
+- [ ] بيرجع `ActionResult` عبر `toActionResult`، وكل كود جديد إله `errors.<CODE>`
 - [ ] نصوص الواجهة من `messages/ar.json`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { usdCentsToTry } from "@/db/schema";
+import { usdCentsToTry } from "@/utils/money";
 
 describe("usdCentsToTry", () => {
   it("يقرّب للأعلى دائماً", () => {

@@ -2,7 +2,7 @@ import "server-only";
 import { clientEnv } from "@/config/env";
 import { sendTelegram } from "@/lib/telegram";
 import { getSettings } from "@/features/settings/server/settings";
-import { formatTry } from "@/utils/money";
+import { formatDateTime, formatTry } from "@/utils/format";
 import type { OrderSummary } from "@/features/orders/server/create-order";
 
 const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
@@ -23,9 +23,7 @@ export async function notifyNewOrder(o: OrderSummary) {
     .map((i) => `• ${esc(i.name)}${i.label ? ` (${esc(i.label)})` : ""} × ${i.quantity}`)
     .join("\n");
 
-  const due = o.paymentDueAt
-    ? `\n⏳ المهلة: ${o.paymentDueAt.toLocaleString("ar-u-nu-latn", { timeZone: "Europe/Istanbul" })}`
-    : "";
+  const due = o.paymentDueAt ? `\n⏳ المهلة: ${formatDateTime(o.paymentDueAt)}` : "";
 
   const text = [
     `🛒 <b>طلب جديد #${o.orderNumber}</b>`,

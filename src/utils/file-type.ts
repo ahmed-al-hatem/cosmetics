@@ -26,7 +26,12 @@ export function detectFileType(bytes: Uint8Array): FileType | null {
   return null;
 }
 
-export type ReceiptFileError = "FILE_EMPTY" | "FILE_TOO_LARGE" | "FILE_TYPE_NOT_ALLOWED";
+export const RECEIPT_FILE_ERROR_CODES = [
+  "FILE_EMPTY",
+  "FILE_TOO_LARGE",
+  "FILE_TYPE_NOT_ALLOWED",
+] as const;
+export type ReceiptFileError = (typeof RECEIPT_FILE_ERROR_CODES)[number];
 
 export function checkReceiptFile(
   bytes: Uint8Array,

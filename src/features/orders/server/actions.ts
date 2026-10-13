@@ -8,32 +8,26 @@ import { checkoutSchema } from "@/features/checkout/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { getSettings } from "@/features/settings/server/settings";
 import { buildOrderWhatsAppMessage, waLink } from "@/utils/whatsapp";
-import { createOrder, OrderError, type OrderErrorCode } from "./create-order";
+import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import type { OrderErrorCode } from "@/features/orders/errors";
+import { createOrder } from "./create-order";
 import { notifyNewOrder } from "@/features/orders/server/notify";
 
-export type CreateOrderResult =
-  | { ok: true; orderNumber: number; trackingToken: string; whatsappUrl: string | null }
-  | {
-      ok: false;
-      code: OrderErrorCode | "INVALID_INPUT" | "BOT_CHECK_FAILED" | "UNKNOWN";
-      details?: unknown;
-    };
+export type CreateOrderResult = ActionResult<
+  { orderNumber: number; trackingToken: string; whatsappUrl: string | null },
+  OrderErrorCode | CommonErrorCode
+>;
 
 /**
  * الواجهة تستدعي هذا الـ action من صفحة الـ checkout.
- * - النجاح: إذا whatsappUrl موجود → window.location.href = whatsappUrl
+ * - النجاح (data): إذا whatsappUrl موجود → window.location.href = whatsappUrl
  *           وإلا → router.push(`/order/${trackingToken}`)
+ * - الفشل: errors.<code> من ar.json، و fieldErrors جنب الحقول
  * - OUT_OF_STOCK: details.outOfStock فيها الكمية المتاحة لكل متغير → حدّث السلة واعرض رسالة
  */
 export async function createOrderAction(raw: unknown): Promise<CreateOrderResult> {
   const parsed = checkoutSchema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      code: "INVALID_INPUT",
-      details: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-    };
-  }
+  if (!parsed.success) return toActionResult(parsed.error);
 
   const h = await headers();
   const clientIp = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
@@ -67,13 +61,9 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
 
     return {
       ok: true,
-      orderNumber: order.orderNumber,
-      trackingToken: order.trackingToken,
-      whatsappUrl,
+      data: { orderNumber: order.orderNumber, trackingToken: order.trackingToken, whatsappUrl },
     };
   } catch (e) {
-    if (e instanceof OrderError) return { ok: false, code: e.code, details: e.details };
-    console.error("createOrder failed", e);
-    return { ok: false, code: "UNKNOWN" };
+    return toActionResult<OrderErrorCode>(e);
   }
 }

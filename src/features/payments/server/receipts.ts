@@ -3,34 +3,17 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq, gte } from "drizzle-orm";
 import { db, type Executor, type Tx } from "@/db";
 import { orderStatusHistory, orders, paymentReceipts, users } from "@/db/schema";
-import { checkReceiptFile, RECEIPT_MAX_BYTES, type ReceiptFileError } from "@/utils/file-type";
+import { checkReceiptFile, RECEIPT_MAX_BYTES } from "@/utils/file-type";
+import { AppError } from "@/utils/app-error";
 import { getStorage } from "@/lib/storage";
 import { lockOrder, transitionOrderTx } from "@/features/orders/server/transition";
+import type { ReceiptErrorCode } from "@/features/payments/errors";
 
 /* ───────────────────────── Types ───────────────────────── */
 
 type Order = typeof orders.$inferSelect;
 
-export type ReceiptErrorCode =
-  | ReceiptFileError
-  | "ORDER_NOT_FOUND"
-  | "NOT_BANK_TRANSFER"
-  | "NOT_AWAITING_PAYMENT"
-  | "RECEIPT_UNDER_REVIEW"
-  | "RATE_LIMITED"
-  | "RECEIPT_NOT_FOUND"
-  | "ALREADY_REVIEWED"
-  | "REASON_REQUIRED"
-  | "FORBIDDEN";
-
-export class ReceiptError extends Error {
-  constructor(
-    public code: ReceiptErrorCode,
-    public details?: unknown,
-  ) {
-    super(code);
-  }
-}
+export class ReceiptError extends AppError<ReceiptErrorCode> {}
 
 export type UploadedReceipt = {
   receiptId: number;

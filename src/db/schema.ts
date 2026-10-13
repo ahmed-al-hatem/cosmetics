@@ -728,36 +728,3 @@ export type StoreSettings = {
   inventory: { defaultLowStockThreshold: number; expiryWarningDays: number };
   currency: { defaultForTurkey: "TRY"; defaultOther: "USD" | "TRY" };
 };
-
-/* ═════════════════════════ قواعد الأعمال ═════════════════════════ */
-
-/** مسار الحالات المسموح — أي انتقال غيره يُرفض بالسيرفر */
-export const ORDER_TRANSITIONS: Record<
-  (typeof orderStatusEnum.enumValues)[number],
-  (typeof orderStatusEnum.enumValues)[number][]
-> = {
-  awaiting_payment: ["new", "cancelled"],
-  new: ["processing", "cancelled"],
-  processing: ["shipped", "cancelled"],
-  shipped: ["delivered", "returned"],
-  delivered: ["returned"],
-  cancelled: [],
-  returned: [],
-};
-
-/** الحالة الأولى حسب طريقة الدفع */
-export const INITIAL_STATUS = {
-  bank_transfer: "awaiting_payment", // بانتظار الدفع
-  whatsapp: "awaiting_payment", //      يظهر بالواجهة: "بانتظار التأكيد"
-  cod: "new",
-} as const;
-
-/**
- * تحويل دولار → ليرة بتقريب للأعلى، بحساب صحيح بدون أخطاء float.
- * rate: نص مثل "34.2150" (كما يرجع من numeric)
- */
-export function usdCentsToTry(usdCents: number, rate: string): number {
-  const rate4 = Math.round(Number(rate) * 10_000); // 34.2150 → 342150
-  // usdCents/100 * rate4/10000 = usdCents*rate4 / 1_000_000
-  return Math.ceil((usdCents * rate4) / 1_000_000);
-}

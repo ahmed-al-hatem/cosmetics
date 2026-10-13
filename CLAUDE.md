@@ -96,20 +96,24 @@ src/
 │   └── schemas.ts                   # Zod, shared by the form and the server
 │   # current files:
 │   #   orders/server/{create-order ⭐, transition, expire, actions, notify}.ts
+│   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
+│   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock
 │   #   settings/server/settings.ts     — getSettings, getCurrentRate, DEFAULT_SETTINGS
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 ├── components/{ui,layout}           # ui = shadcn
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
-├── utils/                           # Pure functions (server + client): money, file-type, whatsapp, arabic
+├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
+│                                    #   action-result, app-error, file-type, whatsapp
 ├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags
-├── i18n/
+├── i18n/                            # zod.ts (Zod Arabic locale)
 ├── db/
 │   ├── schema.ts                    # Single source of truth for data
 │   ├── index.ts                     # Connection (neon-serverless Pool)
 │   ├── seed/                        # Provinces, districts, default settings
 │   └── scripts/
+messages/ar.json                     # UI text: errors.<CODE>, validation.*
 ├── scripts/                         # r2-smoke
 └── test/                            # fixtures, server-only stub
 ```
@@ -117,11 +121,18 @@ src/
 ### Layering rules
 Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync.
 - `app/` is routing only (page/layout/loading/error + API routes) — no `@/db` or `drizzle-orm`.
-- `@/db` (the connection) is imported only from `features/*/server`, `lib`, `db`, `scripts`, `test` and `*.int.test.ts`. `@/db/schema` (enums, types, `usdCentsToTry`) is fine anywhere.
-- `utils/` is pure: no imports from `lib`, `db` (except `@/db/schema`), `features`, `server-only` or `next/*`.
+- `@/db` (the connection) is imported only from `features/*/server`, `lib`, `db`, `scripts`, `test` and `*.int.test.ts`. `@/db/schema` (tables, enums, types only) is fine anywhere except `utils/`.
+- `utils/` is pure: no imports from `lib`, `@/db/*` (not even `schema`), `features`, `server-only` or `next/*`.
 - `lib/` never imports `features/*` (no exceptions) — pass values in as arguments (e.g. `sendTelegram(chatId, …)`).
 - `features/<A>/components` never imports `features/<B>/components`; another feature's server logic and schemas are fine.
 - A test lives next to its file.
+
+### Actions, errors and formatting
+- Every server action returns `ActionResult<T, Codes>` from `@/utils/action-result`: `{ ok: true, data }` or `{ ok: false, code, fieldErrors?, details? }`. Invalid Zod input → `return toActionResult(parsed.error)`; `catch (e)` → `return toActionResult(e)`.
+- Known business errors extend `AppError` (`@/utils/app-error`) — `OrderError`, `TransitionError`, `ReceiptError`. Their `code` and `details` reach the client, so `details` must never hold secrets. Anything else becomes `UNKNOWN` (logged on the server, nothing leaked).
+- Error codes are `as const` arrays in pure files (`features/<domain>/errors.ts`, `COMMON_ERROR_CODES`). Every code needs `errors.<CODE>` in `messages/ar.json` — `src/i18n/errors.test.ts` fails otherwise.
+- Zod messages are Arabic: every `schemas.ts` starts with `import "@/i18n/zod"`. Custom messages are keys (`invalid_phone`) translated from `validation.*`.
+- **Time zone:** every date shown to a user goes through `@/utils/format` (`formatDate`, `formatDateTime`, `formatRelative`, plus `formatTry`/`formatUsdCents`) — `Europe/Istanbul` and Latin digits. Never `toLocaleString` / ad-hoc `Intl`. Date math stays absolute (UTC timestamps).
 
 ---
 
@@ -129,7 +140,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Money
 - Admin prices are in USD, stored as **cents (integer)**. No floats for any amount, ever.
-- Lira (TRY) is **always an integer**. Convert with `usdCentsToTry()` from `schema.ts` (rounds up).
+- Lira (TRY) is **always an integer**. Convert with `usdCentsToTry()` from `@/utils/money` (rounds up).
 - Round **per unit**, then multiply by quantity — so the cart price matches the product page price.
 - The active exchange rate = the latest row in `exchange_rates`. The order copies it at creation time.
 - The order's reference amount is TRY (`totalTry`); `totalUsdCents` is for reporting only.
@@ -147,7 +158,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 | → `returned` | +qty | 0 | `order_returned` |
 
 ### Orders
-- Allowed transitions are in `ORDER_TRANSITIONS` (schema.ts). Any other transition is rejected server-side.
+- Allowed transitions are in `ORDER_TRANSITIONS` (`features/orders/status.ts`, with `INITIAL_STATUS`). Any other transition is rejected server-side.
 - Every status change writes a row to `order_status_history` in the same transaction.
 - Initial status comes from `INITIAL_STATUS`: bank transfer and WhatsApp → `awaiting_payment`, COD → `new`.
 - **Reservation window** comes from `settings.reservation_windows[method]` (hours, default 48, `null` = no auto-cancel). It's computed into `paymentDueAt` at creation. The admin can extend or remove it from the order page.

@@ -9,7 +9,7 @@
 | 4.1 | إعادة الهيكلة لـ Hybrid (نقل فقط) | ✅ |
 | 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ✅ |
 | 4.3 | `config/`: env.ts و site و constants و cache-tags | ✅ |
-| 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ⬜ |
+| 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ✅ |
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ⬜ |
 | 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ⬜ |
 | 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ⬜ |
@@ -170,7 +170,7 @@ src/
 
 ---
 
-## 4.4 `utils/` و ActionResult والأخطاء ⬜
+## 4.4 `utils/` و ActionResult والأخطاء ✅
 
 **الهدف:** دوال نقية مختبرة، وشكل موحّد لنتيجة كل action، ورسائل أخطاء عربية.
 
@@ -199,6 +199,15 @@ src/
 **اختبارات unit:** format (طلب الساعة 00:30 بإسطنبول = 21:30 UTC اليوم اللي قبل ← بيطلع بيوم إسطنبول، وأرقام لاتينية)، arabic، truncate، query-string (نفس النتيجة مهما كان ترتيب المفاتيح)، action-result (كل نوع خطأ + UNKNOWN ما بيسرّب)، **errors-coverage** (بيفشل إذا في كود بدون `errors.<CODE>` بـ ar.json).
 **معايير الإنهاء:** كل ما سبق أخضر + CI.
 **خطوات يدوية:** لا شي.
+
+**اللي صار فعلياً:**
+- **`AppError` بـ `utils/app-error.ts`:** `OrderError`/`TransitionError`/`ReceiptError` بيورثوا منه، و `toActionResult` بيعرفهم بـ `instanceof AppError` — لأنه `utils/` ممنوع تستورد `features/*`.
+- **الأكواد بملفات نقية** `features/orders/errors.ts` (orders + transition) و `features/payments/errors.ts` (receipts + أكواد الملف من `utils/file-type`)، مش جوا ملفات server: استيراد `create-order.ts` بيحمّل `@/db` اللي بيقرأ `DATABASE_URL`، وخطوة unit بالـ CI ما فيها. `COMMON_ERROR_CODES` (`INVALID_INPUT`, `BOT_CHECK_FAILED`, `UNKNOWN`) بـ `utils/action-result.ts`.
+- `ActionResult<T, C>`: الـ action بيحدد اتحاد أكواده. النجاح صار `{ ok: true, data }` (قبل كانت الحقول مسطّحة)، وفشل Zod صار `fieldErrors` بالمسار (`customer.phone`) بدل `details` — ما كان في مستهلكين بالواجهة.
+- `normalizeArabic` كمان بيحوّل الأرقام الهندية للاتينية. `slugifyArabic` ما بيطبّع الحروف (ة بتضل ة).
+- `buildQueryString` بيرجّع `""` أو `"?..."`.
+- `schema.ts` صار جداول وأنواع بس؛ `pnpm db:generate` ← "No schema changes".
+- errors-coverage بيتأكد كمان إنه ما في مفاتيح `errors.*` زيادة، وإنه كل `invalid_*` بالـ schemas إلها `validation.*`.
 
 ---
 

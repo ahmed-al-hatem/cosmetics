@@ -65,13 +65,14 @@ const config = [
     },
   },
 
-  // utils/ نقية (سيرفر + كلاينت). @/db/schema مسموح لحد 4.4
+  // utils/ نقية (سيرفر + كلاينت). بدون @/db نهائياً، ولا حتى @/db/schema
   {
     files: ["src/utils/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": restrict(
         [...noDbConnection, { name: "server-only", message: "utils/ لازم تشتغل بالكلاينت كمان." }],
         [
+          { group: ["@/db/*"], message: "utils/ نقية: بدون @/db/* (حتى schema)." },
           { group: ["@/lib/*", "@/features/*"], message: "utils/ نقية: بدون lib أو features." },
           { group: ["next", "next/*"], message: "utils/ نقية: بدون next/*." },
         ],

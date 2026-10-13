@@ -2,14 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  ORDER_TRANSITIONS,
-  orderStatusEnum,
-  orderStatusHistory,
-  orders,
-  products,
-  stockMovements,
-} from "@/db/schema";
+import { orderStatusEnum, orderStatusHistory, orders, products, stockMovements } from "@/db/schema";
+import { ORDER_TRANSITIONS } from "@/features/orders/status";
 import { createOrder } from "@/features/orders/server/create-order";
 import { expireOverdueOrders } from "@/features/orders/server/expire";
 import {

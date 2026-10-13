@@ -1,17 +1,11 @@
-export { usdCentsToTry } from "@/db/schema";
+/** حساب المبالغ فقط. التنسيق للعرض بـ @/utils/format */
 
-/** أرقام لاتينية واضحة حتى بالواجهة العربية: ‏١٢٣ ← 123 */
-const tryFormatter = new Intl.NumberFormat("ar-u-nu-latn", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
-
-const usdFormatter = new Intl.NumberFormat("ar-u-nu-latn", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-});
-
-export const formatTry = (amount: number) => tryFormatter.format(amount);
-export const formatUsdCents = (cents: number) => usdFormatter.format(cents / 100);
+/**
+ * تحويل دولار → ليرة بتقريب للأعلى، بحساب صحيح بدون أخطاء float.
+ * rate: نص مثل "34.2150" (كما يرجع من numeric)
+ */
+export function usdCentsToTry(usdCents: number, rate: string): number {
+  const rate4 = Math.round(Number(rate) * 10_000); // 34.2150 → 342150
+  // usdCents/100 * rate4/10000 = usdCents*rate4 / 1_000_000
+  return Math.ceil((usdCents * rate4) / 1_000_000);
+}
