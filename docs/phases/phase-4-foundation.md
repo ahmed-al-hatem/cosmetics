@@ -111,6 +111,9 @@ src/
   - `src/utils/**`: ممنوع `@/lib/*`، `@/db`، `@/features/*`، `server-only`، `next/*`.
   - `src/features/<A>/components/**`: ممنوع `@/features/<B>/components/*` (القاعدة بتتولّد بـ loop على قائمة الـ domains). منطق السيرفر والـ schemas مسموح.
   - `src/app/**`: ممنوع `@/db` و `drizzle-orm`.
+  - `src/lib/**`: ممنوع `@/features/*` — **بدون استثناءات**.
+
+**فك اعتماد `lib/telegram.ts` على features (من 4.1):** `sendTelegram(chatId, text, buttonUrl?)` بياخد `chatId` كوسيط وما بيستورد `getSettings`. `features/orders/server/notify.ts` بيقرأ الإعدادات (`getSettings().telegram.chatId`) وبيمرّره. السلوك نفسه: إذا ما في token أو chatId ← ما بيبعت.
 - `no-restricted-properties` على `process.env` (بيتفعّل بـ 4.3، بعد ما يصير في env.ts) إلا بـ `src/config/env.ts` و `src/db/load-env.ts`.
 - قاعدة RTL: `no-restricted-syntax` على classNames فيها `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`/`text-left`... (نفس regex الـ rtl-ui).
 
@@ -169,6 +172,7 @@ src/
 - `messages/ar.json`: `errors.<CODE>` لكل كود، و `validation.*`.
 
 **تعديل:**
+- **تنظيف `schema.ts`:** `usdCentsToTry` بينتقل لـ `utils/money.ts` (مع اختباره، بدون تغيير بالمنطق)، و `ORDER_TRANSITIONS` و `INITIAL_STATUS` لـ `features/orders/` (مثلاً `features/orders/status.ts`، نقي مش server لأن الواجهة بتحتاجه). الهدف: `schema.ts` فيه تعريفات الجداول والأنواع بس، و `utils/` ما بتستورد من `@/db` (ولا `@/db/schema`) نهائياً. بعدها: قاعدة ESLint تبع `utils/` بتمنع `@/db/*` كلها، وقاعدة الطبقات بـ `CLAUDE.md` و قسم Money (`usdCentsToTry` من `utils/money`) بيتحدّثوا.
 - أكواد الأخطاء بتصير arrays ثابتة (`ORDER_ERROR_CODES = [...] as const` والـ type منها) بـ orders و transition و receipts — حتى الاختبار يقدر يعدّها runtime.
 - `createOrderAction` و `uploadReceiptAction` ← `ActionResult` + `toActionResult`.
 - `checkoutSchema`: تصدير `CheckoutFormInput = z.input<...>` و `CheckoutInput = z.output<...>`.
