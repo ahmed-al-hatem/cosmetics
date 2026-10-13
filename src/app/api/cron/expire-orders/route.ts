@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { expireOverdueOrders } from "@/server/orders/expire";
+import { expireOverdueOrders } from "@/features/orders/server/expire";
 
 export const dynamic = "force-dynamic";
 

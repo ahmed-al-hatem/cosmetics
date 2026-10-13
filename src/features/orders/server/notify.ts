@@ -1,7 +1,7 @@
 import "server-only";
-import { getSettings } from "@/lib/settings";
-import { formatTry } from "@/lib/money";
-import type { OrderSummary } from "@/server/orders/create-order";
+import { sendTelegram } from "@/lib/telegram";
+import { formatTry } from "@/utils/money";
+import type { OrderSummary } from "@/features/orders/server/create-order";
 
 const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
   bank_transfer: "🏦 حوالة بنكية",
@@ -10,27 +10,6 @@ const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-async function sendTelegram(text: string, buttonUrl?: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const { telegram } = await getSettings();
-  if (!token || !telegram.chatId) return;
-
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: telegram.chatId,
-      text,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      reply_markup: buttonUrl
-        ? { inline_keyboard: [[{ text: "فتح الطلب باللوحة", url: buttonUrl }]] }
-        : undefined,
-    }),
-  });
-  if (!res.ok) throw new Error(`Telegram ${res.status}: ${await res.text()}`);
-}
 
 export async function notifyNewOrder(o: OrderSummary) {
   const items = o.items

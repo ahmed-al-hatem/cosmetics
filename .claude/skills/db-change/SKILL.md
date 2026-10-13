@@ -41,7 +41,7 @@ description: Use whenever a task needs to change src/db/schema.ts (new table, co
    ```bash
    pnpm typecheck
    ```
-   وإذا التعديل على `StoreSettings`: حدّث `DEFAULT_SETTINGS` بـ `src/lib/settings.ts`.
+   وإذا التعديل على `StoreSettings`: حدّث `DEFAULT_SETTINGS` بـ `src/features/settings/server/settings.ts`.
 
 6. **الاختبارات**
    ```bash

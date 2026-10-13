@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, lte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { orderStatusHistory, orders } from "@/db/schema";
-import { releaseOrderReservation } from "@/server/inventory/movements";
+import { releaseOrderReservation } from "@/features/inventory/server/movements";
 
 const REASON = "انتهت مهلة الحجز";
 

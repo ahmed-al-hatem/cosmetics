@@ -1,4 +1,4 @@
-import { formatTry } from "@/lib/money";
+import { formatTry } from "@/utils/money";
 
 /** رابط wa.me برسالة جاهزة. الرقم بأي صيغة → أرقام فقط */
 export function waLink(phone: string, text?: string): string {

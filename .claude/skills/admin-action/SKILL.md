@@ -8,14 +8,14 @@ description: Use when building any admin dashboard feature that reads or changes
 كل عملية باللوحة بتمشي على نفس النمط. الأدمن شخصين بنفس الصلاحيات، بس كل واحد بحسابه، وكل تعديل لازم ينعرف مين عمله.
 
 ## 1. النمط
-ملف بـ `src/server/admin/<feature>.ts`:
+ملف بـ `src/features/<domain>/server/actions.ts`:
 
 ```ts
 "use server";
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/server/admin/guard";
+import { requireAdmin } from "@/features/auth/server/guard";
 import { db } from "@/db";
 
 const input = z.object({ /* ... */ });
@@ -46,7 +46,7 @@ export async function updateSomethingAction(raw: unknown): Promise<ActionResult>
 }
 ```
 
-- `requireAdmin()` بـ `src/server/admin/guard.ts`: بيجيب الـ session من Better Auth، وإذا مش `role === "admin"` بيرمي (أو `redirect` بالصفحات).
+- `requireAdmin()` بـ `src/features/auth/server/guard.ts` (بينكتب بجلسة 4.6): بيجيب الـ session من Better Auth، وإذا مش `role === "admin"` بيرمي (أو `redirect` بالصفحات).
 - **ممنوع** الاعتماد على الـ middleware وحده للحماية — كل action بيتحقق بنفسه.
 - الـ action ما بيرجع كائن Drizzle كامل للمتصفح؛ بيرجع الحقول اللي الواجهة محتاجتها بس.
 

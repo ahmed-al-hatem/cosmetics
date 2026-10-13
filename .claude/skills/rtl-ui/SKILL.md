@@ -39,7 +39,7 @@ grep -rnE '\b(ml|mr|pl|pr|left|right)-[0-9a-z\[]|text-(left|right)|border-(l|r)\
 عناوين تركية (Mahalle, Sokak) بحقل نص عادي: `dir="auto"`.
 
 ## 4. الأرقام والأسعار
-- استخدم `formatTry` و `formatUsdCents` من `@/lib/money` فقط — ممنوع تنسيق يدوي.
+- استخدم `formatTry` و `formatUsdCents` من `@/utils/money` فقط — ممنوع تنسيق يدوي.
 - الأرقام لاتينية (123) مش هندية (١٢٣) — هالشي مضبوط بالـ formatter.
 - السعر قبل الخصم: `<s className="text-muted-foreground">` جنب السعر الحالي، وما يلتف لسطر جديد (`whitespace-nowrap`).
 

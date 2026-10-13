@@ -18,7 +18,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | ORM | Drizzle | Schema in `src/db/schema.ts` |
 | DB driver | **`drizzle-orm/neon-serverless` (Pool/WebSocket)** | ⚠️ **`neon-http` is forbidden** — it doesn't support interactive transactions, and order creation needs them |
 | Auth | Better Auth + Admin plugin | Users live in the `user` table in our DB. No Clerk / NextAuth / supabase-js / Neon Auth |
-| Validation | Zod | All client input goes through a schema in `src/lib/validation/` |
+| Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
@@ -82,31 +82,36 @@ src/
 │   │   └── cron/expire-orders/route.ts
 │   ├── sitemap.ts
 │   └── robots.ts
+├── features/<domain>/            # catalog, cart, checkout, orders, payments, inventory, settings, auth
+│   ├── server/                      # "server-only" business logic + "use server" actions
+│   ├── components/
+│   └── schemas.ts                   # Zod, shared by the form and the server
+│   # current files:
+│   #   orders/server/{create-order ⭐, transition, expire, actions, notify}.ts
+│   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
+│   #   inventory/server/movements.ts   — the only code allowed to modify stock
+│   #   settings/server/settings.ts     — getSettings, getCurrentRate, DEFAULT_SETTINGS
+│   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
+├── components/{ui,layout}           # ui = shadcn
+├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
+├── utils/                           # Pure functions (server + client): money, file-type, whatsapp, arabic
+├── config/
+├── i18n/
 ├── db/
 │   ├── schema.ts                    # Single source of truth for data
 │   ├── index.ts                     # Connection (neon-serverless Pool)
-│   └── seed/                        # Provinces, districts, default settings
-├── lib/
-│   ├── money.ts                     # Currency conversion and formatting
-│   ├── shipping.ts                  # Shipping fee calculation
-│   ├── settings.ts                  # Settings reader (cached)
-│   ├── arabic.ts                    # Arabic text normalization for search and slugs
-│   ├── whatsapp.ts                  # wa.me link builder
-│   └── validation/                  # Zod schemas
-├── server/                          # Business logic — "use server" or pure server functions
-│   ├── orders/
-│   │   ├── create-order.ts          # ⭐ Order-creation transaction
-│   │   ├── transition.ts            # Status change + inventory + history
-│   │   └── expire.ts                # Auto-cancel after the reservation window
-│   ├── inventory/
-│   │   └── movements.ts             # The only function allowed to modify stock
-│   └── notify/
-│       └── telegram.ts
-└── components/
-    ├── ui/                          # shadcn
-    ├── store/
-    └── admin/
+│   ├── seed/                        # Provinces, districts, default settings
+│   └── scripts/
+├── scripts/                         # r2-smoke
+└── test/                            # fixtures, server-only stub
 ```
+
+### Layering rules
+- `app/` is routing only (page/layout/loading/error + API routes) — no `@/db` or `drizzle-orm`.
+- `@/db` (the connection) is imported only from `features/*/server`, `lib`, `db`, `scripts`, `test` and `*.int.test.ts`. `@/db/schema` (enums, types, `usdCentsToTry`) is fine anywhere.
+- `utils/` is pure: no imports from `lib`, `db` (except `@/db/schema`), `features`, `server-only` or `next/*`.
+- `features/<A>/components` never imports `features/<B>/components`; another feature's server logic and schemas are fine.
+- A test lives next to its file.
 
 ---
 
@@ -120,7 +125,7 @@ src/
 - The order's reference amount is TRY (`totalTry`); `totalUsdCents` is for reporting only.
 
 ### Inventory
-- **Any change to `stockOnHand` or `stockReserved` goes through `server/inventory/movements.ts` only**, and writes a row to `stock_movements` in the same transaction. No `UPDATE product_variants SET stock...` anywhere else.
+- **Any change to `stockOnHand` or `stockReserved` goes through `features/inventory/server/movements.ts` only**, and writes a row to `stock_movements` in the same transaction. No `UPDATE product_variants SET stock...` anywhere else.
 - Available = `stockOnHand - stockReserved`.
 - Lock rows with `SELECT ... FOR UPDATE`, ordered by `variant.id` ascending (avoids deadlocks).
 
@@ -163,7 +168,7 @@ Details in the `seo-page` skill. In short:
 - Product and category pages: `generateStaticParams` + ISR (`revalidate`), regenerated on admin edits (`revalidatePath`).
 - `generateMetadata` on every page: title/description from translations, or an automatic fallback.
 - JSON-LD: `Product`, `BreadcrumbList`, `Organization`, `LocalBusiness`.
-- Arabic URLs: slugs are generated by `lib/arabic.ts`. Filter pages set `canonical` to the base page.
+- Arabic URLs: slugs are generated by `utils/arabic.ts`. Filter pages set `canonical` to the base page.
 - `next/image` for all images, with correct `sizes`.
 
 ## Commands

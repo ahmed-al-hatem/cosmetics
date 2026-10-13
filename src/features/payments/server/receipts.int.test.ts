@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orderStatusHistory, orders, paymentReceipts } from "@/db/schema";
-import { RECEIPT_MAX_BYTES } from "@/lib/file-type";
+import { RECEIPT_MAX_BYTES } from "@/utils/file-type";
 import { setStorage, type Bucket, type ObjectStorage } from "@/lib/storage";
-import { createOrder } from "@/server/orders/create-order";
-import { expireOverdueOrders } from "@/server/orders/expire";
-import { getReceiptUrl, ReceiptError, reviewReceipt, uploadReceipt } from "@/server/orders/receipts";
-import { transitionOrder } from "@/server/orders/transition";
+import { createOrder } from "@/features/orders/server/create-order";
+import { expireOverdueOrders } from "@/features/orders/server/expire";
+import { getReceiptUrl, ReceiptError, reviewReceipt, uploadReceipt } from "@/features/payments/server/receipts";
+import { transitionOrder } from "@/features/orders/server/transition";
 import {
   checkoutInput,
   cleanup,

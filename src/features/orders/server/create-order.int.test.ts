@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orderStatusHistory } from "@/db/schema";
-import { createOrder, OrderError } from "@/server/orders/create-order";
+import { createOrder, OrderError } from "@/features/orders/server/create-order";
 import {
   checkoutInput,
   cleanup,

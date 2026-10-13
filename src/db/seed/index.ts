@@ -12,7 +12,7 @@ import {
   users,
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { DEFAULT_SETTINGS } from "@/features/settings/server/settings";
 import { DB_TARGET } from "../load-env";
 import turkey from "./data/turkey.json";
 

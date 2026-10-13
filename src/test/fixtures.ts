@@ -14,8 +14,8 @@ import {
   stockMovements,
   users,
 } from "@/db/schema";
-import type { CheckoutInput } from "@/lib/validation/checkout";
-import { applyStockMovement } from "@/server/inventory/movements";
+import type { CheckoutInput } from "@/features/checkout/schemas";
+import { applyStockMovement } from "@/features/inventory/server/movements";
 
 /**
  * Fixtures لاختبارات التكامل (Neon branch الـ test).

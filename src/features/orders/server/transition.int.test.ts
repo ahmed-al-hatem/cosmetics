@@ -10,15 +10,15 @@ import {
   products,
   stockMovements,
 } from "@/db/schema";
-import { createOrder } from "@/server/orders/create-order";
-import { expireOverdueOrders } from "@/server/orders/expire";
+import { createOrder } from "@/features/orders/server/create-order";
+import { expireOverdueOrders } from "@/features/orders/server/expire";
 import {
   extendPaymentDue,
   transitionOrder,
   TransitionError,
   type OrderStatus,
   type TransitionOpts,
-} from "@/server/orders/transition";
+} from "@/features/orders/server/transition";
 import {
   checkoutInput,
   cleanup,

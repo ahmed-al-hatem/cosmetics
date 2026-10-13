@@ -18,10 +18,10 @@ import {
   usdCentsToTry,
   type AddressSnapshot,
 } from "@/db/schema";
-import type { CheckoutInput } from "@/lib/validation/checkout";
-import { getCurrentRate, getSettings, NoExchangeRateError } from "@/lib/settings";
-import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/lib/shipping";
-import { applyStockMovement } from "@/server/inventory/movements";
+import type { CheckoutInput } from "@/features/checkout/schemas";
+import { getCurrentRate, getSettings, NoExchangeRateError } from "@/features/settings/server/settings";
+import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/features/checkout/shipping";
+import { applyStockMovement } from "@/features/inventory/server/movements";
 
 /* ───────────────────────── Types ───────────────────────── */
 

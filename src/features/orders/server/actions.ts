@@ -3,12 +3,12 @@
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { checkoutSchema } from "@/lib/validation/checkout";
+import { checkoutSchema } from "@/features/checkout/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
-import { getSettings } from "@/lib/settings";
-import { buildOrderWhatsAppMessage, waLink } from "@/lib/whatsapp";
+import { getSettings } from "@/features/settings/server/settings";
+import { buildOrderWhatsAppMessage, waLink } from "@/utils/whatsapp";
 import { createOrder, OrderError, type OrderErrorCode } from "./create-order";
-import { notifyNewOrder } from "@/server/notify/telegram";
+import { notifyNewOrder } from "@/features/orders/server/notify";
 
 export type CreateOrderResult =
   | { ok: true; orderNumber: number; trackingToken: string; whatsappUrl: string | null }

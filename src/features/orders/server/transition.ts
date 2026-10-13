@@ -12,7 +12,7 @@ import {
   applyStockMovement,
   lockVariants,
   releaseOrderReservation,
-} from "@/server/inventory/movements";
+} from "@/features/inventory/server/movements";
 
 /* ───────────────────────── Types ───────────────────────── */
 

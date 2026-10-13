@@ -3,9 +3,9 @@
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { uploadReceiptSchema } from "@/lib/validation/receipt";
+import { uploadReceiptSchema } from "@/features/payments/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
-import { notifyReceiptUploaded } from "@/server/notify/telegram";
+import { notifyReceiptUploaded } from "@/features/orders/server/notify";
 import { ReceiptError, uploadReceipt, type ReceiptErrorCode } from "./receipts";
 
 export type UploadReceiptResult =

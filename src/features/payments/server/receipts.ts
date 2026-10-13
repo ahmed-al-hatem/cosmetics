@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq, gte } from "drizzle-orm";
 import { db, type Executor, type Tx } from "@/db";
 import { orderStatusHistory, orders, paymentReceipts, users } from "@/db/schema";
-import { checkReceiptFile, RECEIPT_MAX_BYTES, type ReceiptFileError } from "@/lib/file-type";
+import { checkReceiptFile, RECEIPT_MAX_BYTES, type ReceiptFileError } from "@/utils/file-type";
 import { getStorage } from "@/lib/storage";
-import { lockOrder, transitionOrderTx } from "./transition";
+import { lockOrder, transitionOrderTx } from "@/features/orders/server/transition";
 
 /* ───────────────────────── Types ───────────────────────── */
 

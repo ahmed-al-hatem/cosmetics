@@ -15,7 +15,7 @@ description: Use when creating or changing any public storefront page (home, cat
 | السلة، الـ checkout، صفحة الطلب، الحساب | dynamic + `robots: { index: false }` |
 
 - ممنوع `"use client"` على مستوى الصفحة. المكونات التفاعلية (زر السلة، اختيار المتغير) بتكون client components صغيرة جوا server page.
-- البيانات من دوال بـ `src/server/queries/` (مش من المكون مباشرة).
+- البيانات من دوال بـ `src/features/catalog/server/` (مش من المكون مباشرة).
 
 ## 2. الـ Metadata
 ```ts
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 - المنتج "غير متوفر" **ما بيرجع 404** — بينعرض مع `availability: OutOfStock`.
 
 ## 3. الروابط
-- الـ slug من `slugifyArabic()` بـ `@/lib/arabic` — حروف عربية وأرقام وشرطات بس.
+- الـ slug من `slugifyArabic()` بـ `@/utils/arabic` — حروف عربية وأرقام وشرطات بس.
 - تغيير slug منتج: احفظ القديم بجدول redirects (إذا ما موجود، نبّهني قبل ما تضيفه للـ schema).
 - صفحات الفلاتر (`?brand=&price=`) canonical للصفحة بدون query.
 
