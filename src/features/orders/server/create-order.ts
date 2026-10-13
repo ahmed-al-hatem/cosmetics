@@ -19,7 +19,11 @@ import {
   type AddressSnapshot,
 } from "@/db/schema";
 import type { CheckoutInput } from "@/features/checkout/schemas";
-import { getCurrentRate, getSettings, NoExchangeRateError } from "@/features/settings/server/settings";
+import {
+  getCurrentRate,
+  getSettings,
+  NoExchangeRateError,
+} from "@/features/settings/server/settings";
 import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/features/checkout/shipping";
 import { applyStockMovement } from "@/features/inventory/server/movements";
 
@@ -121,10 +125,7 @@ export async function createOrder(
         .innerJoin(products, eq(products.id, productVariants.productId))
         .innerJoin(
           productTranslations,
-          and(
-            eq(productTranslations.productId, products.id),
-            eq(productTranslations.locale, "ar"),
-          ),
+          and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, "ar")),
         )
         .where(inArray(productVariants.id, variantIds))
         .orderBy(asc(productVariants.id))
@@ -155,7 +156,8 @@ export async function createOrder(
         .where(inArray(productImages.productId, productIds))
         .orderBy(asc(productImages.sortOrder));
       const mainImage = new Map<number, string>();
-      for (const img of images) if (!mainImage.has(img.productId)) mainImage.set(img.productId, img.key);
+      for (const img of images)
+        if (!mainImage.has(img.productId)) mainImage.set(img.productId, img.key);
 
       // 10) الأسعار: التقريب لكل قطعة ثم الضرب بالكمية
       const lines = variantIds.map((variantId) => {
@@ -176,7 +178,10 @@ export async function createOrder(
 
       // 11) الشحن
       const totalDesi = calcTotalDesi(
-        lines.map((l) => ({ desi: l.r.desi == null ? null : Number(l.r.desi), quantity: l.quantity })),
+        lines.map((l) => ({
+          desi: l.r.desi == null ? null : Number(l.r.desi),
+          quantity: l.quantity,
+        })),
         settings.shipping.defaultDesi,
       );
 
@@ -187,10 +192,7 @@ export async function createOrder(
         address.zoneId == null
           ? []
           : (
-              await tx
-                .select()
-                .from(shippingRates)
-                .where(eq(shippingRates.zoneId, address.zoneId))
+              await tx.select().from(shippingRates).where(eq(shippingRates.zoneId, address.zoneId))
             ).map((z) => ({
               desiMin: Number(z.desiMin),
               desiMax: z.desiMax == null ? null : Number(z.desiMax),
@@ -206,7 +208,8 @@ export async function createOrder(
           zoneRates,
         });
       } catch (e) {
-        if (e instanceof ShippingError) throw new OrderError("SHIPPING_UNAVAILABLE", { reason: e.code });
+        if (e instanceof ShippingError)
+          throw new OrderError("SHIPPING_UNAVAILABLE", { reason: e.code });
         throw e;
       }
       const shippingTry = shippingUsdCents === 0 ? 0 : usdCentsToTry(shippingUsdCents, rate);
@@ -362,7 +365,10 @@ async function resolveAddress(input: CheckoutInput, userId: string | null) {
       .innerJoin(provinces, eq(provinces.id, customerAddresses.provinceId))
       .innerJoin(districts, eq(districts.id, customerAddresses.districtId))
       .where(
-        and(eq(customerAddresses.id, input.address.addressId), eq(customerAddresses.userId, userId)),
+        and(
+          eq(customerAddresses.id, input.address.addressId),
+          eq(customerAddresses.userId, userId),
+        ),
       );
     if (!row) throw new OrderError("ADDRESS_INVALID");
     const a = row.a;

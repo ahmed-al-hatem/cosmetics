@@ -108,7 +108,9 @@ async function expectCode(p: Promise<unknown>, code: string) {
 }
 
 const STATUSES = orderStatusEnum.enumValues;
-const ALLOWED = STATUSES.flatMap((from) => ORDER_TRANSITIONS[from].map((to) => [from, to] as const));
+const ALLOWED = STATUSES.flatMap((from) =>
+  ORDER_TRANSITIONS[from].map((to) => [from, to] as const),
+);
 const FORBIDDEN = STATUSES.flatMap((from) =>
   STATUSES.filter((to) => !ORDER_TRANSITIONS[from].includes(to)).map((to) => [from, to] as const),
 );
@@ -134,7 +136,12 @@ describe("transitionOrder", () => {
     /** طلب مشترك لكل حالة مصدر + صورته قبل أي محاولة ممنوعة */
     const shared = new Map<
       OrderStatus,
-      { id: string; order: Awaited<ReturnType<typeof getOrder>>; history: number; movements: number }
+      {
+        id: string;
+        order: Awaited<ReturnType<typeof getOrder>>;
+        history: number;
+        movements: number;
+      }
     >();
     beforeAll(async () => {
       await Promise.all(
@@ -245,11 +252,14 @@ describe("transitionOrder", () => {
   });
 
   describe("awaiting_payment → new by payment method", () => {
-    it.concurrent("rejects a whatsapp order without paymentStatus (PAYMENT_STATUS_REQUIRED)", async () => {
-      const id = await newOrder(undefined, "whatsapp");
-      await expectCode(transitionOrder(id, "new", { actorId: admin }), "PAYMENT_STATUS_REQUIRED");
-      expect((await getOrder(id)).status).toBe("awaiting_payment");
-    });
+    it.concurrent(
+      "rejects a whatsapp order without paymentStatus (PAYMENT_STATUS_REQUIRED)",
+      async () => {
+        const id = await newOrder(undefined, "whatsapp");
+        await expectCode(transitionOrder(id, "new", { actorId: admin }), "PAYMENT_STATUS_REQUIRED");
+        expect((await getOrder(id)).status).toBe("awaiting_payment");
+      },
+    );
 
     it.concurrent.for(["verified", "collect_on_delivery"] as const)(
       "stores the chosen paymentStatus=%s for a whatsapp order",
@@ -272,37 +282,41 @@ describe("transitionOrder", () => {
       [...FROM, "no-reason"].forEach((k, i) => variant.set(k, cs[i].variantIds[0]));
     });
 
-    it.concurrent.for(FROM)(
-      "cancel from %s releases the reservation",
-      async (from, { expect }) => {
-        const v = variant.get(from)!;
-        const id = await orderIn(from, [{ variantId: v, quantity: 3 }]);
-        expect(await getStock(v)).toEqual({ onHand: 7, reserved: 3 });
+    it.concurrent.for(FROM)("cancel from %s releases the reservation", async (from, { expect }) => {
+      const v = variant.get(from)!;
+      const id = await orderIn(from, [{ variantId: v, quantity: 3 }]);
+      expect(await getStock(v)).toEqual({ onHand: 7, reserved: 3 });
 
-        const o = await transitionOrder(id, "cancelled", { actorId: admin, cancelReason: "طلب الزبون" });
+      const o = await transitionOrder(id, "cancelled", {
+        actorId: admin,
+        cancelReason: "طلب الزبون",
+      });
 
-        expect(o.cancelReason).toBe("طلب الزبون");
-        expect(o.cancelledAt).toBeInstanceOf(Date);
-        expect(await getStock(v)).toEqual({ onHand: 7, reserved: 0 });
-        expect(await countMovements(id, "order_released")).toBe(1);
-        expect((await lastHistory(id)).note).toBe("طلب الزبون");
+      expect(o.cancelReason).toBe("طلب الزبون");
+      expect(o.cancelledAt).toBeInstanceOf(Date);
+      expect(await getStock(v)).toEqual({ onHand: 7, reserved: 0 });
+      expect(await countMovements(id, "order_released")).toBe(1);
+      expect((await lastHistory(id)).note).toBe("طلب الزبون");
+    });
+
+    it.concurrent(
+      "rejects cancel without cancelReason (CANCEL_REASON_REQUIRED), stock unchanged",
+      async ({ expect }) => {
+        const v = variant.get("no-reason")!;
+        const id = await newOrder([{ variantId: v, quantity: 1 }]);
+        const before = await getStock(v);
+        await expectCode(
+          transitionOrder(id, "cancelled", { actorId: admin }),
+          "CANCEL_REASON_REQUIRED",
+        );
+        await expectCode(
+          transitionOrder(id, "cancelled", { actorId: admin, cancelReason: "   " }),
+          "CANCEL_REASON_REQUIRED",
+        );
+        expect(await getStock(v)).toEqual(before);
+        expect((await getOrder(id)).status).toBe("awaiting_payment");
       },
     );
-
-    it.concurrent("rejects cancel without cancelReason (CANCEL_REASON_REQUIRED), stock unchanged", async ({
-      expect,
-    }) => {
-      const v = variant.get("no-reason")!;
-      const id = await newOrder([{ variantId: v, quantity: 1 }]);
-      const before = await getStock(v);
-      await expectCode(transitionOrder(id, "cancelled", { actorId: admin }), "CANCEL_REASON_REQUIRED");
-      await expectCode(
-        transitionOrder(id, "cancelled", { actorId: admin, cancelReason: "   " }),
-        "CANCEL_REASON_REQUIRED",
-      );
-      expect(await getStock(v)).toEqual(before);
-      expect((await getOrder(id)).status).toBe("awaiting_payment");
-    });
   });
 
   // المحاولات الممنوعة بترجع rollback → ممكن تمشي بالتوازي على نفس الطلب
@@ -342,33 +356,39 @@ describe("transitionOrder", () => {
       cs = await Promise.all([1, 2, 3].map(() => catalog([{ stock: 4 }])));
     });
 
-    it.concurrent("restock=false leaves onHand unchanged and logs a zero-delta order_returned movement with note", async () => {
-      const [v] = cs[0].variantIds;
-      const id = await orderIn("delivered", [{ variantId: v, quantity: 2 }]);
-      expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
+    it.concurrent(
+      "restock=false leaves onHand unchanged and logs a zero-delta order_returned movement with note",
+      async () => {
+        const [v] = cs[0].variantIds;
+        const id = await orderIn("delivered", [{ variantId: v, quantity: 2 }]);
+        expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
 
-      await transitionOrder(id, "returned", { actorId: admin, restock: false });
+        await transitionOrder(id, "returned", { actorId: admin, restock: false });
 
-      expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
-      const [m] = await db
-        .select()
-        .from(stockMovements)
-        .where(and(eq(stockMovements.orderId, id), eq(stockMovements.type, "order_returned")));
-      expect(m).toMatchObject({ onHandDelta: 0, reservedDelta: 0, note: "مرتجع غير قابل للبيع" });
-    });
+        expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
+        const [m] = await db
+          .select()
+          .from(stockMovements)
+          .where(and(eq(stockMovements.orderId, id), eq(stockMovements.type, "order_returned")));
+        expect(m).toMatchObject({ onHandDelta: 0, reservedDelta: 0, note: "مرتجع غير قابل للبيع" });
+      },
+    );
 
-    it.concurrent("returned from shipped with restock adds onHand back and leaves salesCount unchanged", async () => {
-      const c = cs[1];
-      const [v] = c.variantIds;
-      const id = await orderIn("shipped", [{ variantId: v, quantity: 2 }]);
-      const sales = await getSalesCount(c.productId);
-      expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
+    it.concurrent(
+      "returned from shipped with restock adds onHand back and leaves salesCount unchanged",
+      async () => {
+        const c = cs[1];
+        const [v] = c.variantIds;
+        const id = await orderIn("shipped", [{ variantId: v, quantity: 2 }]);
+        const sales = await getSalesCount(c.productId);
+        expect(await getStock(v)).toEqual({ onHand: 2, reserved: 0 });
 
-      await transitionOrder(id, "returned", { actorId: admin });
+        await transitionOrder(id, "returned", { actorId: admin });
 
-      expect(await getStock(v)).toEqual({ onHand: 4, reserved: 0 });
-      expect(await getSalesCount(c.productId)).toBe(sales);
-    });
+        expect(await getStock(v)).toEqual({ onHand: 4, reserved: 0 });
+        expect(await getSalesCount(c.productId)).toBe(sales);
+      },
+    );
 
     it.concurrent("returned from delivered never drops salesCount below zero", async () => {
       const c = cs[2];
@@ -496,7 +516,11 @@ describe("expireOverdueOrders", () => {
       variantIds: [v],
     } = await catalog([{ stock: 10 }]));
     const items = [{ variantId: v, quantity: 1 }];
-    [overdue, submitted, noDue] = await Promise.all([newOrder(items), newOrder(items), newOrder(items)]);
+    [overdue, submitted, noDue] = await Promise.all([
+      newOrder(items),
+      newOrder(items),
+      newOrder(items),
+    ]);
 
     const past = new Date(Date.now() - 3_600_000);
     // تأخير المهلة يدوياً — حقول الطلب، مش مخزون

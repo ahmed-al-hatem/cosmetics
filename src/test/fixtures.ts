@@ -43,7 +43,9 @@ export async function createTestUser(role: "admin" | "customer" = "admin"): Prom
 }
 
 /** تصنيف + منتج active + متغيرات. المخزون الأولي عبر حركة restock (مش UPDATE مباشر) */
-export async function createCatalog(variants: { stock: number; priceUsdCents?: number }[]): Promise<Catalog> {
+export async function createCatalog(
+  variants: { stock: number; priceUsdCents?: number }[],
+): Promise<Catalog> {
   const suffix = randomUUID().slice(0, 8);
   const [category] = await db.insert(categories).values({}).returning({ id: categories.id });
   const [product] = await db
@@ -78,7 +80,12 @@ export async function createCatalog(variants: { stock: number; priceUsdCents?: n
     variants.map((v, i) =>
       v.stock > 0
         ? db.transaction((tx) =>
-            applyStockMovement(tx, { variantId: variantIds[i], type: "restock", onHandDelta: v.stock, note: "fixture" }),
+            applyStockMovement(tx, {
+              variantId: variantIds[i],
+              type: "restock",
+              onHandDelta: v.stock,
+              note: "fixture",
+            }),
           )
         : null,
     ),
@@ -160,7 +167,9 @@ export async function countMovements(
   const [{ n }] = await db
     .select({ n: count() })
     .from(stockMovements)
-    .where(and(eq(stockMovements.orderId, orderId), type ? eq(stockMovements.type, type) : undefined));
+    .where(
+      and(eq(stockMovements.orderId, orderId), type ? eq(stockMovements.type, type) : undefined),
+    );
   return n;
 }
 

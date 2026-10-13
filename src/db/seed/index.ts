@@ -107,7 +107,11 @@ export async function runSeed() {
         .limit(1);
       if (!hasRates) {
         await tx.insert(shippingRates).values(
-          DESI_TIERS.map((tier, i) => ({ zoneId: row.id, ...tier, priceUsdCents: zone.prices[i] })),
+          DESI_TIERS.map((tier, i) => ({
+            zoneId: row.id,
+            ...tier,
+            priceUsdCents: zone.prices[i],
+          })),
         );
       }
     }

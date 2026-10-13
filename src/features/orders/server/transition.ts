@@ -1,13 +1,7 @@
 import "server-only";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import {
-  ORDER_TRANSITIONS,
-  orderItems,
-  orderStatusHistory,
-  orders,
-  products,
-} from "@/db/schema";
+import { ORDER_TRANSITIONS, orderItems, orderStatusHistory, orders, products } from "@/db/schema";
 import {
   applyStockMovement,
   lockVariants,

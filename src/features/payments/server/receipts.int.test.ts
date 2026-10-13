@@ -6,7 +6,12 @@ import { RECEIPT_MAX_BYTES } from "@/utils/file-type";
 import { setStorage, type Bucket, type ObjectStorage } from "@/lib/storage";
 import { createOrder } from "@/features/orders/server/create-order";
 import { expireOverdueOrders } from "@/features/orders/server/expire";
-import { getReceiptUrl, ReceiptError, reviewReceipt, uploadReceipt } from "@/features/payments/server/receipts";
+import {
+  getReceiptUrl,
+  ReceiptError,
+  reviewReceipt,
+  uploadReceipt,
+} from "@/features/payments/server/receipts";
 import { transitionOrder } from "@/features/orders/server/transition";
 import {
   checkoutInput,
@@ -125,31 +130,32 @@ const HOUR = 3_600_000;
 // لأنه بيلغي كل طلبات الـ awaiting_payment بالداتابيز.
 
 describe("uploadReceipt", () => {
-  it.concurrent("stores the file privately under a random key and marks the order submitted", async () => {
-    const o = await newOrder();
-    const r = await uploadReceipt(o.token, file());
+  it.concurrent(
+    "stores the file privately under a random key and marks the order submitted",
+    async () => {
+      const o = await newOrder();
+      const r = await uploadReceipt(o.token, file());
 
-    const [row] = await receiptsOf(o.id);
-    expect(row.id).toBe(r.receiptId);
-    expect(row.mimeType).toBe("image/png");
-    expect(row.sizeBytes).toBe(2048);
-    expect(row.review).toBe("pending");
-    expect(row.storageKey).toMatch(
-      new RegExp(`^receipts/${o.id}/[0-9a-f-]{36}\\.png$`),
-    );
-    expect(row.storageKey).not.toContain("receipt.PNG");
+      const [row] = await receiptsOf(o.id);
+      expect(row.id).toBe(r.receiptId);
+      expect(row.mimeType).toBe("image/png");
+      expect(row.sizeBytes).toBe(2048);
+      expect(row.review).toBe("pending");
+      expect(row.storageKey).toMatch(new RegExp(`^receipts/${o.id}/[0-9a-f-]{36}\\.png$`));
+      expect(row.storageKey).not.toContain("receipt.PNG");
 
-    const stored = storage.objects.get(`private/${row.storageKey}`);
-    expect(stored?.contentType).toBe("image/png");
+      const stored = storage.objects.get(`private/${row.storageKey}`);
+      expect(stored?.contentType).toBe("image/png");
 
-    const order = await getOrder(o.id);
-    expect(order.status).toBe("awaiting_payment");
-    expect(order.paymentStatus).toBe("submitted");
+      const order = await getOrder(o.id);
+      expect(order.status).toBe("awaiting_payment");
+      expect(order.paymentStatus).toBe("submitted");
 
-    const h = await lastHistory(o.id);
-    expect(h.source).toBe("customer");
-    expect(h.toStatus).toBe("awaiting_payment");
-  });
+      const h = await lastHistory(o.id);
+      expect(h.source).toBe("customer");
+      expect(h.toStatus).toBe("awaiting_payment");
+    },
+  );
 
   it.concurrent("detects the type from bytes, not the name or browser MIME", async () => {
     const o = await newOrder();
@@ -161,7 +167,11 @@ describe("uploadReceipt", () => {
   });
 
   it.concurrent.for([
-    ["exe named .jpg", () => file([0x4d, 0x5a], 1000, "a.jpg", "image/jpeg"), "FILE_TYPE_NOT_ALLOWED"],
+    [
+      "exe named .jpg",
+      () => file([0x4d, 0x5a], 1000, "a.jpg", "image/jpeg"),
+      "FILE_TYPE_NOT_ALLOWED",
+    ],
     ["empty file", () => new File([], "a.png", { type: "image/png" }), "FILE_EMPTY"],
     ["file over 4MB", () => file(PNG, RECEIPT_MAX_BYTES + 1), "FILE_TOO_LARGE"],
   ] as const)("rejects %s without touching storage or the order", async ([, make, code]) => {
@@ -278,15 +288,18 @@ describe("reviewReceipt", () => {
     await expectCode(reviewReceipt(receiptId, "reject", admin, "x"), "ALREADY_REVIEWED");
   });
 
-  it.concurrent("approve fails if the order was cancelled meanwhile, and leaves the receipt pending", async () => {
-    const o = await newOrder();
-    const { receiptId } = await uploadReceipt(o.token, file());
-    await transitionOrder(o.id, "cancelled", { actorId: admin, cancelReason: "اختبار" });
+  it.concurrent(
+    "approve fails if the order was cancelled meanwhile, and leaves the receipt pending",
+    async () => {
+      const o = await newOrder();
+      const { receiptId } = await uploadReceipt(o.token, file());
+      await transitionOrder(o.id, "cancelled", { actorId: admin, cancelReason: "اختبار" });
 
-    const err = await reviewReceipt(receiptId, "approve", admin).catch((e: unknown) => e);
-    expect((err as { code: string }).code).toBe("INVALID_TRANSITION");
-    expect((await receiptsOf(o.id))[0].review).toBe("pending");
-  });
+      const err = await reviewReceipt(receiptId, "approve", admin).catch((e: unknown) => e);
+      expect((err as { code: string }).code).toBe("INVALID_TRANSITION");
+      expect((await receiptsOf(o.id))[0].review).toBe("pending");
+    },
+  );
 
   it.concurrent("reject requires a reason", async () => {
     const o = await newOrder();
@@ -296,33 +309,36 @@ describe("reviewReceipt", () => {
     expect((await receiptsOf(o.id))[0].review).toBe("pending");
   });
 
-  it.concurrent("reject → order stays awaiting_payment and the customer can upload again", async () => {
-    const o = await newOrder();
-    const { receiptId } = await uploadReceipt(o.token, file());
-    const dueBefore = (await getOrder(o.id)).paymentDueAt;
+  it.concurrent(
+    "reject → order stays awaiting_payment and the customer can upload again",
+    async () => {
+      const o = await newOrder();
+      const { receiptId } = await uploadReceipt(o.token, file());
+      const dueBefore = (await getOrder(o.id)).paymentDueAt;
 
-    await expectCode(reviewReceipt(receiptId, "reject", customer, "مبلغ ناقص"), "FORBIDDEN");
-    await reviewReceipt(receiptId, "reject", admin, "  مبلغ ناقص ");
+      await expectCode(reviewReceipt(receiptId, "reject", customer, "مبلغ ناقص"), "FORBIDDEN");
+      await reviewReceipt(receiptId, "reject", admin, "  مبلغ ناقص ");
 
-    const [row] = await receiptsOf(o.id);
-    expect(row.review).toBe("rejected");
-    expect(row.rejectionReason).toBe("مبلغ ناقص");
-    expect(row.reviewedBy).toBe(admin);
+      const [row] = await receiptsOf(o.id);
+      expect(row.review).toBe("rejected");
+      expect(row.rejectionReason).toBe("مبلغ ناقص");
+      expect(row.reviewedBy).toBe(admin);
 
-    const order = await getOrder(o.id);
-    expect(order.status).toBe("awaiting_payment");
-    expect(order.paymentStatus).toBe("rejected");
-    // المهلة الأصلية (48 ساعة) أطول من 24 → ما بتتغير
-    expect(order.paymentDueAt).toEqual(dueBefore);
+      const order = await getOrder(o.id);
+      expect(order.status).toBe("awaiting_payment");
+      expect(order.paymentStatus).toBe("rejected");
+      // المهلة الأصلية (48 ساعة) أطول من 24 → ما بتتغير
+      expect(order.paymentDueAt).toEqual(dueBefore);
 
-    const h = await lastHistory(o.id);
-    expect(h.changedBy).toBe(admin);
-    expect(h.note).toContain("مبلغ ناقص");
+      const h = await lastHistory(o.id);
+      expect(h.changedBy).toBe(admin);
+      expect(h.note).toContain("مبلغ ناقص");
 
-    await uploadReceipt(o.token, file());
-    expect((await getOrder(o.id)).paymentStatus).toBe("submitted");
-    expect(await receiptsOf(o.id)).toHaveLength(2);
-  });
+      await uploadReceipt(o.token, file());
+      expect((await getOrder(o.id)).paymentStatus).toBe("submitted");
+      expect(await receiptsOf(o.id)).toHaveLength(2);
+    },
+  );
 
   it.concurrent("reject with 1h left → due becomes ≈ now + 24h", async () => {
     const o = await newOrder();

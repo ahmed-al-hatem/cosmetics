@@ -3,7 +3,9 @@ import { formatTry } from "@/utils/money";
 /** رابط wa.me برسالة جاهزة. الرقم بأي صيغة → أرقام فقط */
 export function waLink(phone: string, text?: string): string {
   const digits = phone.replace(/\D/g, "");
-  return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
+  return text
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/${digits}`;
 }
 
 export function buildOrderWhatsAppMessage(order: {

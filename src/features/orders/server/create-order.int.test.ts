@@ -33,7 +33,12 @@ describe("createOrder", () => {
   it("creates an awaiting_payment order, reserves stock and writes order_reserved + initial history", async () => {
     const [a, b] = c.variantIds;
     const order = await createOrder(
-      await checkoutInput({ items: [{ variantId: a, quantity: 2 }, { variantId: b, quantity: 1 }] }),
+      await checkoutInput({
+        items: [
+          { variantId: a, quantity: 2 },
+          { variantId: b, quantity: 1 },
+        ],
+      }),
       ctx,
     );
 
@@ -49,15 +54,20 @@ describe("createOrder", () => {
       .from(orderStatusHistory)
       .where(eq(orderStatusHistory.orderId, order.orderId));
     expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ fromStatus: null, toStatus: "awaiting_payment", source: "customer" });
+    expect(history[0]).toMatchObject({
+      fromStatus: null,
+      toStatus: "awaiting_payment",
+      source: "customer",
+    });
   });
 
   it("rejects quantity above available with OUT_OF_STOCK details", async () => {
     const [, b] = c.variantIds;
     const before = await getStock(b);
-    const err = await createOrder(await checkoutInput({ items: [{ variantId: b, quantity: 20 }] }), ctx).catch(
-      (e) => e,
-    );
+    const err = await createOrder(
+      await checkoutInput({ items: [{ variantId: b, quantity: 20 }] }),
+      ctx,
+    ).catch((e) => e);
 
     expect(err).toBeInstanceOf(OrderError);
     expect(err.code).toBe("OUT_OF_STOCK");

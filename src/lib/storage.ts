@@ -50,7 +50,12 @@ function createR2Storage(): ObjectStorage {
   return {
     async put(bucket, key, body, contentType) {
       await client.send(
-        new PutObjectCommand({ Bucket: bucketName(bucket), Key: key, Body: body, ContentType: contentType }),
+        new PutObjectCommand({
+          Bucket: bucketName(bucket),
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+        }),
       );
     },
     async delete(bucket, key) {

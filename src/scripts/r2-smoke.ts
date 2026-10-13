@@ -27,7 +27,12 @@ function report(step: string, ok: boolean, detail = "") {
 /** رسالة الخطأ بدون أي قيمة من متغيرات R2 */
 function safeMessage(e: unknown) {
   let msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-  for (const name of ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_PUBLIC_URL"]) {
+  for (const name of [
+    "R2_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_PUBLIC_URL",
+  ]) {
     const v = process.env[name];
     if (v) msg = msg.split(v).join(`<${name}>`);
   }

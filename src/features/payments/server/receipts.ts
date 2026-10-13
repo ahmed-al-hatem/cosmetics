@@ -75,7 +75,12 @@ export async function uploadReceipt(trackingToken: string, file: Blob): Promise<
 
       const [receipt] = await tx
         .insert(paymentReceipts)
-        .values({ orderId: order.id, storageKey: key, mimeType: checked.mime, sizeBytes: checked.size })
+        .values({
+          orderId: order.id,
+          storageKey: key,
+          mimeType: checked.mime,
+          sizeBytes: checked.size,
+        })
         .returning({ id: paymentReceipts.id });
 
       await tx.update(orders).set({ paymentStatus: "submitted" }).where(eq(orders.id, order.id));
