@@ -31,6 +31,10 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 - المنتج "غير متوفر" **ما بيرجع 404** — بينعرض مع `availability: OutOfStock`.
 
 ## 3. الروابط
+- المسارات المترجمة بـ `src/i18n/routing.ts` (`pathnames`): المجلد إنجليزي (`products/[slug]`) والظاهر عربي (`/منتجات/[slug]`). صفحات الوظائف (cart، checkout، order، account، login) ASCII بكل اللغات.
+- أي رابط داخلي: `Link`/`redirect` من `@/i18n/navigation` بـ href داخلي (`{ pathname: "/products/[slug]", params: { slug } }`) — ممنوع نص جاهز (ESLint).
+- الرابط المطلق (canonical، hreflang، sitemap، JSON-LD `url`): `clientEnv.NEXT_PUBLIC_SITE_URL + getPathname({ locale, href })` من `@/i18n/navigation` — ممنوع تركيب المسار بإيدك.
+- كل page/layout تحت `[locale]` بيبلش بـ `await initLocale(params)` (`@/i18n/locale`) — بدونها الصفحة بتصير dynamic.
 - الـ slug من `slugifyArabic()` بـ `@/utils/arabic` — حروف عربية وأرقام وشرطات بس.
 - تغيير slug منتج: احفظ القديم بجدول redirects (إذا ما موجود، نبّهني قبل ما تضيفه للـ schema).
 - صفحات الفلاتر (`?brand=&price=`) canonical للصفحة بدون query.
@@ -57,7 +61,7 @@ revalidatePath("/");                  // إذا المنتج مميز
 تغيير سعر الصرف = `revalidatePath("/", "layout")` لأنه بيغيّر كل الأسعار.
 
 ## 7. Sitemap
-`src/app/sitemap.ts` بيشمل: المنتجات النشطة، التصنيفات النشطة، الماركات، الصفحات الثابتة — مع `lastModified` من `updatedAt`.
+الروابط من `getPathname` (القسم 3). `src/app/sitemap.ts` بيشمل: المنتجات النشطة، التصنيفات النشطة، الماركات، الصفحات الثابتة — مع `lastModified` من `updatedAt`.
 
 ## Checklist
 - [ ] `view-source` بيبين الاسم والسعر والوصف (مش بس skeleton)
@@ -65,3 +69,4 @@ revalidatePath("/");                  // إذا المنتج مميز
 - [ ] title ≤ 60 حرف، description ≤ 155
 - [ ] الصفحة موجودة بالـ sitemap
 - [ ] canonical صحيح
+- [ ] `pnpm build`: الصفحة ● (SSG/ISR) مش ƒ

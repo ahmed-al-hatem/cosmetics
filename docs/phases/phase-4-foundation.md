@@ -10,7 +10,7 @@
 | 4.2 | أدوات الجودة (ESLint + الحدود، Prettier، Husky، lint بالـ CI) | ✅ |
 | 4.3 | `config/`: env.ts و site و constants و cache-tags | ✅ |
 | 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ✅ |
-| 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ⬜ |
+| 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ✅ |
 | 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ⬜ |
 | 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ⬜ |
 | 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ⬜ |
@@ -34,7 +34,7 @@
 |---|---|
 | قبل 4.3 | تأكد إنه `R2_ACCOUNT_ID` بـ `.env.local` (وبـ Vercel إذا المشروع منشور) هو الـ ID لحاله (32 حرف hex)، مش رابط `https://...r2.cloudflarestorage.com`. الكود الحالي بيقبل الاتنين، و env.ts الجديد رح يقبل الـ ID بس |
 | قبل 4.3 | تأكد إنه `NEXT_PUBLIC_SITE_URL` و `R2_PUBLIC_URL` على Vercel بيبلشوا بـ `https://` |
-| 4.5 | افتح `http://localhost:3000` و `/admin` بالمتصفح وتأكد: `dir="rtl"`، صفحة 404 عربية، `/admin` بيحوّل لصفحة الدخول |
+| 4.5 | افتح `http://localhost:3000` و `/admin` بالمتصفح وتأكد: `dir="rtl"`، صفحة 404 عربية، `/admin` بيحوّل لـ `/login?next=%2Fadmin` |
 | 4.6 | `pnpm approve-builds` لـ `sharp` (pnpm 11 بيمنع build scripts، وفي `allowBuilds` بـ `pnpm-workspace.yaml`). أو وافق على التعديل اللي بقترحه عليه |
 | 4.6 | جهّز نصوص الصفحات القانونية الحقيقية (KVKK، عقد البيع عن بعد، الإرجاع، الخصوصية). أنا بحط ملفات placeholder بس، والنص القانوني لازم يجي منك أو من محامي |
 | 4.6 | قيم `store_profile` الحقيقية (الاسم، الهاتف، العنوان، ساعات العمل...) لأنه ما في UI بهالمرحلة. إما بتعطيني ياها وبتنحط بالـ seed كافتراضي، أو بتستنى لوحة الإعدادات |
@@ -211,7 +211,7 @@ src/
 
 ---
 
-## 4.5 App shell ⬜
+## 4.5 App shell ✅
 
 **الهدف:** هيكل التطبيق شغّال بالعربي RTL بدون أي تصميم.
 
@@ -235,6 +235,21 @@ src/
 
 **معايير الإنهاء:** `pnpm build` ناجح، `/` بيرجع `<html lang="ar" dir="rtl">`، مسار غلط ← 404 عربي، `/admin` بدون جلسة ← تحويل. grep الاتجاهات فاضي.
 **خطوات يدوية:** فتح المتصفح والتأكد (فوق).
+
+**اللي صار فعلياً:**
+- **المسارات (تعديل منك):** عربي بس لصفحات الـ SEO — `/منتجات/[slug]`، التصنيفات (`/[category]`، الـ slug عربي)، والقانونية (`/سياسة-الخصوصية`، `/الإرجاع-والاستبدال`، `/عقد-البيع-عن-بعد`، `/حماية-البيانات-kvkk`). صفحات الوظائف ASCII بكل اللغات: `/cart`، `/checkout`، `/order/[token]`، `/account`، `/login` — noindex، ورابط تتبع الطلب بينبعت بالواتساب/تيليجرام والمسار المشفّر (%D8%B7…) مريب. قيم `tr` مكتوبة بـ `routing.ts` (النوع `Partial` فبتمرق بدون ما `tr` يكون مفعّل). `localeDetection: false`.
+- **`initLocale(params)`** بـ `src/i18n/locale.ts`: `hasLocale` (غلط ← 404) + `setRequestLocale`. كل page/layout/generateMetadata بيبلش فيها.
+- **ما في `loading.tsx` بمستوى `[locale]`:** (1) كـ server component بدون params بيخلّي next-intl يقرأ `headers()` ← كل الصفحات صارت ƒ؛ (2) حتى كـ client، الـ Suspense بيبلّش الـ stream بـ 200 قبل `notFound()` ← soft 404. شلناه، والقاعدة بـ CLAUDE.md.
+- **404 بـ Next 16.4:** الـ status 404 + `noindex` صح، بس الـ HTML من السيرفر shell (`<html id="__next_error__">`) والكلاينت بيرسم `not-found.tsx` من الـ RSC payload. جرّبت: layout فاضي، بدون proxy، `not-found` بـ segment أعمق، root layout pass-through — نفس الشي، فهو سلوك الـ framework. بالمتصفح: عربي، RTL، 404.
+- `messages` typed عبر `src/i18n/app-config.d.ts` (`AppConfig`): مفتاح غلط ← typecheck بيفشل.
+- `proxy.ts`: `getSessionCookie` من `better-auth/cookies` (كوكي بس، بدون DB)، `next` فيه المسار + الـ query، وبيحافظ على prefix اللغة (`/tr/admin` ← `/tr/login`). التحقق من `next` ضد open redirect بجلسة صفحة الدخول.
+- `/login` صفحة placeholder (عنوان + noindex) حتى التحويل ما يوصل على 404. ما في صفحة `/admin` لسا (4.6 مع `requireAdmin`).
+- **shadcn:** `components.json` بالإيد (`rtl: true` مدعوم بالـ schema، `utils: "@/utils/cn"`) بدون `shadcn init`. ما في مكونات لسا.
+- **ESLint:** `restrict()` بيضيف `next/link` و `redirect/permanentRedirect/useRouter/usePathname` من `next/navigation` لكل block، و block أساسي لكل `src/` (بيغطي features/*/server و lib). جرّبت ملف مؤقت ← 3 أخطاء متل المتوقع.
+- **CI (تعديل منك):** `pnpm build` بعد lint، مع `DATABASE_URL` وهمي (`db/index.ts` بيقرأه وقت تحميل `/api/cron` بجمع بيانات الصفحات؛ ما في اتصال). ما في secret جديد.
+- `next build` عدّل `tsconfig.json` (`jsx: react-jsx`، `esModuleInterop`، `allowJs`، `.next/types`) — إجباري من Next، انقبل.
+- `next dev` بيكتب `AGENTS.md` ← `agentRules: false` بـ `next.config.ts`. مسار وثائق Next المحلية (`node_modules/next/dist/docs/`) صار بـ CLAUDE.md.
+- `pnpm-workspace.yaml`: `@parcel/watcher` و `@swc/core` (من next-intl) ← `false` (binaries من optional deps).
 
 ---
 
@@ -311,6 +326,7 @@ src/
 ---
 
 ## مهام وقرارات مؤجلة (برا المرحلة 4)
+- **slugs محجوزة للتصنيفات (جلسة الكتالوج):** `/[category]` بمستوى الجذر، فـ slug تصنيف ممكن يتعارض مع مسار ثابت. قائمة `RESERVED_SLUGS` مبنية من `routing.pathnames` (أول segment لكل لغة: `منتجات`، `cart`، `checkout`، `order`، `account`، `login`، القانونية...) + `admin` + `api` + أسماء Next (`_next`)، وبترفض بالـ Zod عند إنشاء أو تعديل تصنيف (كود خطأ + `errors.<CODE>`). مع اختبار بيفشل إذا انضاف pathname جديد وما انحجز.
 - **nuqs** لحالة الفلاتر بالـ URL: قرار بجلسة الكتالوج (مقابل `buildQueryString` + `searchParams` يدوي).
 - **ضغط صور إشعار الحوالة بالمتصفح** قبل الرفع: جلسة واجهة صفحة الطلب.
 - **تفعيل CSP الحقيقي:** بعد فحص الإنتاج وموافقتك.

@@ -12,8 +12,8 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Layer | Tool | Notes |
 |---|---|---|
 | Framework | Next.js (App Router) + TypeScript strict | Server Components by default, Server Actions for mutations |
-| UI | Tailwind CSS + shadcn/ui | **Logical properties only**: `ms-` `me-` `ps-` `pe-` `start-` `end-` — `ml-` `mr-` `pl-` `pr-` `left-` `right-` are forbidden |
-| i18n | next-intl | `ar` is the default with no prefix; `tr` and `en` later |
+| UI | Tailwind CSS v4 + shadcn/ui | **Logical properties only**: `ms-` `me-` `ps-` `pe-` `start-` `end-` — `ml-` `mr-` `pl-` `pr-` `left-` `right-` are forbidden. `components.json` is hand-written (`rtl: true`, `utils` alias = `@/utils/cn`) — never run `shadcn init` (it writes `lib/utils.ts`); `shadcn add` is fine. Neutral tokens in `globals.css` until `DESIGN.md` |
+| i18n | next-intl | `ar` is the default with no prefix; `tr` and `en` later. Routes and localized pathnames in `src/i18n/routing.ts` |
 | DB | Neon Postgres (eu-central-1) | See **Database & Neon** below |
 | ORM | Drizzle | Schema in `src/db/schema.ts` |
 | DB driver | **`drizzle-orm/neon-serverless` (Pool/WebSocket)** | ⚠️ **`neon-http` is forbidden** — it doesn't support interactive transactions, and order creation needs them |
@@ -70,15 +70,18 @@ Load the matching skill **before** starting the task — don't load the ones tha
 ```
 src/
 ├── app/
-│   ├── [locale]/
-│   │   ├── (store)/                 # Storefront
+│   ├── [locale]/                    # Root layout (<html lang dir>), error, not-found, [...rest] → notFound()
+│   │   ├── (store)/                 # Storefront. Folders are English; public URLs come from routing.ts
 │   │   │   ├── page.tsx             # Home: featured + best sellers + categories
-│   │   │   ├── [category]/          # /عناية-بالبشرة  and  /عناية-بالبشرة/سيروم
-│   │   │   ├── products/[slug]/     # Product page (SSG + ISR)
-│   │   │   ├── cart/
-│   │   │   ├── checkout/
-│   │   │   ├── order/[token]/       # Confirmation + tracking + receipt upload (no login)
-│   │   │   └── account/             # Orders and addresses (signed-in users)
+│   │   │   ├── [category]/          # /عناية-بالبشرة  and  /عناية-بالبشرة/سيروم (the slug itself is Arabic)
+│   │   │   ├── products/[slug]/     # /منتجات/<slug> — Product page (SSG + ISR)
+│   │   │   │                        # Functional pages below: ASCII URLs in every locale (noindex; the order
+│   │   │   │                        #   link is shared on WhatsApp/Telegram — encoded Arabic looks suspicious)
+│   │   │   ├── cart/                # /cart
+│   │   │   ├── checkout/            # /checkout
+│   │   │   ├── order/[token]/       # /order/<token> — Confirmation + tracking + receipt upload (no login)
+│   │   │   ├── account/             # /account — Orders and addresses (signed-in users)
+│   │   │   └── login/               # /login — target of the /admin redirect in proxy.ts
 │   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
 │   │       ├── orders/
 │   │       ├── products/
@@ -88,6 +91,8 @@ src/
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts   # Better Auth
 │   │   └── cron/expire-orders/route.ts
+│   ├── global-error.tsx             # Own <html>; text read straight from messages/ar.json
+│   ├── globals.css                  # Tailwind v4 + shadcn tokens
 │   ├── sitemap.ts
 │   └── robots.ts
 ├── features/<domain>/            # catalog, cart, checkout, orders, payments, inventory, settings, auth
@@ -105,9 +110,11 @@ src/
 ├── components/{ui,layout}           # ui = shadcn
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
-│                                    #   action-result, app-error, file-type, whatsapp
+│                                    #   action-result, app-error, file-type, whatsapp, cn
 ├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags
-├── i18n/                            # zod.ts (Zod Arabic locale)
+├── i18n/                            # routing (locales + pathnames), navigation (Link, redirect, getPathname…),
+│                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale)
+├── proxy.ts                         # Next 16 "middleware": next-intl + /admin → /login without a session cookie
 ├── db/
 │   ├── schema.ts                    # Single source of truth for data
 │   ├── index.ts                     # Connection (neon-serverless Pool)
@@ -133,6 +140,17 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Error codes are `as const` arrays in pure files (`features/<domain>/errors.ts`, `COMMON_ERROR_CODES`). Every code needs `errors.<CODE>` in `messages/ar.json` — `src/i18n/errors.test.ts` fails otherwise.
 - Zod messages are Arabic: every `schemas.ts` starts with `import "@/i18n/zod"`. Custom messages are keys (`invalid_phone`) translated from `validation.*`.
 - **Time zone:** every date shown to a user goes through `@/utils/format` (`formatDate`, `formatDateTime`, `formatRelative`, plus `formatTry`/`formatUsdCents`) — `Europe/Istanbul` and Latin digits. Never `toLocaleString` / ad-hoc `Intl`. Date math stays absolute (UTC timestamps).
+
+### Routing and UI rules
+- **Links and redirects only from `@/i18n/navigation`** (`Link`, `redirect`, `useRouter`, `usePathname`, `getPathname`) with internal hrefs (`{ pathname: "/products/[slug]", params: { slug } }`) — never a string path for an internal page. ESLint blocks `next/link` and `redirect`/`permanentRedirect`/`useRouter`/`usePathname` from `next/navigation` (`notFound`, `useSearchParams` are fine). Absolute URLs: `NEXT_PUBLIC_SITE_URL + getPathname(...)`.
+- New page → add its pathname to `routing.ts`. Localize the URL only for SEO pages (product, category, legal); functional pages stay ASCII.
+- Every `page`/`layout`/`generateMetadata` under `[locale]` starts with `await initLocale(params)` (validates the locale → 404, and `setRequestLocale`). Without it next-intl reads `headers()` and the page turns dynamic. `pnpm build` must show public pages as ● (SSG/ISR), not ƒ.
+- **No `loading.tsx` at `[locale]` level** (or above an SEO page): it wraps the page in Suspense, the response starts streaming with 200, and `notFound()` then returns a soft 404 (200). Use `<Suspense>` around slow parts of a page instead, or `loading.tsx` deep inside segments that never call `notFound()` (e.g. admin). A `loading.tsx` with no `params` must be a client component (otherwise next-intl reads `headers()`).
+- A missing or archived product/category → `notFound()` (real 404). An out-of-stock product → 200 with `availability: OutOfStock`.
+- Next 16.4: on `notFound()` the server returns a 404 status + `noindex` with a minimal HTML shell (`<html id="__next_error__">`), and the client renders `[locale]/not-found.tsx` from the RSC payload. That's the framework's behavior, not a bug in our setup.
+- Heavy admin components (SheetJS, image editor, charts) → `next/dynamic` with `ssr: false`.
+- `error.tsx`/`global-error.tsx` never show `error.message` or the `digest` — a title and a retry button only.
+- `proxy.ts` is UX, **not security**: it only checks that a session cookie exists. Every admin page and action checks the role on the server (`requireAdmin`).
 
 ---
 
@@ -216,7 +234,7 @@ pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete)
 - Tests: `*.test.ts` = unit (no DB, `pnpm test:unit`); `*.int.test.ts` = integration against the Neon `test` branch (`pnpm test:int`, files run serially, fail without `DATABASE_URL_TEST`). `pnpm test` runs both.
 - The pre-commit hook runs lint-staged only (`eslint --fix` + `prettier --write` on staged files) — never tests or typecheck.
 - During development run `pnpm test:unit`. Commit when test:unit is green locally; the full suite must be green in CI.
-- CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
+- CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → build (dummy `DATABASE_URL`, no DB connection) → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
 - Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
-- Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs.
+- Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs. Next 16 ships its docs at `node_modules/next/dist/docs/` — read them before using an API you're unsure about (`agentRules: false` stops `next dev` from writing `AGENTS.md`).
 - UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.

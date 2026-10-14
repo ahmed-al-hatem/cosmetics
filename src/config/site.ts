@@ -13,3 +13,10 @@ export type Currency = (typeof supportedCurrencies)[number];
 
 /** كل التواريخ بتنعرض بتوقيت إسطنبول، مهما كان توقيت السيرفر أو المتصفح */
 export const timeZone = "Europe/Istanbul";
+
+/** اللغات اللي بتنكتب من اليمين لليسار — `dir` على `<html>` منها */
+export const rtlLocales = ["ar"] as const satisfies readonly Locale[];
+
+export function localeDir(locale: string): "rtl" | "ltr" {
+  return (rtlLocales as readonly string[]).includes(locale) ? "rtl" : "ltr";
+}

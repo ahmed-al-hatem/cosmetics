@@ -1,0 +1,40 @@
+import { defineRouting } from "next-intl/routing";
+import { defaultLocale, enabledLocales } from "@/config/site";
+
+/**
+ * المسارات الداخلية (أسماء المجلدات بـ app/) إنجليزي، والظاهرة حسب اللغة.
+ * - صفحات الـ SEO (منتج، تصنيف، قانونية): مسار مترجم.
+ * - صفحات الوظائف (cart، checkout، order، account، login): ASCII بكل اللغات — noindex أصلاً،
+ *   ورابط تتبع الطلب بينبعت بالواتساب/تيليجرام، والمسار العربي المشفّر (%D8%B7…) بيطلع مريب.
+ * - `/[category]`: الـ slug نفسه عربي (`slugifyArabic`)، فالمسار ما بيتترجم.
+ *
+ * قيم `tr` جاهزة؛ بتتفعّل لما `tr` ينضاف لـ `enabledLocales`.
+ */
+export const routing = defineRouting({
+  locales: enabledLocales,
+  defaultLocale,
+  localePrefix: "as-needed",
+  // اللغة من الرابط بس — مش من الكوكي أو Accept-Language
+  localeDetection: false,
+  pathnames: {
+    "/": "/",
+    "/[category]": "/[category]",
+    "/products/[slug]": { ar: "/منتجات/[slug]", tr: "/urunler/[slug]" },
+
+    "/cart": "/cart",
+    "/checkout": "/checkout",
+    "/order/[token]": "/order/[token]",
+    "/account": "/account",
+    "/login": "/login",
+
+    "/privacy": { ar: "/سياسة-الخصوصية", tr: "/gizlilik-politikasi" },
+    "/returns": { ar: "/الإرجاع-والاستبدال", tr: "/iade-ve-degisim" },
+    "/distance-sales": { ar: "/عقد-البيع-عن-بعد", tr: "/mesafeli-satis-sozlesmesi" },
+    "/kvkk": { ar: "/حماية-البيانات-kvkk", tr: "/kvkk" },
+
+    // اللوحة ما بتترجم مساراتها
+    "/admin": "/admin",
+  },
+});
+
+export type AppPathname = keyof typeof routing.pathnames;

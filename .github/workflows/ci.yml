@@ -38,6 +38,12 @@ jobs:
 
       - run: pnpm lint
 
+      # الـ build ما بيتصل بالـ DB، بس db/index.ts بيقرأ DATABASE_URL وقت تحميل الـ module
+      # (جمع بيانات /api/cron). قيمة وهمية غير سرية — مش secret
+      - run: pnpm build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
       - run: pnpm test:unit
 
       # الـ seed بيحتاج أدمن و Better Auth secret — قيم مؤقتة لكل run، مخفية بالـ logs

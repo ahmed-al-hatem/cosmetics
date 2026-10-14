@@ -1,4 +1,7 @@
 allowBuilds:
+  # next-intl (استخراج الرسائل): الـ binaries بتيجي من optional deps، الـ postinstall fallback بس
+  "@parcel/watcher": false
+  "@swc/core": false
   esbuild: false
   # eslint-import-resolver (عبر eslint-config-next): الـ binary بيجي من optional deps، الـ postinstall fallback بس
   unrs-resolver: false

@@ -25,7 +25,24 @@ const noDbConnection = [
   { name: "@/db/index", message: "استعمل @/db/schema للأنواع؛ الاتصال بس من features/*/server." },
 ];
 
-const restrict = (paths = [], patterns = []) => ["error", { paths, patterns }];
+// الروابط والتحويلات الداخلية من @/i18n/navigation بس (بتترجم المسار حسب اللغة).
+// notFound و useSearchParams من next/navigation مسموحين.
+const NAV_MESSAGE =
+  "استعمل Link/redirect/useRouter/usePathname من @/i18n/navigation (مسارات مترجمة).";
+const noRawNavigation = [
+  { name: "next/link", message: NAV_MESSAGE },
+  {
+    name: "next/navigation",
+    importNames: ["redirect", "permanentRedirect", "useRouter", "usePathname"],
+    message: NAV_MESSAGE,
+  },
+];
+
+// كل block بيحمل noRawNavigation، لأن آخر block بيطابق الملف بيستبدل القاعدة كاملة
+const restrict = (paths = [], patterns = []) => [
+  "error",
+  { paths: [...noRawNavigation, ...paths], patterns },
+];
 
 // قاعدة RTL — نفس regex الـ rtl-ui skill. الاتجاهات الفيزيائية ممنوعة، الـ logical (ms/me/ps/pe/start/end) بس.
 const PHYSICAL =
@@ -37,6 +54,9 @@ const CLASS_CALLS = "CallExpression[callee.name=/^(cn|clsx|cva)$/]";
 const config = [
   { ignores: [".next/**", "drizzle/**", "node_modules/**", "next-env.d.ts", "*.tsbuildinfo"] },
   ...next,
+
+  // الأساس لكل src/ (features/*/server و lib كمان) — الـ blocks اللي بعده بتستبدله لملفاتها
+  { files: ["src/**/*.{ts,tsx}"], rules: { "no-restricted-imports": restrict() } },
 
   // @/db ممنوع برا الطبقات المسموحة
   {
