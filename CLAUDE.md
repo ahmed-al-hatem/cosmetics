@@ -21,6 +21,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Lint / format | ESLint (flat, `eslint-config-next`) + Prettier + Husky/lint-staged | ESLint enforces the layering and RTL rules (`eslint.config.mjs`). TS 7 has no JS API, so `typescript` is aliased to `@typescript/typescript6` (for typescript-eslint) and `@typescript/native` is TS 7 (provides `tsc`). Prettier skips `*.md` |
 | Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
+| Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
@@ -31,6 +32,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 - `serverEnv.X` (server only), `clientEnv.NEXT_PUBLIC_X` (also fine on the server), `scriptEnv` (seed's `ADMIN_*`).
 - Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
 - Errors name the variable and the reason, never the value.
+- `optionalServerEnv(key)` is only for `next.config.ts` (missing → `undefined`, invalid → error).
 - New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). `TELEGRAM_BOT_TOKEN` is the only optional one.
 
 ## Database & Neon
@@ -105,13 +107,18 @@ src/
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock
-│   #   settings/server/settings.ts     — getSettings, getCurrentRate, DEFAULT_SETTINGS
+│   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
+│   #   settings/server/{store-profile, actions, legal}.ts, settings/schemas.ts
+│   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage (the DAL)
+│   #   auth/{roles, errors}.ts         — isActiveAdmin, AuthError (pure)
+│   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
+│   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 ├── components/{ui,layout}           # ui = shadcn
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn
-├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags
+├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags, images (remotePatterns)
 ├── i18n/                            # routing (locales + pathnames), navigation (Link, redirect, getPathname…),
 │                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale)
 ├── proxy.ts                         # Next 16 "middleware": next-intl + /admin → /login without a session cookie
@@ -121,6 +128,7 @@ src/
 │   ├── seed/                        # Provinces, districts, default settings
 │   └── scripts/
 messages/ar.json                     # UI text: errors.<CODE>, validation.*
+content/legal/<locale>/*.md          # Legal texts (kvkk, distance-sales, returns, privacy) — placeholders until the real text arrives
 ├── scripts/                         # r2-smoke
 └── test/                            # fixtures, server-only stub
 ```
@@ -136,7 +144,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Actions, errors and formatting
 - Every server action returns `ActionResult<T, Codes>` from `@/utils/action-result`: `{ ok: true, data }` or `{ ok: false, code, fieldErrors?, details? }`. Invalid Zod input → `return toActionResult(parsed.error)`; `catch (e)` → `return toActionResult(e)`.
-- Known business errors extend `AppError` (`@/utils/app-error`) — `OrderError`, `TransitionError`, `ReceiptError`. Their `code` and `details` reach the client, so `details` must never hold secrets. Anything else becomes `UNKNOWN` (logged on the server, nothing leaked).
+- Known business errors extend `AppError` (`@/utils/app-error`) — `OrderError`, `TransitionError`, `ReceiptError`, `AuthError`, `ImageError`. Their `code` and `details` reach the client, so `details` must never hold secrets. Anything else becomes `UNKNOWN` (logged on the server, nothing leaked).
 - Error codes are `as const` arrays in pure files (`features/<domain>/errors.ts`, `COMMON_ERROR_CODES`). Every code needs `errors.<CODE>` in `messages/ar.json` — `src/i18n/errors.test.ts` fails otherwise.
 - Zod messages are Arabic: every `schemas.ts` starts with `import "@/i18n/zod"`. Custom messages are keys (`invalid_phone`) translated from `validation.*`.
 - **Time zone:** every date shown to a user goes through `@/utils/format` (`formatDate`, `formatDateTime`, `formatRelative`, plus `formatTry`/`formatUsdCents`) — `Europe/Istanbul` and Latin digits. Never `toLocaleString` / ad-hoc `Intl`. Date math stays absolute (UTC timestamps).
@@ -150,7 +158,21 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Next 16.4: on `notFound()` the server returns a 404 status + `noindex` with a minimal HTML shell (`<html id="__next_error__">`), and the client renders `[locale]/not-found.tsx` from the RSC payload. That's the framework's behavior, not a bug in our setup.
 - Heavy admin components (SheetJS, image editor, charts) → `next/dynamic` with `ssr: false`.
 - `error.tsx`/`global-error.tsx` never show `error.message` or the `digest` — a title and a retry button only.
-- `proxy.ts` is UX, **not security**: it only checks that a session cookie exists. Every admin page and action checks the role on the server (`requireAdmin`).
+- `proxy.ts` is UX, **not security**: it only checks that a session cookie exists. Every admin page and action checks the role on the server: `requireAdminPage()` in `app/[locale]/(admin)/admin/layout.tsx` (no session → `/login`, otherwise not an active admin → `notFound()`), and `requireAdmin()` as the first line inside the action's `try` (`AuthError` `UNAUTHORIZED`/`FORBIDDEN` → `ActionResult`). "Active admin" = `role = admin` **and** not `banned`.
+- `<body suppressHydrationWarning>` in `[locale]/layout.tsx` only (browser extensions add attributes to it) — never on `<html>` or anything else.
+
+### Caching
+- No `cacheComponents` / `"use cache"` for now: public pages are ISR (`generateStaticParams` + `revalidate`).
+- Shared data is read through `unstable_cache(fn, [key], { tags: [tags.X] })` with tag names from `@/config/cache-tags` only (e.g. `getStoreProfile()` → `tags.settings`). An ISR page that calls it inherits the tag.
+- Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`. Specific pages (product, category) still use `revalidatePath`.
+
+### Store profile and legal pages
+- `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Read with `getStoreProfile()`, written by `updateStoreProfileAction` (no UI yet). `store_whatsapp` stays separate until it's merged.
+- Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). Their pages are generated statically at build time, so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with the server trace (narrow the `"/*"` key once the pages exist).
+
+### Product images
+- `processProductImage(bytes, productId)`: magic bytes (JPEG/PNG/WebP; PDF rejected), max 4 MB (`PRODUCT_IMAGE_MAX_BYTES` — Vercel's body limit), `.rotate()` by EXIF, fit inside 1600×1600 without enlarging, WebP q80, **no metadata** (EXIF/GPS stripped) → `products/<productId>/<uuid>.webp` on the public bucket → `{ storageKey, width, height }` for `product_images`.
+- `next/image` `remotePatterns` come from `R2_PUBLIC_URL` via `optionalServerEnv` (empty in CI builds; required at boot in production).
 
 ---
 

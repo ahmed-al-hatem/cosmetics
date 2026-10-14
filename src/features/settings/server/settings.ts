@@ -1,7 +1,9 @@
 import "server-only";
 import { desc } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { db, type Executor } from "@/db";
-import { exchangeRates, settings, type StoreSettings } from "@/db/schema";
+import { exchangeRates, settings, type StoreProfile, type StoreSettings } from "@/db/schema";
+import { tags } from "@/config/cache-tags";
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   payment_methods: { bank_transfer: true, whatsapp: true, cod: false },
@@ -11,6 +13,17 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   shipping: { mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 },
   inventory: { defaultLowStockThreshold: 3, expiryWarningDays: 60 },
   currency: { defaultForTurkey: "TRY", defaultOther: "USD" },
+  // قيم مؤقتة لحد ما تنعبّى من لوحة الإعدادات (أو updateStoreProfileAction)
+  store_profile: {
+    name: { ar: "" },
+    phone: "",
+    whatsapp: "",
+    email: "",
+    address: { ar: "" },
+    workingHours: { ar: "" },
+    social: {},
+    footerText: { ar: "" },
+  },
 };
 
 /** يدمج القيم المحفوظة فوق الافتراضية (دمج سطحي للكائنات) */
@@ -27,6 +40,16 @@ export async function getSettings(executor: Executor = db): Promise<StoreSetting
   }
   return out as StoreSettings;
 }
+
+/**
+ * بيانات المتجر للواجهة — مكاشة بـ tag `settings`. أي action بيعدّل الإعدادات بيعمل
+ * updateTag(tags.settings)، وبرا الـ actions revalidateTag(tags.settings, "max").
+ */
+export const getStoreProfile = unstable_cache(
+  async (): Promise<StoreProfile> => (await getSettings()).store_profile,
+  ["store-profile"],
+  { tags: [tags.settings] },
+);
 
 export class NoExchangeRateError extends Error {
   constructor() {

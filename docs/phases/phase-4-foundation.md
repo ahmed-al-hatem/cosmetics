@@ -11,7 +11,7 @@
 | 4.3 | `config/`: env.ts و site و constants و cache-tags | ✅ |
 | 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ✅ |
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ✅ |
-| 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ⬜ |
+| 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ✅ |
 | 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ⬜ |
 | 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ⬜ |
 
@@ -253,7 +253,7 @@ src/
 
 ---
 
-## 4.6 store_profile والـ cache و requireAdmin والصور ⬜
+## 4.6 store_profile والـ cache و requireAdmin والصور ✅
 
 **الهدف:** بيانات المتجر الديناميكية من الإعدادات، كاش بـ tags، ومعالجة صور المنتجات.
 
@@ -279,6 +279,18 @@ src/
 **معايير الإنهاء:** الاختبارات + build + CI.
 **خطوات يدوية:** `sharp` build approval، النصوص القانونية، قيم store_profile (فوق).
 **مؤجل:** ضغط صور إشعار الحوالة بالمتصفح قبل الرفع ← جلسة واجهة صفحة الطلب.
+
+**اللي صار فعلياً:**
+- **`requireAdmin` / `requireAdminPage` (تعديل منك):** بيرفضوا `banned = true` حتى لو `role = admin`. الفحص النقي `isActiveAdmin` بـ `features/auth/roles.ts` (unit)، لأنه استيراد `guard.ts` بيحمّل `@/db`. بدون جلسة: الـ action ← `UNAUTHORIZED`، الصفحة ← `/login?next=/admin`؛ مش أدمن أو محظور: `FORBIDDEN` / `notFound()`. `AuthError` بـ `features/auth/errors.ts`.
+- **`requireAdmin()` جوا الـ `try`** بالـ action (مش قبله متل ما كان بالـ skill): هيك `AuthError` بيرجع `ActionResult` بدل exception. الـ skill اتعدّل.
+- `app/[locale]/(admin)/admin/{layout,page}.tsx`: الـ layout بيستدعي `requireAdminPage()` (ƒ)، والصفحة placeholder. جرّبت بـ `next start`: كوكي وهمي بيعدّي الـ proxy وبيتحوّل لـ `/login` من الـ guard.
+- `store_profile`: نوع `StoreProfile` بـ `schema.ts` (`db:generate` ← No schema changes)، الافتراضي فاضي. `getStoreProfile` = `unstable_cache` بـ tag `settings`. `updateStoreProfileAction` ← `updateTag(tags.settings)`. الهاتف والواتساب E.164 (`phoneSchema` من checkout)، الروابط https بس (`invalid_https_url`)، والحقول الفاضية ← `undefined`.
+- **الـ seed:** خطوة الإعدادات صارت `seedSettings(executor)` (مُصدّرة) حتى ينختبر إنه ما بيكتب فوق التعديل.
+- **integration test:** جلسة وهمية بـ `vi.mock("@/lib/auth")`، و `next-intl/server` و `@/i18n/navigation` mocked (next-intl ما بيتحمّل برا Next — `next/navigation` بدون `.js`). الكتابة حقيقية على `test`، وبيرجّع قيمة `store_profile` الأصلية بالآخر.
+- **الصور:** `PRODUCT_IMAGE_MAX_BYTES = 4MB` (تعديل منك) بـ `features/catalog/constants.ts` (نقي للواجهة). أكواد `IMAGE_EMPTY/TOO_LARGE/TYPE_NOT_ALLOWED/INVALID` (الأخير لملف header صح ومحتوى تالف). sharp 0.35 بيجي prebuilt (`@img/*`)، و `allowBuilds: sharp: true` للـ fallback.
+- **`remotePatterns` (تعديل منك):** `optionalServerEnv("R2_PUBLIC_URL")` (غايب ← undefined، غلط ← خطأ) + `r2RemotePatterns()` النقي بـ `config/images.ts`. ما في `process.env` برا env.ts.
+- **القانونية (تعديل منك):** `outputFileTracingIncludes: { "/*": ["./content/legal/**/*"] }`. صفحاتها رح تنولّد static وقت الـ build (`getLegalDoc` بيقرأ بـ fs)، فتعديل النص = deploy. المفتاح بيضيق لما تنعمل الصفحات.
+- `<body suppressHydrationWarning>` بـ `[locale]/layout.tsx` بس (تعديل منك — إضافات المتصفح).
 
 ---
 
@@ -328,7 +340,9 @@ src/
 ## مهام وقرارات مؤجلة (برا المرحلة 4)
 - **slugs محجوزة للتصنيفات (جلسة الكتالوج):** `/[category]` بمستوى الجذر، فـ slug تصنيف ممكن يتعارض مع مسار ثابت. قائمة `RESERVED_SLUGS` مبنية من `routing.pathnames` (أول segment لكل لغة: `منتجات`، `cart`، `checkout`، `order`، `account`، `login`، القانونية...) + `admin` + `api` + أسماء Next (`_next`)، وبترفض بالـ Zod عند إنشاء أو تعديل تصنيف (كود خطأ + `errors.<CODE>`). مع اختبار بيفشل إذا انضاف pathname جديد وما انحجز.
 - **nuqs** لحالة الفلاتر بالـ URL: قرار بجلسة الكتالوج (مقابل `buildQueryString` + `searchParams` يدوي).
-- **ضغط صور إشعار الحوالة بالمتصفح** قبل الرفع: جلسة واجهة صفحة الطلب.
+- **ضغط صور إشعار الحوالة بالمتصفح** قبل الرفع (أقصى بُعد ~2000px، تحت حد الـ 4MB): جلسة واجهة صفحة الطلب. السيرفر بيتحقق بس (magic bytes + الحجم).
+- **تصغير صور المنتجات بالمتصفح قبل الرفع (أقصى بُعد ~2000px)، وsharp بيعمل المعالجة النهائية:** جلسة لوحة المنتجات. حد السيرفر 4MB (`PRODUCT_IMAGE_MAX_BYTES`) لأنه Vercel بيرفض أي request فوق ~4.5MB.
+- **صفحات القانونية:** عند إنشائها (جلسة الصفحات الثابتة) ضيّق مفتاح `outputFileTracingIncludes` من `"/*"` لمساراتها.
 - **تفعيل CSP الحقيقي:** بعد فحص الإنتاج وموافقتك.
 - **مكتبة عرض Markdown** للصفحات القانونية: جلسة الصفحات الثابتة (مكتبة جديدة ← موافقة).
 - **UI لإعدادات store_profile:** جلسة لوحة الإعدادات.

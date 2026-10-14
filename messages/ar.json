@@ -29,14 +29,27 @@
     "RECEIPT_NOT_FOUND": "الإشعار غير موجود.",
     "ALREADY_REVIEWED": "تمت مراجعة هذا الإشعار مسبقاً.",
     "REASON_REQUIRED": "سبب الرفض مطلوب.",
-    "FORBIDDEN": "ليس لديك صلاحية لهذا الإجراء."
+    "FORBIDDEN": "ليس لديك صلاحية لهذا الإجراء.",
+
+    "UNAUTHORIZED": "سجّل الدخول للمتابعة.",
+
+    "IMAGE_EMPTY": "الصورة فارغة.",
+    "IMAGE_TOO_LARGE": "حجم الصورة أكبر من 4 ميغابايت.",
+    "IMAGE_TYPE_NOT_ALLOWED": "نوع الصورة غير مسموح. ارفع صورة JPG أو PNG أو WebP.",
+    "IMAGE_INVALID": "تعذّرت قراءة الصورة. جرّب ملفاً آخر."
   },
   "validation": {
     "invalid_phone": "رقم الهاتف غير صحيح.",
-    "invalid_postal_code": "الرمز البريدي يجب أن يتكون من 5 أرقام."
+    "invalid_postal_code": "الرمز البريدي يجب أن يتكون من 5 أرقام.",
+    "invalid_https_url": "أدخل رابطاً صحيحاً يبدأ بـ https://"
   },
   "home": {
     "title": "الصفحة الرئيسية"
+  },
+  "admin": {
+    "home": {
+      "title": "لوحة التحكم"
+    }
   },
   "auth": {
     "login": {

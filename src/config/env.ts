@@ -92,7 +92,16 @@ export function createEnv<S extends Shape>(
     if (errors.length) throw new EnvError(`\n  ${errors.join("\n  ")}`);
   }
 
-  return { env, assertAll };
+  /**
+   * للـ config وقت الـ build (next.config.ts) حيث المتغير ممكن يكون غايب (الـ CI):
+   * غايب ← undefined، موجود وغلط ← EnvError متل العادة.
+   */
+  function optional<K extends keyof S & string>(key: K): EnvOf<S>[K] | undefined {
+    const raw = source()[key];
+    return raw === undefined || raw.trim() === "" ? undefined : env[key];
+  }
+
+  return { env, assertAll, optional };
 }
 
 const server = createEnv(
@@ -117,6 +126,8 @@ const server = createEnv(
 
 export const serverEnv = server.env;
 export const assertServerEnv = server.assertAll;
+/** بس لـ next.config.ts — الكود العادي بيقرأ serverEnv.X (إجباري، والإقلاع بيتحقق منه) */
+export const optionalServerEnv = server.optional;
 
 // كل متغير مكتوب حرفياً حتى Next يحطّ قيمته بالـ bundle تبع الكلاينت
 const client = createEnv(

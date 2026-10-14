@@ -44,7 +44,7 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 - **منتج:** `Product` + `Offer` (`priceCurrency: "TRY"`, السعر من `usdCentsToTry` (`@/utils/money`) بسعر الصرف الحالي، `availability` حسب المتاح = onHand − reserved، `brand`، `image`، `sku`)
 - **منتج ومتغيرات:** `AggregateOffer` بـ lowPrice / highPrice
 - **تصنيف:** `BreadcrumbList` + `ItemList` لأول 20 منتج
-- **الرئيسية:** `Organization` + `LocalBusiness` (عنوان المحل، الهاتف، ساعات العمل من الإعدادات) + `WebSite` مع `SearchAction`
+- **الرئيسية:** `Organization` + `LocalBusiness` (الاسم، العنوان، الهاتف، ساعات العمل من `getStoreProfile()` بـ `features/settings/server/settings.ts`) + `WebSite` مع `SearchAction`
 
 ## 5. الصور
 - `next/image` دايماً، مع `sizes` صحيح (مثلاً `"(max-width: 768px) 50vw, 25vw"` لشبكة المنتجات).
@@ -52,7 +52,12 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 - `alt` من `productImages.alt.ar`، أو اسم المنتج كبديل.
 
 ## 6. بعد تعديل الأدمن
-أي server action بيعدّل منتج أو تصنيف أو ماركة أو سعر صرف لازم يستدعي:
+**بيانات مشتركة بين صفحات كتير (الإعدادات، store_profile، سعر الصرف، الكتالوج): cache tags.**
+القراءة بـ `unstable_cache(fn, [key], { tags: [tags.X] })` (الأسماء من `@/config/cache-tags`)، والصفحة الـ ISR اللي استدعتها بتورث الـ tag.
+الإلغاء: جوا server action ← `updateTag(tags.X)` (الطلب الجاي بيستنى البيانات الجديدة)، وبرا الـ actions (route handler، cron) ← `revalidateTag(tags.X, "max")`.
+مثال: `updateStoreProfileAction` ← `updateTag(tags.settings)` بيحدّث كل صفحة فيها فوتر أو `LocalBusiness`.
+
+**صفحة محددة (منتج، تصنيف):** `revalidatePath`. أي server action بيعدّل منتج أو تصنيف أو ماركة أو سعر صرف لازم يستدعي:
 ```ts
 revalidatePath(`/products/${slug}`);
 revalidatePath(`/${categorySlug}`);   // والتصنيف الأب

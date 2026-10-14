@@ -4,6 +4,8 @@ import ar from "../../messages/ar.json";
 import { COMMON_ERROR_CODES } from "@/utils/action-result";
 import { ORDER_ERROR_CODES, TRANSITION_ERROR_CODES } from "@/features/orders/errors";
 import { RECEIPT_ERROR_CODES } from "@/features/payments/errors";
+import { AUTH_ERROR_CODES } from "@/features/auth/errors";
+import { IMAGE_ERROR_CODES } from "@/features/catalog/errors";
 
 /** كل كود ممكن يوصل للواجهة لازم إله رسالة عربية */
 const ALL_CODES = [
@@ -11,6 +13,8 @@ const ALL_CODES = [
   ...ORDER_ERROR_CODES,
   ...TRANSITION_ERROR_CODES,
   ...RECEIPT_ERROR_CODES,
+  ...AUTH_ERROR_CODES,
+  ...IMAGE_ERROR_CODES,
 ];
 
 const errors: Record<string, string> = ar.errors;
@@ -26,9 +30,11 @@ describe("messages/ar.json", () => {
   });
 
   it("كل رسالة Zod مخصصة (مفتاح snake_case بالـ schemas) إلها validation.*", () => {
-    const sources = ["src/features/checkout/schemas.ts", "src/features/payments/schemas.ts"].map(
-      (f) => readFileSync(f, "utf8"),
-    );
+    const sources = [
+      "src/features/checkout/schemas.ts",
+      "src/features/payments/schemas.ts",
+      "src/features/settings/schemas.ts",
+    ].map((f) => readFileSync(f, "utf8"));
     const keys = new Set(
       sources.flatMap((s) => [...s.matchAll(/["'](invalid_[a-z_]+)["']/g)].map((m) => m[1]!)),
     );

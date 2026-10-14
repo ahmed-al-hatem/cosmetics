@@ -1,7 +1,7 @@
 import "../load-env"; // ⚠️ لازم يضل أول import (بيحدد DATABASE_URL قبل @/db)
 import { pathToFileURL } from "node:url";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type Executor } from "@/db";
 import { scriptEnv } from "@/config/env";
 import {
   districts,
@@ -61,6 +61,14 @@ async function seedAdmin(): Promise<string> {
 
   await db.update(users).set({ role: "admin" }).where(eq(users.id, existing.id));
   return existing.id;
+}
+
+/** الإعدادات: بيضيف المفاتيح الناقصة بس — ما بيكتب فوق تعديلات الأدمن */
+export async function seedSettings(executor: Executor) {
+  await executor
+    .insert(settings)
+    .values(Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })))
+    .onConflictDoNothing();
 }
 
 export async function runSeed() {
@@ -133,11 +141,7 @@ export async function runSeed() {
       .where(and(unassigned, notInArray(provinces.id, [...ISTANBUL, ...MARMARA])));
     console.log("  shipping zones: 3");
 
-    // الإعدادات — ما منكتب فوق صف موجود
-    await tx
-      .insert(settings)
-      .values(Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })))
-      .onConflictDoNothing();
+    await seedSettings(tx);
     console.log(`  settings: ${Object.keys(DEFAULT_SETTINGS).length} keys`);
 
     // سعر الصرف الابتدائي — بس إذا الجدول فاضي

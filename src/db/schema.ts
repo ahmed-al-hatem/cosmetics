@@ -727,4 +727,19 @@ export type StoreSettings = {
   };
   inventory: { defaultLowStockThreshold: number; expiryWarningDays: number };
   currency: { defaultForTurkey: "TRY"; defaultOther: "USD" | "TRY" };
+  /** بيانات المتجر للواجهة (الفوتر، صفحة التواصل، JSON-LD LocalBusiness). store_whatsapp لسا منفصل */
+  store_profile: StoreProfile;
+};
+
+export type StoreProfile = {
+  name: LocalizedText;
+  phone: string; //                       E.164
+  whatsapp: string; //                    E.164
+  email: string;
+  address: LocalizedText;
+  mapUrl?: string;
+  workingHours: LocalizedText;
+  social: { instagram?: string; facebook?: string; tiktok?: string };
+  footerText: LocalizedText;
+  logoKey?: string; //                    R2 public bucket
 };

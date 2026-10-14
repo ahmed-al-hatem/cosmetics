@@ -75,6 +75,18 @@ describe("createEnv", () => {
     expect(env.TOKEN).toBeUndefined();
   });
 
+  it("optional(): missing or empty ← undefined, present ← validated", () => {
+    const { optional } = createEnv(shape, () => ({ SITE: "https://a.com/", R2_ACCOUNT_ID: " " }));
+    expect(optional("SITE")).toBe("https://a.com");
+    expect(optional("R2_ACCOUNT_ID")).toBeUndefined();
+    expect(optional("TOKEN")).toBeUndefined();
+  });
+
+  it("optional(): an invalid value still throws", () => {
+    const { optional } = createEnv(shape, () => ({ SITE: "http://example.com" }));
+    expect(() => optional("SITE")).toThrow(/Invalid environment variable SITE/);
+  });
+
   it("caches the parsed value", () => {
     const source: Record<string, string> = { SITE: "https://a.com" };
     const { env } = createEnv(shape, () => source);

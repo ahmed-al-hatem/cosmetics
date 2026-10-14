@@ -20,7 +20,11 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} dir={localeDir(locale)}>
-      <body className="min-h-dvh bg-background text-foreground antialiased">
+      {/* إضافات المتصفح (ColorZilla...) بتضيف خصائص على <body> قبل الـ hydration — على body بس، مش html */}
+      <body
+        suppressHydrationWarning
+        className="min-h-dvh bg-background text-foreground antialiased"
+      >
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
