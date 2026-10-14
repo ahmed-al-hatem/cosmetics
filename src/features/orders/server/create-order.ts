@@ -9,9 +9,6 @@ import {
   orderStatusHistory,
   orders,
   productImages,
-  productTranslations,
-  productVariants,
-  products,
   provinces,
   shippingRates,
   type AddressSnapshot,
@@ -28,6 +25,7 @@ import {
 } from "@/features/settings/server/settings";
 import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/features/checkout/shipping";
 import { applyStockMovement } from "@/features/inventory/server/movements";
+import { loadPricedLines, mergeItems } from "./pricing";
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -80,61 +78,23 @@ export async function createOrder(
   const address = await resolveAddress(input, ctx.userId);
 
   // 5) دمج البنود المكررة لنفس المتغير
-  const merged = new Map<number, number>();
-  for (const item of input.items) {
-    merged.set(item.variantId, (merged.get(item.variantId) ?? 0) + item.quantity);
-  }
-  const variantIds = [...merged.keys()].sort((a, b) => a - b);
+  const merged = mergeItems(input.items);
 
   try {
     const summary = await db.transaction(async (tx) => {
       // 6) سعر الصرف الساري — يتجمّد بالطلب
       const rate = await getCurrentRate(tx);
 
-      // 7) قفل المتغيرات وقراءتها (بترتيب ثابت ضد الـ deadlock)
-      const rows = await tx
-        .select({
-          variantId: productVariants.id,
-          productId: products.id,
-          sku: productVariants.sku,
-          optionLabel: productVariants.optionLabel,
-          priceUsdCents: productVariants.priceUsdCents,
-          stockOnHand: productVariants.stockOnHand,
-          stockReserved: productVariants.stockReserved,
-          variantActive: productVariants.isActive,
-          productStatus: products.status,
-          desi: products.desi,
-          name: productTranslations.name,
-        })
-        .from(productVariants)
-        .innerJoin(products, eq(products.id, productVariants.productId))
-        .innerJoin(
-          productTranslations,
-          and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, "ar")),
-        )
-        .where(inArray(productVariants.id, variantIds))
-        .orderBy(asc(productVariants.id))
-        .for("update", { of: productVariants });
-
-      // 8) التحقق: موجود؟ فعّال؟ متوفر؟ — نجمع كل المشاكل مرة وحدة للواجهة
-      const byId = new Map(rows.map((r) => [r.variantId, r]));
-      const unavailable: number[] = [];
-      const outOfStock: { variantId: number; requested: number; available: number }[] = [];
-
-      for (const [variantId, requested] of merged) {
-        const r = byId.get(variantId);
-        if (!r || !r.variantActive || r.productStatus !== "active") {
-          unavailable.push(variantId);
-          continue;
-        }
-        const available = r.stockOnHand - r.stockReserved;
-        if (available < requested) outOfStock.push({ variantId, requested, available });
-      }
+      // 7) قفل المتغيرات وقراءتها، التحقق من التوفر، والأسعار (التقريب لكل قطعة ثم الضرب بالكمية)
+      const { lines, unavailable, outOfStock } = await loadPricedLines(tx, merged, {
+        rate,
+        lock: true,
+      });
       if (unavailable.length) throw new OrderError("PRODUCT_UNAVAILABLE", { unavailable });
       if (outOfStock.length) throw new OrderError("OUT_OF_STOCK", { outOfStock });
 
-      // 9) الصورة الرئيسية لكل منتج (للنسخة داخل الطلب)
-      const productIds = [...new Set(rows.map((r) => r.productId))];
+      // 8) الصورة الرئيسية لكل منتج (للنسخة داخل الطلب)
+      const productIds = [...new Set(lines.map((l) => l.r.productId))];
       const images = await tx
         .select({ productId: productImages.productId, key: productImages.storageKey })
         .from(productImages)
@@ -144,24 +104,10 @@ export async function createOrder(
       for (const img of images)
         if (!mainImage.has(img.productId)) mainImage.set(img.productId, img.key);
 
-      // 10) الأسعار: التقريب لكل قطعة ثم الضرب بالكمية
-      const lines = variantIds.map((variantId) => {
-        const r = byId.get(variantId)!;
-        const quantity = merged.get(variantId)!;
-        const unitPriceTry = usdCentsToTry(r.priceUsdCents, rate);
-        return {
-          r,
-          quantity,
-          unitPriceTry,
-          lineTotalTry: unitPriceTry * quantity,
-          lineUsdCents: r.priceUsdCents * quantity,
-        };
-      });
-
       const subtotalTry = lines.reduce((s, l) => s + l.lineTotalTry, 0);
       const subtotalUsdCents = lines.reduce((s, l) => s + l.lineUsdCents, 0);
 
-      // 11) الشحن
+      // 9) الشحن
       const totalDesi = calcTotalDesi(
         lines.map((l) => ({
           desi: l.r.desi == null ? null : Number(l.r.desi),
@@ -200,14 +146,14 @@ export async function createOrder(
       const shippingTry = shippingUsdCents === 0 ? 0 : usdCentsToTry(shippingUsdCents, rate);
       const totalTry = subtotalTry + shippingTry;
 
-      // 12) الحالة والمهلة
+      // 10) الحالة والمهلة
       const method = input.paymentMethod;
       const status = INITIAL_STATUS[method];
       const windowHours = method === "cod" ? null : settings.reservation_windows[method];
       const now = new Date();
       const paymentDueAt = windowHours ? new Date(now.getTime() + windowHours * 3_600_000) : null;
 
-      // 13) إنشاء الطلب
+      // 11) إنشاء الطلب
       const [order] = await tx
         .insert(orders)
         .values({
@@ -241,7 +187,7 @@ export async function createOrder(
           trackingToken: orders.trackingToken,
         });
 
-      // 14) البنود (نسخة مجمّدة)
+      // 12) البنود (نسخة مجمّدة)
       await tx.insert(orderItems).values(
         lines.map((l) => ({
           orderId: order.id,
@@ -258,7 +204,7 @@ export async function createOrder(
         })),
       );
 
-      // 15) حجز المخزون + سجل الحركات
+      // 13) حجز المخزون + سجل الحركات
       for (const l of lines) {
         await applyStockMovement(tx, {
           variantId: l.r.variantId,
@@ -269,7 +215,7 @@ export async function createOrder(
         });
       }
 
-      // 16) أول سطر بسجل الحالات
+      // 14) أول سطر بسجل الحالات
       await tx.insert(orderStatusHistory).values({
         orderId: order.id,
         fromStatus: null,
@@ -278,7 +224,7 @@ export async function createOrder(
         source: "customer",
       });
 
-      // 17) حفظ العنوان بالحساب (اختياري)
+      // 15) حفظ العنوان بالحساب (اختياري)
       if (input.address.kind === "new" && input.address.saveToAccount && ctx.userId) {
         const [{ n }] = await tx
           .select({ n: count() })

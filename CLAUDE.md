@@ -20,6 +20,8 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Auth | Better Auth + Admin plugin | Users live in the `user` table in our DB. No Clerk / NextAuth / supabase-js / Neon Auth |
 | Lint / format | ESLint (flat, `eslint-config-next`) + Prettier + Husky/lint-staged | ESLint enforces the layering and RTL rules (`eslint.config.mjs`). TS 7 has no JS API, so `typescript` is aliased to `@typescript/typescript6` (for typescript-eslint) and `@typescript/native` is TS 7 (provides `tsc`). Prettier skips `*.md` |
 | Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
+| Client state | Zustand | **The cart only** (`features/cart/store.ts`): `{ variantId, quantity }`, `persist` + `skipHydration`. No auth store (Better Auth session), filters live in the URL |
+| Forms | react-hook-form + `@hookform/resolvers` | `zodResolver` with the action's own schema (`z.input` / `z.output`) — see the `client-state` skill |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
@@ -65,9 +67,12 @@ Load the matching skill **before** starting the task — don't load the ones tha
 | `seo-page` | Creating or changing any public storefront page |
 | `db-change` | Any change to `src/db/schema.ts` |
 | `admin-action` | Any admin dashboard feature that reads or changes data |
+| `client-state` | The cart store/hooks, any react-hook-form form, or UI that shows an `ActionResult` |
 | `frontend-design` | **Once**, in the UI-foundation session, to define the visual identity → record the result in `DESIGN.md`. Afterwards follow `DESIGN.md`, not the skill |
 
 ## Project structure
+
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today only the home and `/login` placeholders, the admin layout/home, the error pages and the cron route exist.
 
 ```
 src/
@@ -91,18 +96,22 @@ src/
 │   │       ├── inventory/
 │   │       └── settings/
 │   ├── api/
-│   │   ├── auth/[...all]/route.ts   # Better Auth
+│   │   ├── auth/[...all]/route.ts   # Better Auth (planned — auth session)
 │   │   └── cron/expire-orders/route.ts
 │   ├── global-error.tsx             # Own <html>; text read straight from messages/ar.json
 │   ├── globals.css                  # Tailwind v4 + shadcn tokens
-│   ├── sitemap.ts
-│   └── robots.ts
+│   ├── sitemap.ts                   # (planned)
+│   └── robots.ts                    # (planned)
 ├── features/<domain>/            # catalog, cart, checkout, orders, payments, inventory, settings, auth
 │   ├── server/                      # "server-only" business logic + "use server" actions
 │   ├── components/
 │   └── schemas.ts                   # Zod, shared by the form and the server
 │   # current files:
-│   #   orders/server/{create-order ⭐, transition, expire, actions, notify}.ts
+│   #   orders/server/{create-order ⭐, pricing, transition, expire, actions, notify}.ts
+│   #                                    — pricing: loadPricedLines/mergeItems (shared with priceCart)
+│   #   cart/{store, hooks, constants, schemas}.ts — Zustand store (client), CART_MAX_* (pure)
+│   #   cart/server/{price-cart, actions}.ts       — priceCart / priceCartAction (read-only, no lock)
+│   #   cart/components/cart-badge.tsx
 │   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
@@ -127,10 +136,11 @@ src/
 │   ├── index.ts                     # Connection (neon-serverless Pool)
 │   ├── seed/                        # Provinces, districts, default settings
 │   └── scripts/
-messages/ar.json                     # UI text: errors.<CODE>, validation.*
-content/legal/<locale>/*.md          # Legal texts (kvkk, distance-sales, returns, privacy) — placeholders until the real text arrives
+├── instrumentation.ts               # validates every env var at boot
 ├── scripts/                         # r2-smoke
 └── test/                            # fixtures, server-only stub
+messages/ar.json                     # UI text: errors.<CODE>, validation.*, then one key group per page/feature
+content/legal/<locale>/*.md          # Legal texts (kvkk, distance-sales, returns, privacy) — placeholders until the real text arrives
 ```
 
 ### Layering rules
@@ -194,6 +204,12 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - The active exchange rate = the latest row in `exchange_rates`. The order copies it at creation time.
 - The order's reference amount is TRY (`totalTry`); `totalUsdCents` is for reporting only.
 
+### Cart
+- The browser stores only `{ variantId, quantity }` (max 20 per line, 50 lines — `features/cart/constants.ts`, same limits as `cartItemsSchema` / `checkoutSchema.items`).
+- Cart prices come from `priceCartAction` → `loadPricedLines` (`features/orders/server/pricing.ts`) — **the same reading and per-unit rounding as `createOrder`**, without `FOR UPDATE`. Never duplicate pricing logic; change it in `pricing.ts`.
+- `priceCart` returns TRY and USD per line + subtotals (USD for display only — the order is always TRY), `unavailable` (missing/archived/inactive) and `reduced` (line priced at the available quantity). The UI syncs the store with `applyReduced`.
+- Anything that renders cart contents waits for `useCartHydrated()` (no hydration mismatch on static pages).
+
 ### Inventory
 - **Any change to `stockOnHand` or `stockReserved` goes through `features/inventory/server/movements.ts` only**, and writes a row to `stock_movements` in the same transaction. No `UPDATE product_variants SET stock...` anywhere else.
 - Available = `stockOnHand - stockReserved`.
@@ -253,6 +269,8 @@ pnpm typecheck
 pnpm lint            # eslint . (lint:fix to autofix)
 pnpm format          # prettier --write . (format:check in read-only mode)
 pnpm test            # vitest — money, inventory and transition logic must have tests
+pnpm test:unit       # *.test.ts only (no DB)
+pnpm test:int        # *.int.test.ts against the Neon test branch
 pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete) — not part of pnpm test
 ```
 

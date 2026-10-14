@@ -13,7 +13,7 @@
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ✅ |
 | 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ✅ |
 | 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ✅ |
-| 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ⬜ |
+| 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ✅ |
 
 ### ليش عدّلت الترتيب المقترح (6 ← 8 جلسات)
 - **4.3 الأصلية انقسمت لاتنين (4.3 + 4.4).** `env.ts` بيلمس كل ملف فيه `process.env` وبيلمس الـ CI، فإذا انكسر شي بدنا نعرف إنه من env لحاله. و ActionResult بيعدّل كل الـ actions الموجودة.
@@ -326,7 +326,7 @@ src/
 
 ---
 
-## 4.8 السلة و priceCart و react-hook-form ⬜
+## 4.8 السلة و priceCart و react-hook-form ✅
 
 **الهدف:** سلة بالكلاينت آمنة من الـ hydration، وتسعير السلة من السيرفر بنفس منطق الطلب.
 
@@ -347,11 +347,25 @@ src/
 **معايير الإنهاء:** الاختبارات + build + CI، وجدول الحالة كله ✅.
 **خطوات يدوية:** لا شي.
 
+**اللي صار فعلياً:**
+- **`pricing.ts`:** `loadPricedLines(executor, merged, { rate, lock })` ما بيرمي — بيرجّع `{ lines, unavailable, outOfStock }`، و `createOrder` بيرمي `PRODUCT_UNAVAILABLE`/`OUT_OF_STOCK` متل قبل. `mergeItems()` مشترك كمان. `create-order.int.test.ts` أخضر قبل وبعد بدون أي تعديل عليه.
+- **priceCart بيرجّع الدولار كمان (تعديل منك):** `unitPriceUsdCents` و `lineUsdCents` لكل سطر و `subtotalUsdCents` — للعرض بس، الطلب بالليرة. اختبار التطابق مع `createOrder` بيقارن الليرة والدولار مع `order_items` و `subtotalTry` (بأسعار بكسور حتى التقريب لكل قطعة يبان).
+- **`reduced`:** السطر بيتسعّر بالكمية المتاحة؛ المتاح 0 ← بـ `reduced` بس مش بـ `lines`. `NO_EXCHANGE_RATE` ← نفس كود الطلبات (ما في أكواد جديدة).
+- **`priceCartAction`** بدون Turnstile ولا جلسة (قراءة فقط، أسعار عامة).
+- **الـ store:** `createCartStore(getStorage)` (factory بـ `zustand/vanilla`) حتى الاختبار يحقن storage بالذاكرة، و `cartStore` بـ `() => window.localStorage` (بالسيرفر `window` مش موجود ← `createJSONStorage` بيتجاهله). `merge` بالـ persist بيمرّر عبر `sanitizeItems` (localStorage بيقدر الزبون يعدّله). `add` بيرجّع `false` إذا السلة مليانة (50 بند). `applyReduced(reduced, unavailable)` للمزامنة.
+- **`useCartHydrated`:** `useSyncExternalStore` (`false` بالسيرفر وبأول render) + `useEffect` بيعمل `rehydrate()` مرة وحدة بالتطبيق.
+- `CART_MAX_*` بـ `features/cart/constants.ts` (بدون zod — الـ store بالمتصفح)، و `cartItemsSchema` صار هو `checkoutSchema.items`.
+- `cart-badge.tsx` مش مركّب بأي صفحة لسا (الهيدر بجلسة التصميم). `cart.badgeLabel` بـ ICU plural عربي (6 فئات).
+- skill جديدة `client-state`. مراجعة التوثيق: `CLAUDE.md` (Stack، skills، قسم Cart بالـ Business rules، الهيكل — صار يميّز الـ planned، أوامر `test:unit`/`test:int`)، و `rtl-ui` (grep بيشمل `src/features`، فئات الجمع)، و `admin-action`/`seo-page` (روابط لـ `client-state`). المسارات والدوال المذكورة بالـ skills اتأكدت إنها موجودة.
+- **ملاحظة من المراجعة:** `app/api/auth/[...all]/route.ts` مش موجود — بدونه تسجيل الدخول والـ rate limit تبع Better Auth (4.7) ما بيشتغلوا بالمتصفح. انضاف للمؤجل.
+
 ---
 
 ## مهام وقرارات مؤجلة (برا المرحلة 4)
 - **slugs محجوزة للتصنيفات (جلسة الكتالوج):** `/[category]` بمستوى الجذر، فـ slug تصنيف ممكن يتعارض مع مسار ثابت. قائمة `RESERVED_SLUGS` مبنية من `routing.pathnames` (أول segment لكل لغة: `منتجات`، `cart`، `checkout`، `order`، `account`، `login`، القانونية...) + `admin` + `api` + أسماء Next (`_next`)، وبترفض بالـ Zod عند إنشاء أو تعديل تصنيف (كود خطأ + `errors.<CODE>`). مع اختبار بيفشل إذا انضاف pathname جديد وما انحجز.
 - **nuqs** لحالة الفلاتر بالـ URL: قرار بجلسة الكتالوج (مقابل `buildQueryString` + `searchParams` يدوي).
+- **عرض العملة (جلسة الكتالوج):** TRY افتراضي لزوار تركيا و USD للباقي، مع إمكانية التبديل. الصفحات static، فالسعرين بينحطوا بالصفحة، والكلاينت بيعرض المختار. التفضيل بكوكي (مش zustand)، والافتراضي بيحطه `proxy.ts` من دولة الزائر (header الاستضافة). الدفع والطلب دايماً بالليرة، ولازم يكون واضح للزبون بالـ checkout. (`priceCart` بيرجّع الدولار من 4.8.)
+- **`app/api/auth/[...all]/route.ts` (جلسة الـ auth / صفحة الدخول):** الـ handler تبع Better Auth (`toNextJsHandler(auth)`) لسا مش موجود — لازم قبل أي تسجيل دخول من المتصفح، وهو اللي بيفعّل الـ rate limit تبع 4.7.
 - **ضغط صور إشعار الحوالة بالمتصفح** قبل الرفع (أقصى بُعد ~2000px، تحت حد الـ 4MB): جلسة واجهة صفحة الطلب. السيرفر بيتحقق بس (magic bytes + الحجم).
 - **تصغير صور المنتجات بالمتصفح قبل الرفع (أقصى بُعد ~2000px)، وsharp بيعمل المعالجة النهائية:** جلسة لوحة المنتجات. حد السيرفر 4MB (`PRODUCT_IMAGE_MAX_BYTES`) لأنه Vercel بيرفض أي request فوق ~4.5MB.
 - **صفحات القانونية:** عند إنشائها (جلسة الصفحات الثابتة) ضيّق مفتاح `outputFileTracingIncludes` من `"/*"` لمساراتها.

@@ -21,9 +21,9 @@ description: Use before writing or reviewing any UI component, page or layout in
 
 قبل ما تخلص، شغّل:
 ```bash
-grep -rnE '\b(ml|mr|pl|pr|left|right)-[0-9a-z\[]|text-(left|right)|border-(l|r)\b|rounded-(l|r|tl|tr|bl|br)-' src/components src/app
+grep -rnE '\b(ml|mr|pl|pr|left|right)-[0-9a-z\[]|text-(left|right)|border-(l|r)\b|rounded-(l|r|tl|tr|bl|br)-' src/components src/app src/features
 ```
-لازم يرجع فاضي (إلا لو في سبب موثّق بتعليق).
+لازم يرجع فاضي (إلا لو في سبب موثّق بتعليق). `pnpm lint` بيمسك أغلبها كمان (`no-restricted-syntax` على الـ classNames).
 
 ## 2. الأيقونات
 - أيقونات الاتجاه (سهم، chevron، "التالي"، "رجوع") لازم تنعكس: `className="rtl:-scale-x-100"`.
@@ -52,7 +52,7 @@ grep -rnE '\b(ml|mr|pl|pr|left|right)-[0-9a-z\[]|text-(left|right)|border-(l|r)\
 ## 6. النصوص
 - كل نص بالواجهة من `messages/ar.json` عبر `useTranslations` / `getTranslations`. ممنوع نص عربي hardcoded.
 - مفاتيح الترجمة بالإنجليزي ومقسمة حسب الصفحة: `checkout.address.province`.
-- الجمع بالعربي (منتج / منتجان / منتجات): استخدم ICU plural بـ next-intl، مش شرط يدوي.
+- الجمع بالعربي (منتج / منتجان / منتجات): استخدم ICU plural بـ next-intl، مش شرط يدوي. العربي إله 6 فئات: `=0`/`zero`، `one`، `two`، `few` (3–10)، `many` (11–99)، `other` — مثال: `cart.badgeLabel`.
 
 ## 7. Mobile-first
 - اكتب للموبايل أولاً، وبعدين `md:` و `lg:`.

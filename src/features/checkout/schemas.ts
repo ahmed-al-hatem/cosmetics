@@ -2,6 +2,7 @@ import "@/i18n/zod";
 import { z } from "zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { paymentMethodEnum } from "@/db/schema";
+import { cartItemsSchema } from "@/features/cart/schemas";
 
 /** أي صيغة رقم → E.164. بدون رمز دولة = تركيا */
 export const phoneSchema = z
@@ -37,15 +38,7 @@ export const checkoutSchema = z.object({
   turnstileToken: z.string().min(1),
 
   /** العميل يرسل المتغير والكمية فقط — السعر يحسبه السيرفر */
-  items: z
-    .array(
-      z.object({
-        variantId: z.number().int().positive(),
-        quantity: z.number().int().min(1).max(20),
-      }),
-    )
-    .min(1)
-    .max(50),
+  items: cartItemsSchema,
 
   paymentMethod: z.enum(paymentMethodEnum.enumValues),
 

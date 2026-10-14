@@ -15,6 +15,7 @@ description: Use when creating or changing any public storefront page (home, cat
 | السلة، الـ checkout، صفحة الطلب، الحساب | dynamic + `robots: { index: false }` |
 
 - ممنوع `"use client"` على مستوى الصفحة. المكونات التفاعلية (زر السلة، اختيار المتغير) بتكون client components صغيرة جوا server page.
+- أي شي بيقرأ السلة (عدد، "بالسلة") بيستنى `useCartHydrated()` — الـ HTML الـ static ما فيه شي من localStorage (skill `client-state`).
 - البيانات من دوال بـ `src/features/catalog/server/` (مش من المكون مباشرة).
 
 ## 2. الـ Metadata

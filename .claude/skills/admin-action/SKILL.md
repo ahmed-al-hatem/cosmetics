@@ -71,7 +71,7 @@ export async function updateSomethingAction(
 ## 3. صفحات اللوحة
 - Server component بيجيب البيانات، وclient component للفورم أو الجدول.
 - الجداول: فلترة وبحث بالـ URL (`searchParams`) حتى الرابط ينحفظ ويتشارك بين الأدمنين، وpagination من السيرفر (25 صف).
-- الفورمات: `react-hook-form` + نفس Zod schema تبع الـ action.
+- الفورمات: `react-hook-form` + `zodResolver` بنفس Zod schema تبع الـ action، و `fieldErrors` ← `setError` (skill `client-state` §2–3).
 - بعد النجاح: toast بالعربي، وبعد الفشل: رسالة الخطأ جنب الحقل أو بأعلى الفورم.
 - العمليات اللي ما بترجع (إلغاء طلب، رفض إشعار، أرشفة): dialog تأكيد.
 - كل صفحة تحت `app/[locale]/(admin)/admin/` — الـ layout بيستدعي `requireAdminPage()`، والـ actions بيستدعوا `requireAdmin()` لحالهم.
