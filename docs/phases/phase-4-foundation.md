@@ -291,6 +291,7 @@ src/
 - **`remotePatterns` (تعديل منك):** `optionalServerEnv("R2_PUBLIC_URL")` (غايب ← undefined، غلط ← خطأ) + `r2RemotePatterns()` النقي بـ `config/images.ts`. ما في `process.env` برا env.ts.
 - **القانونية (تعديل منك):** `outputFileTracingIncludes: { "/*": ["./content/legal/**/*"] }`. صفحاتها رح تنولّد static وقت الـ build (`getLegalDoc` بيقرأ بـ fs)، فتعديل النص = deploy. المفتاح بيضيق لما تنعمل الصفحات.
 - `<body suppressHydrationWarning>` بـ `[locale]/layout.tsx` بس (تعديل منك — إضافات المتصفح).
+- **الـ CI:** layout `/admin` بيستورد `lib/auth.ts` اللي بيقرأ `BETTER_AUTH_SECRET`/`URL` وقت التحميل ← الـ build فشل بجمع بيانات الصفحات. الحل متل `DATABASE_URL` بـ 4.5: قيم وهمية غير سرية بخطوة الـ build. جرّبت build محلي بدون `.env.local` (بدون R2 كمان) ← نجح.
 
 ---
 

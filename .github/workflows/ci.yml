@@ -38,11 +38,14 @@ jobs:
 
       - run: pnpm lint
 
-      # الـ build ما بيتصل بالـ DB، بس db/index.ts بيقرأ DATABASE_URL وقت تحميل الـ module
-      # (جمع بيانات /api/cron). قيمة وهمية غير سرية — مش secret
+      # الـ build ما بيتصل بالـ DB، بس modules بتقرأ متغيرات وقت التحميل بجمع بيانات الصفحات:
+      # db/index.ts (DATABASE_URL — /api/cron) و lib/auth.ts (BETTER_AUTH_* — layout /admin).
+      # قيم وهمية غير سرية — مش secrets
       - run: pnpm build
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          BETTER_AUTH_SECRET: ci-build-dummy-secret-not-used-at-runtime
+          BETTER_AUTH_URL: http://localhost:3000
 
       - run: pnpm test:unit
 
