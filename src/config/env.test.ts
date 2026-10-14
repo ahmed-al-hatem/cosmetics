@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createEnv, r2AccountId, siteUrl } from "./env";
+import { booleanFlag, createEnv, originList, r2AccountId, siteUrl } from "./env";
 
 const R2_ID = "0123456789abcdef0123456789abcdef";
 
@@ -103,5 +103,40 @@ describe("createEnv", () => {
   it("assertAll passes when everything is valid", () => {
     const { assertAll } = createEnv(shape, () => ({ R2_ACCOUNT_ID: R2_ID, SITE: "https://a.com" }));
     expect(assertAll).not.toThrow();
+  });
+});
+
+describe("originList", () => {
+  it("missing ← []", () => {
+    expect(originList.parse(undefined)).toEqual([]);
+  });
+
+  it("splits, trims, drops empty entries and trailing slashes", () => {
+    expect(originList.parse(" https://a.com/ ,, https://www.a.com ,")).toEqual([
+      "https://a.com",
+      "https://www.a.com",
+    ]);
+  });
+
+  it("rejects a non-https origin without echoing it", () => {
+    const { env } = createEnv({ ORIGINS: originList }, () => ({
+      ORIGINS: "https://a.com,http://evilsecret.com",
+    }));
+    expect(() => env.ORIGINS).toThrow(/Invalid environment variable ORIGINS/);
+    expect(() => env.ORIGINS).not.toThrow(/evilsecret/);
+  });
+});
+
+describe("booleanFlag", () => {
+  it.each([
+    [undefined, false],
+    ["false", false],
+    ["true", true],
+  ])("%s ← %s", (value, expected) => {
+    expect(booleanFlag.parse(value)).toBe(expected);
+  });
+
+  it.each(["yes", "1", "TRUE"])("rejects %s", (value) => {
+    expect(booleanFlag.safeParse(value).success).toBe(false);
   });
 });

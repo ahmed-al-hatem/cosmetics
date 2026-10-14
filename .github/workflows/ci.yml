@@ -64,4 +64,7 @@ jobs:
           ADMIN_EMAIL: ci-admin@test.local
           BETTER_AUTH_URL: http://localhost:3000
 
+      # lib/auth.int.test.ts بيبني Better Auth (الـ secret من GITHUB_ENV فوق)
       - run: pnpm test:int
+        env:
+          BETTER_AUTH_URL: http://localhost:3000

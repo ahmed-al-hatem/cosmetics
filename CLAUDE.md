@@ -33,7 +33,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 - Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
 - Errors name the variable and the reason, never the value.
 - `optionalServerEnv(key)` is only for `next.config.ts` (missing → `undefined`, invalid → error).
-- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). `TELEGRAM_BOT_TOKEN` is the only optional one.
+- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). Optional vars: `TELEGRAM_BOT_TOKEN`, `BETTER_AUTH_TRUSTED_ORIGINS` (comma list of `siteUrl`, missing → `[]`), `CSP_ENFORCE` (`true`/`false`, missing → false).
 
 ## Database & Neon
 
@@ -118,7 +118,7 @@ src/
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn
-├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags, images (remotePatterns)
+├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags, images (remotePatterns), csp (security headers)
 ├── i18n/                            # routing (locales + pathnames), navigation (Link, redirect, getPathname…),
 │                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale)
 ├── proxy.ts                         # Next 16 "middleware": next-intl + /admin → /login without a session cookie
@@ -173,6 +173,15 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Product images
 - `processProductImage(bytes, productId)`: magic bytes (JPEG/PNG/WebP; PDF rejected), max 4 MB (`PRODUCT_IMAGE_MAX_BYTES` — Vercel's body limit), `.rotate()` by EXIF, fit inside 1600×1600 without enlarging, WebP q80, **no metadata** (EXIF/GPS stripped) → `products/<productId>/<uuid>.webp` on the public bucket → `{ storageKey, width, height }` for `product_images`.
 - `next/image` `remotePatterns` come from `R2_PUBLIC_URL` via `optionalServerEnv` (empty in CI builds; required at boot in production).
+
+### Security
+- **Headers** for every path come from `securityHeaders()` in `src/config/csp.ts` (pure), wired in `next.config.ts` `headers()`: CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/microphone/geolocation off), HSTS `max-age=31536000` (not in `next dev`; no `includeSubDomains`). `next.config.ts` tells dev apart by `phase`, not `NODE_ENV`.
+- **CSP is static, no nonce**: a nonce is per-request, so it would turn every page ƒ and break ISR. Hence `script-src 'unsafe-inline'` (Next's inline scripts). Allowed outside `'self'`: Turnstile (`challenges.cloudflare.com`: script/frame/connect) and the R2 public origin (img). **Any new external script, frame, image or API host must be added in `csp.ts`.**
+- **Rollout:** `Content-Security-Policy-Report-Only` by default; `CSP_ENFORCE=true` switches to `Content-Security-Policy` once the production console is clean (and the owner approves). Headers are computed at build time → changing `CSP_ENFORCE` or `R2_PUBLIC_URL` needs a redeploy. Vercel Preview deployments inject the `vercel.live` toolbar → expected Report-Only warnings there.
+- **Better Auth rate limit** (`lib/auth.ts`): `storage: "database"` (table `rate_limit`, shared across serverless instances), enabled in every env. `/sign-in/email` and `/sign-up/email`: 5 per 10 min per IP; everything else Better Auth's default (100/10s). It only applies to requests through `auth.handler` (`/api/auth/*`), not `auth.api.*` calls on the server.
+- **Client IP** = `x-forwarded-for` with **a single value** (Better Auth ignores a multi-value chain unless `trustedProxies` is set → every request falls into one shared `no-trusted-ip` bucket). Vercel overwrites the header with the real IP. On a VPS, nginx must use `proxy_set_header X-Forwarded-For $remote_addr;` (not `$proxy_add_x_forwarded_for`).
+- **After the first deploy:** check the `rate_limit` table and make sure the keys hold real IPs, not `no-trusted-ip`. If a Cloudflare proxy is put in front of Vercel, the IP moves to `cf-connecting-ip`, and `advanced.ipAddress` must be changed.
+- Cookies: Better Auth defaults (`HttpOnly`, `SameSite=Lax`), `useSecureCookies` = `BETTER_AUTH_URL` is https (not `NODE_ENV`, so it works on a VPS too). `trustedOrigins` = `BETTER_AUTH_TRUSTED_ORIGINS` (`BETTER_AUTH_URL` is trusted automatically). Covered by `lib/auth.int.test.ts`.
 
 ---
 

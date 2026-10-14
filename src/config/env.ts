@@ -39,6 +39,24 @@ export const r2AccountId = z
   .string()
   .regex(/^[0-9a-f]{32}$/, "expected the 32-char hex account ID, not a URL");
 
+/** قائمة روابط مفصولة بفواصل (كل وحدة siteUrl). غايب ← [] */
+export const originList = z
+  .string()
+  .optional()
+  .transform((value) =>
+    (value ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(siteUrl));
+
+/** "true" / "false" بس. غايب ← false */
+export const booleanFlag = z
+  .enum(["true", "false"], { message: 'expected "true" or "false"' })
+  .optional()
+  .transform((value) => value === "true");
+
 const required = z.string().min(1);
 
 export class EnvError extends Error {
@@ -109,6 +127,10 @@ const server = createEnv(
     DATABASE_URL: required,
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: siteUrl,
+    // اختياري: دومينات تانية غير BETTER_AUTH_URL (مثلاً www) — هاد موثوق تلقائياً
+    BETTER_AUTH_TRUSTED_ORIGINS: originList,
+    // اختياري: true ← Content-Security-Policy بدل Report-Only (config/csp.ts). بيحتاج redeploy
+    CSP_ENFORCE: booleanFlag,
     TURNSTILE_SECRET_KEY: required,
     R2_ACCOUNT_ID: r2AccountId,
     R2_ACCESS_KEY_ID: required,

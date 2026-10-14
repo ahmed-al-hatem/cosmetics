@@ -15,6 +15,7 @@ import {
   pgEnum,
   text,
   integer,
+  bigint,
   smallint,
   boolean,
   numeric,
@@ -156,6 +157,15 @@ export const verifications = pgTable("verification", {
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   ...timestamps,
+});
+
+/** rate limit تبع Better Auth (storage: "database"، lib/auth.ts). key = "<ip>|<path>"،
+ *  lastRequest بالـ ms. Better Auth بيحذف الصفوف القديمة لحاله */
+export const rateLimits = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 /* ═════════════════════════ الجغرافيا والشحن ═════════════════════════ */

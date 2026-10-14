@@ -12,7 +12,7 @@
 | 4.4 | `utils/` و ActionResult والأخطاء ورسائل Zod والمنطقة الزمنية | ✅ |
 | 4.5 | App shell: next-intl والمسارات و Tailwind/shadcn و proxy وصفحات الأخطاء | ✅ |
 | 4.6 | store_profile والـ cache tags و requireAdmin والصفحات القانونية ومعالجة الصور | ✅ |
-| 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ⬜ |
+| 4.7 | الأمان: headers و CSP و rate limit لـ Better Auth | ✅ |
 | 4.8 | السلة (Zustand) و priceCart و react-hook-form + مراجعة التوثيق النهائية | ⬜ |
 
 ### ليش عدّلت الترتيب المقترح (6 ← 8 جلسات)
@@ -41,6 +41,7 @@
 | 4.7 | الموافقة على تطبيق migration جدول rate limit على production (`pnpm db:migrate`) |
 | 4.7 | إضافة `BETTER_AUTH_TRUSTED_ORIGINS` لـ `.env.local` و Vercel (اختياري إذا الدومين الوحيد هو `BETTER_AUTH_URL`) |
 | بعد النشر | افتح الموقع المنشور، شوف الـ console: ما في تحذيرات CSP (Report-Only). بعدها بتعطيني موافقة لتفعيل CSP الحقيقي |
+| بعد النشر | بعد أول deploy: افحص جدول `rate_limit` وتأكد إنه الـ keys فيها IPs حقيقية مش `no-trusted-ip`. إذا انحط Cloudflare proxy قدّام Vercel، الـ IP بيصير بـ `cf-connecting-ip`، ولازم `advanced.ipAddress` يتعدّل |
 | كل جلسة | راقب الـ CI على GitHub إذا ما كنت حاضر (ما بشغّل `test:int` محلياً وقت الـ CI شغّال) |
 
 ---
@@ -295,7 +296,7 @@ src/
 
 ---
 
-## 4.7 الأمان ⬜
+## 4.7 الأمان ✅
 
 **الهدف:** headers أمان، CSP، وحماية تسجيل الدخول.
 
@@ -312,6 +313,16 @@ src/
 **توثيق:** `CLAUDE.md` (قسم الأمان: قرار CSP بدون nonce وسببه، خطة التفعيل، rate limit).
 **معايير الإنهاء:** `pnpm build` + `curl -I localhost:3000` بيبين الـ headers، الاختبارات، CI.
 **خطوات يدوية:** موافقة migration الـ production، `BETTER_AUTH_TRUSTED_ORIGINS`، وبعد النشر: فحص console ثم موافقة تفعيل الـ CSP.
+
+**اللي صار فعلياً:**
+- **الـ rate limit (Better Auth 1.7.7):** بيشتغل بس عبر `auth.handler` (`/api/auth/*`)، مش `auth.api.*` — فالـ seed ما بيتأثر، والاختبار بيمرق من الـ handler. `enabled: true` صريح (الافتراضي production بس). `/sign-in/email` **5 بـ 10 دقايق** (تعديل منك، بدل 5 بالدقيقة) و `/sign-up/email` 5 بـ 10 دقايق.
+- **الـ IP:** Better Auth بيقبل `x-forwarded-for` بس إذا قيمة وحدة؛ سلسلة ← bucket مشترك `no-trusted-ip` للكل. Vercel بيكتب فوقه (قيمة وحدة)؛ على VPS: nginx `X-Forwarded-For $remote_addr`. مكتوب بـ CLAUDE.md (Security) مع فحص الجدول بعد أول deploy.
+- جدول `rate_limit` (`id`, `key` unique, `count`, `last_request` bigint ms) — migration `0003` فيها `CREATE TABLE` بس. Better Auth بيحذف الصفوف القديمة لحاله.
+- `useSecureCookies` مربوط بـ `BETTER_AUTH_URL` https (مش `NODE_ENV`). `next.config.ts` صار function بـ `phase` (dev ← `'unsafe-eval'` للـ React dev، وبدون HSTS) — بدون `process.env`.
+- `BETTER_AUTH_TRUSTED_ORIGINS` (`originList`: comma list من `siteUrl`) و `CSP_ENFORCE` (`booleanFlag`) اختياريين بـ env.ts.
+- HSTS `max-age=31536000` بدون `includeSubDomains`/`preload` (محافظ). `img-src` فيه الـ origin تبع R2 بس (بدون path).
+- زيادة: `poweredByHeader: false` (بيشيل `X-Powered-By: Next.js`). `curl -I` على `next start` بيبين كل الـ headers، والصفحات العامة لسا ●.
+- الـ CI: خطوة `test:int` صار فيها `BETTER_AUTH_URL` (الـ secret من خطوة الـ seed).
 
 ---
 
@@ -345,6 +356,7 @@ src/
 - **تصغير صور المنتجات بالمتصفح قبل الرفع (أقصى بُعد ~2000px)، وsharp بيعمل المعالجة النهائية:** جلسة لوحة المنتجات. حد السيرفر 4MB (`PRODUCT_IMAGE_MAX_BYTES`) لأنه Vercel بيرفض أي request فوق ~4.5MB.
 - **صفحات القانونية:** عند إنشائها (جلسة الصفحات الثابتة) ضيّق مفتاح `outputFileTracingIncludes` من `"/*"` لمساراتها.
 - **تفعيل CSP الحقيقي:** بعد فحص الإنتاج وموافقتك.
+- **rate limit لمسارات استعادة كلمة السر** (`/request-password-reset`) لما تنفعّل: جلسة الـ auth. (افتراضي Better Auth 3 بالدقيقة؛ بنقرر قاعدة صريحة بـ `customRules`.)
 - **مكتبة عرض Markdown** للصفحات القانونية: جلسة الصفحات الثابتة (مكتبة جديدة ← موافقة).
 - **UI لإعدادات store_profile:** جلسة لوحة الإعدادات.
 - **الهوية البصرية** (الألوان، الخط `--font-arabic`، المكونات): جلسة التصميم ← `DESIGN.md`.
