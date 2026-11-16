@@ -4,6 +4,7 @@ Online store for a physical cosmetics shop in Turkey: beauty products, medical/p
 The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs living in Turkey.
 
 > Read this whole file before any task. The decisions here are **fixed** — don't propose alternatives unless asked.
+> Then read `docs/PROJECT-BRIEF.md` (goal, status) and `docs/ROADMAP.md` (remaining phases).
 
 ---
 
@@ -290,7 +291,8 @@ pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete)
 - Money and inventory logic: write the test first.
 - Tests: `*.test.ts` = unit (no DB, `pnpm test:unit`); `*.int.test.ts` = integration against the Neon `test` branch (`pnpm test:int`, files run serially, fail without `DATABASE_URL_TEST`). `pnpm test` runs both.
 - The pre-commit hook runs lint-staged only (`eslint --fix` + `prettier --write` on staged files) — never tests or typecheck.
-- During development run `pnpm test:unit`. Commit when test:unit is green locally; the full suite must be green in CI.
+- During development run `pnpm test:unit` plus only the integration file you touched (`pnpm vitest run --project int <file>`) — the local connection to Neon is slow. Commit when that is green locally; the full suite must be green in CI.
+- No auto mode for anything that touches production or git history.
 - CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → build (dummy `DATABASE_URL` + `BETTER_AUTH_*`, no DB connection — modules that read env at import need a dummy here) → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
 - Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
 - Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs. Next 16 ships its docs at `node_modules/next/dist/docs/` — read them before using an API you're unsure about (`agentRules: false` stops `next dev` from writing `AGENTS.md`).

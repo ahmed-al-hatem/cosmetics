@@ -1,0 +1,60 @@
+# Project brief — Cosmetics Store
+
+Read after `CLAUDE.md`. `CLAUDE.md` holds the rules; this file holds the goal, the status and what is next (`docs/ROADMAP.md`).
+The repo is the source of truth: if this file and the code disagree, trust the code and fix this file.
+
+## Goal
+
+Online store (MVP) for a physical cosmetics shop in Turkey: beauty, medical/pharmacy (no prescription medicines), herbs and supplements — ~500 products. Customers are mostly Arabs living in Turkey.
+
+- Arabic by default, RTL, mobile-first; prepared for Turkish and English.
+- Strong SEO is a core requirement, not an extra.
+- Two admins, separate accounts, equal permissions; every change records who made it.
+- Simple to run: no POS, no accounting integration, no Redis.
+
+## Decisions not spelled out in CLAUDE.md
+
+- The initial exchange rate of 50.0000 (seed) was set deliberately.
+- Customers pay in TRY. TRY is the default display in Turkey; visitors can switch to USD.
+- Guest checkout by phone, **and** customer accounts are part of the MVP (orders, saved addresses).
+- COD exists but is off by default.
+- Catalog: categories have 2 levels, variants are optional, expiry batches are admin-only, products can be featured and have related products. Brands are managed by the admins in the dashboard.
+- Excel import of products is part of the MVP.
+- The receipts bucket is never made public.
+- Legal texts and real store profile values come from the owner. Never invent them.
+- `DESIGN.md` (untracked today) is an **inspiration reference** extracted from another store's site — desktop only, no mobile, no RTL. It is not the store's identity. The identity is proposed in roadmap session 5.2 and needs the owner's approval; until then keep the neutral tokens.
+
+## Working rules
+
+- Locally: `pnpm test:unit` plus only the integration file you touched (`pnpm vitest run --project int <file>`). The full suite runs in CI — the local connection to Neon is slow.
+- No auto mode for anything that touches production or git history.
+- Migrations: `test` first, production only after the owner approves.
+
+## Status (2026-11-17)
+
+Done — phase 4 foundation (`docs/phases/phase-4-foundation.md`) plus a full review:
+
+- Schema and migrations 0000–0003, applied and seeded on both `production` and `test` (checked 2026-11-17: 4 migrations, 81 provinces, one exchange rate, no products or orders yet).
+- Order, payment, inventory and settings server logic, with tests.
+- Cart store and server-side pricing.
+- Env validation, security headers and CSP (Report-Only), the cron route, CI.
+- `revalidateLocalePath`, `next` 16.4.6, `zod` 4.6.7.
+
+Not built:
+
+- The Better Auth route handler and the login form — browser login does not work yet.
+- Every storefront page (home and `/login` are placeholders), `sitemap.ts`, `robots.ts`.
+- The admin dashboard (placeholder home only).
+- Currency switch, a shipping quote for checkout (shipping is computed only inside `createOrder`).
+- The visual identity.
+
+Nothing is deployed yet.
+
+## After deploy
+
+- `rate_limit` keys hold real IPs, not `no-trusted-ip`.
+- Real Turnstile keys (local uses Cloudflare's test keys).
+- `BETTER_AUTH_TRUSTED_ORIGINS` if there is a second domain.
+- `CSP_ENFORCE=true` once the production console is clean and the owner approves.
+- Real legal texts and `store_profile`.
+- A scheduler calling `/api/cron/expire-orders` every 15 minutes.
