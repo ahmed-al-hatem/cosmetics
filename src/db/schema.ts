@@ -530,7 +530,7 @@ export const orders = pgTable(
       .notNull()
       .unique()
       .generatedAlwaysAsIdentity({ startWith: 10001 }),
-    /** توكن عشوائي لرابط التتبع بدون تسجيل دخول: /track/<token> */
+    /** توكن عشوائي لرابط التتبع بدون تسجيل دخول: /order/<token> */
     trackingToken: text("tracking_token").notNull().unique(),
 
     userId: text("user_id").references(() => users.id, { onDelete: "set null" }), // null = ضيف

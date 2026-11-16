@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import { COMMON_ERROR_CODES } from "@/utils/action-result";
@@ -30,11 +30,10 @@ describe("messages/ar.json", () => {
   });
 
   it("كل رسالة Zod مخصصة (مفتاح snake_case بالـ schemas) إلها validation.*", () => {
-    const sources = [
-      "src/features/checkout/schemas.ts",
-      "src/features/payments/schemas.ts",
-      "src/features/settings/schemas.ts",
-    ].map((f) => readFileSync(f, "utf8"));
+    // كل schemas.ts — ملف جديد بيدخل لحاله
+    const files = globSync("src/features/*/schemas.ts");
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    const sources = files.map((f) => readFileSync(f, "utf8"));
     const keys = new Set(
       sources.flatMap((s) => [...s.matchAll(/["'](invalid_[a-z_]+)["']/g)].map((m) => m[1]!)),
     );

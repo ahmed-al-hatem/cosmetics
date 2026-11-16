@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { headers } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidateLocalePath } from "@/i18n/revalidate";
 import { uploadReceiptSchema } from "@/features/payments/schemas";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { notifyReceiptUploaded } from "@/features/orders/server/notify";
@@ -37,7 +37,7 @@ export async function uploadReceiptAction(formData: FormData): Promise<UploadRec
     // إشعار تيليجرام بعد إرسال الرد — فشله ما بيأثر على العميل
     after(() => notifyReceiptUploaded(receipt).catch((e) => console.error("telegram failed", e)));
 
-    revalidatePath(`/order/${parsed.data.trackingToken}`);
+    revalidateLocalePath(`/order/${parsed.data.trackingToken}`);
     return { ok: true, data: undefined };
   } catch (e) {
     return toActionResult<ReceiptErrorCode>(e);

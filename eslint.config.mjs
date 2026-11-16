@@ -36,6 +36,13 @@ const noRawNavigation = [
     importNames: ["redirect", "permanentRedirect", "useRouter", "usePathname"],
     message: NAV_MESSAGE,
   },
+  // proxy.ts بيعمل rewrite للمسار مع اللغة، فـ revalidatePath بالرابط الظاهر ما بيطابق شي (وبدون خطأ)
+  {
+    name: "next/cache",
+    importNames: ["revalidatePath"],
+    message:
+      "استعمل revalidateLocalePath/revalidateAllPages من @/i18n/revalidate (المسار الداخلي مع اللغة).",
+  },
 ];
 
 // كل block بيحمل noRawNavigation، لأن آخر block بيطابق الملف بيستبدل القاعدة كاملة
@@ -165,6 +172,9 @@ const config = [
       ],
     },
   },
+
+  // الملف الوحيد اللي بيستدعي revalidatePath مباشرة
+  { files: ["src/i18n/revalidate.ts"], rules: { "no-restricted-imports": "off" } },
 
   prettier,
 ];

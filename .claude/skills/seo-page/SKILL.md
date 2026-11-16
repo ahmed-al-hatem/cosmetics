@@ -58,13 +58,16 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 الإلغاء: جوا server action ← `updateTag(tags.X)` (الطلب الجاي بيستنى البيانات الجديدة)، وبرا الـ actions (route handler، cron) ← `revalidateTag(tags.X, "max")`.
 مثال: `updateStoreProfileAction` ← `updateTag(tags.settings)` بيحدّث كل صفحة فيها فوتر أو `LocalBusiness`.
 
-**صفحة محددة (منتج، تصنيف):** `revalidatePath`. أي server action بيعدّل منتج أو تصنيف أو ماركة أو سعر صرف لازم يستدعي:
+**صفحة محددة (منتج، تصنيف):** `revalidateLocalePath` من `@/i18n/revalidate` — **ممنوع `revalidatePath` مباشرة** (ESLint).
+السبب: `proxy.ts` بيعمل rewrite من الرابط الظاهر (`/منتجات/x`) للمسار الداخلي مع اللغة (`/ar/products/x`)، و Next بيخزّن الصفحة تحت الداخلي؛ `revalidatePath` بالرابط الظاهر أو بدون اللغة ما بيطابق شي وما بيطلع خطأ. الدالة بتاخد المسار الداخلي (أسماء المجلدات، بقيم حقيقية) وبتضيف اللغة لكل لغة مفعّلة.
+أي server action بيعدّل منتج أو تصنيف أو ماركة لازم يستدعي:
 ```ts
-revalidatePath(`/products/${slug}`);
-revalidatePath(`/${categorySlug}`);   // والتصنيف الأب
-revalidatePath("/");                  // إذا المنتج مميز
+revalidateLocalePath(`/products/${slug}`);
+revalidateLocalePath(`/${categorySlug}`);   // والتصنيف الأب
+revalidateLocalePath("/");                  // إذا المنتج مميز
 ```
-تغيير سعر الصرف = `revalidatePath("/", "layout")` لأنه بيغيّر كل الأسعار.
+تغيير سعر الصرف = `revalidateAllPages()` لأنه بيغيّر كل الأسعار.
+⚠️ أول صفحة ISR بـ slug عربي (جلسة الكتالوج): تأكد بـ `next build && next start` إنه `revalidateLocalePath` فعلاً بيجدّد الصفحة (الـ slug العربي ممكن يتخزّن مشفّر `%D8…` أو لا) — وثبّت النتيجة باختبار أو بتعليق بـ `revalidate.ts`.
 
 ## 7. Sitemap
 الروابط من `getPathname` (القسم 3). `src/app/sitemap.ts` بيشمل: المنتجات النشطة، التصنيفات النشطة، الماركات، الصفحات الثابتة — مع `lastModified` من `updatedAt`.

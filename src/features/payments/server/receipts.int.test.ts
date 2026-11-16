@@ -55,6 +55,7 @@ const storage = new MemoryStorage();
 
 let admin: string;
 let customer: string;
+let bannedAdmin: string;
 /** متغير مختلف لكل طلب بالدور — الاختبارات concurrent وcreateOrder بيقفل المتغير */
 let catalog: Catalog;
 let variantNext = 0;
@@ -65,13 +66,14 @@ beforeAll(async () => {
   setStorage(storage);
   admin = await createTestUser();
   customer = await createTestUser("customer");
+  bannedAdmin = await createTestUser("admin", { banned: true });
   catalog = await createCatalog(Array.from({ length: 24 }, () => ({ stock: 200 })));
   expiryCatalog = await createCatalog([{ stock: 10 }]);
 });
 
 afterAll(async () => {
   setStorage(null);
-  await cleanup([catalog, expiryCatalog], [admin, customer]);
+  await cleanup([catalog, expiryCatalog], [admin, customer, bannedAdmin]);
 });
 
 async function newOrder(
@@ -251,6 +253,7 @@ describe("getReceiptUrl", () => {
 
     await expectCode(getReceiptUrl(receiptId, customer), "FORBIDDEN");
     await expectCode(getReceiptUrl(receiptId, "no-such-user"), "FORBIDDEN");
+    await expectCode(getReceiptUrl(receiptId, bannedAdmin), "FORBIDDEN");
     expect(await getReceiptUrl(receiptId, admin)).toBe(`https://r2.test/${row.storageKey}?ttl=300`);
   });
 
@@ -267,6 +270,7 @@ describe("reviewReceipt", () => {
     const { receiptId } = await uploadReceipt(o.token, file());
 
     await expectCode(reviewReceipt(receiptId, "approve", customer), "FORBIDDEN");
+    await expectCode(reviewReceipt(receiptId, "approve", bannedAdmin), "FORBIDDEN");
     await reviewReceipt(receiptId, "approve", admin);
 
     const [row] = await receiptsOf(o.id);

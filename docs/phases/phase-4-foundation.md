@@ -361,7 +361,20 @@ src/
 
 ---
 
+## مراجعة شاملة بعد المرحلة (2026-11-17)
+
+مراجعة كل الكود مقابل `CLAUDE.md` والـ skills. اللي انصلّح:
+- **أدمن محظور كان بيقدر يراجع إشعار حوالة:** `assertAdmin` بـ `receipts.ts` كان بيفحص `role` بس. صار `isActiveAdmin` (role + مش banned) متل `requireAdmin`. اختبار integration جديد (فشل قبل الإصلاح).
+- **`revalidatePath` ما بيشتغل مع next-intl بالشكل الموثّق:** الـ proxy بيعمل rewrite للمسار الداخلي مع اللغة (`/ar/products/x`)، و `revalidatePath("/products/x")` ما بيطابق شي (وثائق Next: "Using revalidatePath with rewrites"). انضاف `src/i18n/revalidate.ts` (`revalidateLocalePath`، `revalidateAllPages`) + قاعدة ESLint بتمنع `revalidatePath` برا هالملف. `uploadReceiptAction` والـ skills (`seo-page` §6، `admin-action`) اتعدّلوا.
+- `errors.test.ts` صار يفحص كل `features/*/schemas.ts` (كانت قائمة يدوية من 3 ملفات).
+- تعليق `schema.ts`: `/track/<token>` ← `/order/<token>` (تعليق بس، ما في migration).
+- **قواعد موجودة بالكود وما كانت موثّقة** انضافت لـ `CLAUDE.md`: حد الطلبات (5 للهاتف و 10 للـ IP بالساعة)، `cancelReason` إلزامي، `paymentStatus` لتأكيد طلب الواتساب، `restock: false` للمرتجع، `salesCount` (المسلَّم بس)، `bodySizeLimit: 5mb` للـ server actions، و `drizzle.config.ts` كقارئ تاني لـ `process.env`.
+
 ## مهام وقرارات مؤجلة (برا المرحلة 4)
+- **مسارات ناقصة بـ `routing.ts` (جلسة الكتالوج):** الـ `seo-page` skill بيذكر صفحة الماركة و `SearchAction` (بحث)، وما إلهم pathname لسا. قرار: `/brands/[slug]` و `/search` (ومترجمين أو ASCII؟) + إضافتهم لـ `RESERVED_SLUGS`.
+- **`revalidateLocalePath` مع slug عربي (جلسة الكتالوج):** لازم ينجرّب على أول صفحة ISR حقيقية (`next build && next start`) — المسار ممكن يتخزّن مشفّر. ما في صفحة ISR بـ slug لسا لنجرّب عليها.
+- **الروابط المطلقة المبنية بالإيد:** `createOrderAction` (`/order/<token>`) و `notify.ts` (`/admin/orders/<id>`) بيركّبوا الرابط نص. شغّال اليوم (مسارات ASCII واللغة الافتراضية بدون prefix)؛ لما تنعمل الصفحات و `/admin/orders/[id]` ينضاف لـ `routing.ts` ← `getPathname`.
+- **`README.md`:** ما في. خطوات التشغيل من الصفر (env ← `db:migrate` ← `db:seed` ← `dev`) موجودة بس بـ `.env.example` و `CLAUDE.md`. بينكتب إذا طلبته.
 - **slugs محجوزة للتصنيفات (جلسة الكتالوج):** `/[category]` بمستوى الجذر، فـ slug تصنيف ممكن يتعارض مع مسار ثابت. قائمة `RESERVED_SLUGS` مبنية من `routing.pathnames` (أول segment لكل لغة: `منتجات`، `cart`، `checkout`، `order`، `account`، `login`، القانونية...) + `admin` + `api` + أسماء Next (`_next`)، وبترفض بالـ Zod عند إنشاء أو تعديل تصنيف (كود خطأ + `errors.<CODE>`). مع اختبار بيفشل إذا انضاف pathname جديد وما انحجز.
 - **nuqs** لحالة الفلاتر بالـ URL: قرار بجلسة الكتالوج (مقابل `buildQueryString` + `searchParams` يدوي).
 - **عرض العملة (جلسة الكتالوج):** TRY افتراضي لزوار تركيا و USD للباقي، مع إمكانية التبديل. الصفحات static، فالسعرين بينحطوا بالصفحة، والكلاينت بيعرض المختار. التفضيل بكوكي (مش zustand)، والافتراضي بيحطه `proxy.ts` من دولة الزائر (header الاستضافة). الدفع والطلب دايماً بالليرة، ولازم يكون واضح للزبون بالـ checkout. (`priceCart` بيرجّع الدولار من 4.8.)

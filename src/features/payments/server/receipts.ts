@@ -7,6 +7,7 @@ import { checkReceiptFile, RECEIPT_MAX_BYTES } from "@/utils/file-type";
 import { AppError } from "@/utils/app-error";
 import { getStorage } from "@/lib/storage";
 import { lockOrder, transitionOrderTx } from "@/features/orders/server/transition";
+import { isActiveAdmin } from "@/features/auth/roles";
 import type { ReceiptErrorCode } from "@/features/payments/errors";
 
 /* ───────────────────────── Types ───────────────────────── */
@@ -194,9 +195,13 @@ export async function reviewReceipt(
 
 /* ───────────────────────── Helpers ───────────────────────── */
 
+/** خط دفاع تاني بعد requireAdmin() تبع الـ action — نفس التعريف: role = admin ومش محظور */
 async function assertAdmin(actorId: string) {
-  const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorId));
-  if (u?.role !== "admin") throw new ReceiptError("FORBIDDEN");
+  const [u] = await db
+    .select({ role: users.role, banned: users.banned })
+    .from(users)
+    .where(eq(users.id, actorId));
+  if (!isActiveAdmin(u)) throw new ReceiptError("FORBIDDEN");
 }
 
 async function lockPendingReceipt(tx: Tx, receiptId: number) {

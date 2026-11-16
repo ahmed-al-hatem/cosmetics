@@ -30,7 +30,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
 
 ## Environment variables
-- **Only `src/config/env.ts` reads `process.env`** (ESLint `no-restricted-properties`). Exceptions: `db/load-env.ts` and `db/scripts/target-test.ts`, which pick the DB target before `@/db` is imported.
+- **Only `src/config/env.ts` reads `process.env`** (ESLint `no-restricted-properties`). Exceptions: `db/load-env.ts` and `db/scripts/target-test.ts`, which pick the DB target before `@/db` is imported. `drizzle.config.ts` (outside `src/`, drizzle-kit only) also reads `DATABASE_URL` / `DATABASE_URL_TEST` directly.
 - `serverEnv.X` (server only), `clientEnv.NEXT_PUBLIC_X` (also fine on the server), `scriptEnv` (seed's `ADMIN_*`).
 - Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
 - Errors name the variable and the reason, never the value.
@@ -123,13 +123,14 @@ src/
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
-├── components/{ui,layout}           # ui = shadcn
+├── components/{ui,layout,seo}       # ui = shadcn (created by the first `shadcn add`); seo = <JsonLd> (planned)
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn
 ├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags, images (remotePatterns), csp (security headers)
 ├── i18n/                            # routing (locales + pathnames), navigation (Link, redirect, getPathname…),
-│                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale)
+│                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale),
+│                                    #   revalidate (revalidateLocalePath, revalidateAllPages)
 ├── proxy.ts                         # Next 16 "middleware": next-intl + /admin → /login without a session cookie
 ├── db/
 │   ├── schema.ts                    # Single source of truth for data
@@ -174,7 +175,8 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Caching
 - No `cacheComponents` / `"use cache"` for now: public pages are ISR (`generateStaticParams` + `revalidate`).
 - Shared data is read through `unstable_cache(fn, [key], { tags: [tags.X] })` with tag names from `@/config/cache-tags` only (e.g. `getStoreProfile()` → `tags.settings`). An ISR page that calls it inherits the tag.
-- Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`. Specific pages (product, category) still use `revalidatePath`.
+- Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`.
+- Specific pages (product, category, order): **`revalidateLocalePath("/products/<slug>")` from `@/i18n/revalidate`, never `revalidatePath` directly** (ESLint blocks it). `proxy.ts` rewrites the public URL to the internal path with the locale (`/منتجات/x` → `/ar/products/x`) and Next caches the page under that internal path, so `revalidatePath` with the public URL — or without the locale — silently matches nothing. Pass the internal path (folder names, real values, no `[locale]`/route groups). Everything at once (new exchange rate): `revalidateAllPages()`.
 
 ### Store profile and legal pages
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Read with `getStoreProfile()`, written by `updateStoreProfileAction` (no UI yet). `store_whatsapp` stays separate until it's merged.
@@ -222,18 +224,24 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 | → `shipped` | −qty | −qty | `order_shipped` |
 | → `returned` | +qty | 0 | `order_returned` |
 
+- `returned` with `restock: false` (opened/unsellable items): the `order_returned` movement is still written, with `onHand` 0.
+- `products.salesCount` (best sellers) counts **delivered** orders only: +qty on `delivered`, −qty on `delivered → returned`. It is not stock and is updated in `transition.ts`.
+
 ### Orders
 - Allowed transitions are in `ORDER_TRANSITIONS` (`features/orders/status.ts`, with `INITIAL_STATUS`). Any other transition is rejected server-side.
 - Every status change writes a row to `order_status_history` in the same transaction.
 - Initial status comes from `INITIAL_STATUS`: bank transfer and WhatsApp → `awaiting_payment`, COD → `new`.
 - **Reservation window** comes from `settings.reservation_windows[method]` (hours, default 48, `null` = no auto-cancel). It's computed into `paymentDueAt` at creation. The admin can extend or remove it from the order page.
 - The cron cancels `awaiting_payment` orders past `paymentDueAt` and releases the reservation — **except** orders with `paymentStatus = submitted` (receipt uploaded, waiting for admin review).
-- `shipped` requires `carrierName` + `trackingNumber` (also enforced by a CHECK constraint).
+- `shipped` requires `carrierName` + `trackingNumber` (also enforced by a CHECK constraint). `cancelled` requires a `cancelReason`. Confirming a WhatsApp order (`awaiting_payment → new`) requires the admin to pick `paymentStatus`: `verified` or `collect_on_delivery`; a bank-transfer order becomes `verified` automatically.
+- Order statuses change only through `transitionOrder()` / `transitionOrderTx()` (the cron's expiry in `expire.ts` is the one other writer).
+- Anti-spam limit in `createOrder` (from the `orders` table, no Redis): 5 orders per phone per hour, 10 per IP per hour → `RATE_LIMITED`. Plus Turnstile in the action.
 - `idempotencyKey` is generated by the browser per checkout attempt — a duplicate submission returns the original order instead of creating a new one.
 - Prices and amounts are **never accepted from the client** — the client sends only `variantId + quantity`; the server computes everything.
 
 ### Bank-transfer receipts
-- Receipt uploads are capped at 4 MB (Vercel's request body limit is ~4.5 MB). The UI compresses images client-side before upload.
+- Receipt uploads are capped at 4 MB (Vercel's request body limit is ~4.5 MB). The UI compresses images client-side before upload. Server actions accept bodies up to 5 MB (`experimental.serverActions.bodySizeLimit` in `next.config.ts`; Next's default is 1 MB) — any new upload action relies on it.
+- `getReceiptUrl` / `reviewReceipt` re-check that the actor is an active admin (`isActiveAdmin`: role + not banned) even though the action already called `requireAdmin()`.
 - File type comes from magic bytes only (JPEG/PNG/WebP/PDF), never the filename or browser MIME. Stored as `receipts/<orderId>/<uuid>.<ext>`.
 - One pending receipt per order: uploading while `paymentStatus = submitted` is rejected. Max 5 uploads per order per hour.
 - Reject needs a reason; the order stays `awaiting_payment` with `paymentStatus = rejected`, and `paymentDueAt` becomes at least now + 24h (`null` stays `null`).
@@ -251,7 +259,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ## SEO
 Details in the `seo-page` skill. In short:
-- Product and category pages: `generateStaticParams` + ISR (`revalidate`), regenerated on admin edits (`revalidatePath`).
+- Product and category pages: `generateStaticParams` + ISR (`revalidate`), regenerated on admin edits (`revalidateLocalePath` — see **Caching**).
 - `generateMetadata` on every page: title/description from translations, or an automatic fallback.
 - JSON-LD: `Product`, `BreadcrumbList`, `Organization`, `LocalBusiness`.
 - Arabic URLs: slugs are generated by `utils/arabic.ts`. Filter pages set `canonical` to the base page.

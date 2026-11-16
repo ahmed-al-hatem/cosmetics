@@ -13,7 +13,8 @@ description: Use when building any admin dashboard feature that reads or changes
 ```ts
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
+import { revalidateLocalePath } from "@/i18n/revalidate";
 import { requireAdmin } from "@/features/auth/server/guard";
 import type { AuthErrorCode } from "@/features/auth/errors";
 import { tags } from "@/config/cache-tags";
@@ -41,8 +42,9 @@ export async function updateSomethingAction(
     return toActionResult<SomethingErrorCode | AuthErrorCode>(e); // AppError ← كوده، غير هيك ← UNKNOWN (بينطبع بالسيرفر بس)
   }
 
-  revalidatePath("/admin/...");                     // 5. اللوحة
-  updateTag(tags.settings);                         // + بيانات مكاشة بـ tag (read-your-writes، بالـ actions بس)
+  // 5. صفحات اللوحة dynamic (ما بتتخزّن) — ما بدها revalidate؛ الكلاينت بيعمل router.refresh() بعد النجاح
+  updateTag(tags.settings);                         // بيانات مكاشة بـ tag (read-your-writes، بالـ actions بس)
+  revalidateLocalePath("/products/<slug>");         // صفحة متجر محددة — ممنوع revalidatePath مباشرة (ESLint)
   // + صفحات المتجر المتأثرة (شوف seo-page skill §6)
   return { ok: true, data: undefined };            // 6. ActionResult
 }
@@ -61,9 +63,9 @@ export async function updateSomethingAction(
 ## 2. قواعد حسب الميزة
 | الميزة | القاعدة |
 |---|---|
-| حالة الطلب | عبر `transitionOrder()` فقط |
+| حالة الطلب | عبر `transitionOrder()` فقط. `cancelled` بدها `cancelReason`، `shipped` بدها `carrierName` + `trackingNumber`، تأكيد طلب واتساب بده `paymentStatus` (`verified` / `collect_on_delivery`)، و `returned` بياخد `restock` (false = ما بيرجع للرف). تمديد المهلة: `extendPaymentDue()` |
 | المخزون | عبر `applyStockMovement()` فقط، مع نوع الحركة والسبب (`note`) إلزامي للتعديل اليدوي |
-| سعر الصرف | صف جديد بـ `exchange_rates` (ممنوع update)، وبعده `revalidatePath("/", "layout")` |
+| سعر الصرف | صف جديد بـ `exchange_rates` (ممنوع update)، وبعده `revalidateAllPages()` (`@/i18n/revalidate`) |
 | مراجعة الإشعار | عبر `reviewReceipt()`؛ والرفض سببه إلزامي |
 | الحذف | منتجات وتصنيفات: **أرشفة** (`status = "archived"` / `isActive = false`)، مش حذف |
 | الإعدادات | `settings` صف لكل مفتاح، مع `updatedBy` |
@@ -87,6 +89,6 @@ export async function updateSomethingAction(
 - [ ] Zod على كل input
 - [ ] transaction إذا أكثر من كتابة
 - [ ] مين عمل التعديل مسجّل
-- [ ] revalidate للوحة وللمتجر
+- [ ] `updateTag` / `revalidateLocalePath` لصفحات المتجر المتأثرة (مش `revalidatePath`)
 - [ ] بيرجع `ActionResult` عبر `toActionResult`، وكل كود جديد إله `errors.<CODE>`
 - [ ] نصوص الواجهة من `messages/ar.json`

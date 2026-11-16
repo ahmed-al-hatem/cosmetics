@@ -31,13 +31,17 @@ export type Catalog = {
 };
 
 /** مستخدم (أدمن افتراضياً) للـ actorId (FK على changed_by / created_by) */
-export async function createTestUser(role: "admin" | "customer" = "admin"): Promise<string> {
+export async function createTestUser(
+  role: "admin" | "customer" = "admin",
+  { banned = false }: { banned?: boolean } = {},
+): Promise<string> {
   const id = `test-${randomUUID()}`;
   await db.insert(users).values({
     id,
     name: role === "admin" ? "Test Admin" : "Test Customer",
     email: `${id}@test.local`,
     role,
+    banned,
   });
   return id;
 }
