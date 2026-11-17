@@ -59,12 +59,16 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 ### 6.4 Search and brand pages
 - **Goal:** find a product by name or brand.
 - **Screens:** `S-List` (reused).
-- **Touches:** `pg_trgm` search over `search_text`, results page, brand page, new routes in `routing.ts`, `WebSite` + `SearchAction` JSON-LD.
-- **Skills:** `seo-page`, `rtl-ui`.
-- **Manual:** none.
-- **Ask first:** localized or ASCII URLs for search and brands.
+- **Touches:** `pg_trgm` search over `search_text`, results page, brand page, new routes in `routing.ts`, `WebSite` + `SearchAction` JSON-LD, a nullable `name_ar` on `brands`.
+- **Skills:** `seo-page`, `rtl-ui`, `db-change`.
+- **Manual:** approve the production migration.
+- **Decided (owner, 2026-11-17):**
+  - Search: **`/search?q=…` in ASCII** in every locale — a functional `noindex` page, like `/cart` and `/track`.
+  - Brands: **localized prefix, Latin slug** — `/ماركات/[slug]` (`tr`: `/markalar/[slug]`), e.g. `/ماركات/la-roche-posay`. `brands.slug` stays one slug for all locales, from the name printed on the pack (`slugifyArabic` handles Latin).
+  - Add **`brands.name_ar`** (nullable, `db-change` skill: `test` first, production after approval): shown in the brand page title next to the Latin name and included in `search_text`, so "لاروش بوزيه" finds the brand's products.
+  - Decide once: changing these URLs after Google indexes them needs redirects.
 - **Note from 6.3:** the home search box (`HomeSearch` in `home-page.tsx`) submits `?q=` to `/منتجات` for now — point it at the results page.
-- **Done when:** "مرطب للبشره" finds "مُرطِّب للبشرة"; the results page is `noindex`; new first segments are in `RESERVED_SLUGS`.
+- **Done when:** "مرطب للبشره" finds "مُرطِّب للبشرة"; a brand's Arabic name finds its products; the results page is `noindex`; the brand page is ● with a canonical; `search` and `ماركات` / `markalar` are in `RESERVED_SLUGS` (automatic from `routing.ts`).
 
 ### 6.5 Legal pages
 - **Goal:** the four legal pages, statically generated.
