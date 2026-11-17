@@ -99,7 +99,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** whether to detect a price change between cart and order (needs a comparison value from the browser, used as a check only).
 - **Done when:** an order is created for each enabled payment method; the shipping shown equals the shipping stored; a double submit returns the same order; `OUT_OF_STOCK` syncs the cart and shows the alert.
 
-### 7.3 Order page
+### 7.3 Order page ✅
 - **Goal:** confirmation, payment instructions and receipt upload without a login.
 - **Screens:** `S-Order`, `OrderStates` (all four columns).
 - **Touches:** `/order/[token]`, copy-link, status timeline, reservation notice with the time left, bank details from `bank_accounts` with copy buttons, receipt upload with client-side compression, WhatsApp hand-off, and the four states: receipt under review (**no "replace" button**), receipt rejected (admin's reason + new deadline + upload again), reservation expired (re-add the items to the cart), shipped (carrier, tracking number, copy).
