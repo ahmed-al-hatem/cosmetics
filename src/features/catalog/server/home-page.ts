@@ -48,6 +48,7 @@ export async function loadHomePage(locale: Locale) {
       name: storeName,
       url: absoluteUrl(locale, "/"),
       logoUrl: profile.logoKey ? publicUrl(profile.logoKey) : null,
+      searchUrl: absoluteUrl(locale, "/search"),
     }),
   };
 }

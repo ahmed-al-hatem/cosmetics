@@ -5,7 +5,9 @@
  */
 
 export const LIST_SORTS = ["new", "price-asc", "price-desc"] as const;
-export type ListSort = (typeof LIST_SORTS)[number];
+/** نتائج البحث: "الأقرب" (ترتيب السيرفر بالتشابه) أولاً، والباقي متل القوائم */
+export const SEARCH_SORTS = ["relevance", ...LIST_SORTS] as const;
+export type ListSort = (typeof SEARCH_SORTS)[number];
 
 export const LIST_PAGE_SIZE = 24;
 
@@ -35,7 +37,12 @@ export type ListProduct = {
 
 export type ListState = { sort: ListSort; inStock: boolean; page: number };
 
-export const DEFAULT_LIST_STATE: ListState = { sort: "new", inStock: false, page: 1 };
+export const DEFAULT_LIST_STATE = {
+  sort: "new",
+  inStock: false,
+  page: 1,
+} as const satisfies ListState;
+export const DEFAULT_SEARCH_STATE: ListState = { ...DEFAULT_LIST_STATE, sort: "relevance" };
 
 export type ListResult = {
   items: ListProduct[];
@@ -45,6 +52,8 @@ export type ListResult = {
 };
 
 const COMPARE: Record<ListSort, (a: ListProduct, b: ListProduct) => number> = {
+  // ترتيب الإدخال كما هو (`sort` ثابت) — السيرفر رتّب بالتشابه
+  relevance: () => 0,
   new: (a, b) => b.createdAt - a.createdAt || b.id - a.id,
   "price-asc": (a, b) => a.priceTry - b.priceTry || b.id - a.id,
   "price-desc": (a, b) => b.priceTry - a.priceTry || b.id - a.id,

@@ -42,6 +42,8 @@ export type ProductDetail = {
   metaTitle: string | null;
   metaDescription: string | null;
   brand: string | null;
+  /** رابط صفحة الماركة (`/ماركات/<slug>`) */
+  brandSlug: string | null;
   category: { id: number; slug: string; name: string };
   /** التصنيف الأب إذا المنتج بتصنيف مستوى تاني */
   parentCategory: { id: number; slug: string; name: string } | null;

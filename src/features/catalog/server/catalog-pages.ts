@@ -10,14 +10,16 @@ import type { Crumb } from "../components/catalog-page";
 import type { ListProduct } from "../listing";
 import {
   findCategory,
+  getBrand,
   getCategoryTree,
   listAllProducts,
+  listBrandProducts,
   listCategoryProducts,
   type CategoryNode,
 } from "./queries";
 
 /**
- * بيانات صفحات القائمة (`/منتجات`، `/<تصنيف>`، `/<تصنيف>/<فرعي>`): المنتجات، شرائح التصنيفات،
+ * بيانات صفحات القائمة (`/منتجات`، `/<تصنيف>`، `/<تصنيف>/<فرعي>`، `/ماركات/<slug>`): المنتجات، شرائح التصنيفات،
  * مسار التصفح، والـ metadata. الصفحات بـ app/ بتستدعي هون بس.
  *
  * الشرائح: كل المنتجات ← "الكل" + المستوى الأول؛ تصنيف إله أبناء ← "الكل" (هو) + أبناؤه؛
@@ -35,6 +37,8 @@ export type CatalogPageData = {
   metaTitle: string | null;
   metaDescription: string | null;
   description: string | null;
+  /** صفحة فاضية (ماركة بدون منتجات ظاهرة) ← noindex حتى ما تنفهرس صفحة رقيقة */
+  noindex?: boolean;
 };
 
 const rootHref = (c: CategoryNode): AppHref => ({
@@ -121,6 +125,32 @@ export async function loadCategoryPage(
   };
 }
 
+/**
+ * ماركة: `/ماركات/la-roche-posay`. العنوان الاسم العربي جنب اللاتيني (إذا موجود)، بدون شرائح.
+ * null ← الماركة مش موجودة ← `notFound()`. موجودة بدون منتجات ← 200 فاضية + noindex.
+ */
+export async function loadBrandPage(locale: Locale, slug: string): Promise<CatalogPageData | null> {
+  const brand = await getBrand(slug);
+  if (!brand) return null;
+  const [t, products] = await Promise.all([
+    getTranslations("catalog.brand"),
+    listBrandProducts(locale, brand.id),
+  ]);
+  const title = brand.nameAr ? t("title", { name: brand.name, nameAr: brand.nameAr }) : brand.name;
+  return {
+    title,
+    href: { pathname: "/brands/[slug]", params: { slug: brand.slug } },
+    crumbs: [],
+    products,
+    chips: [],
+    showBrowseAll: true,
+    metaTitle: null,
+    metaDescription: null,
+    description: null,
+    noindex: products.length === 0,
+  };
+}
+
 /** seo-page §2: عنوان ≤ 60 ووصف ≤ 155، canonical بدون query (الفلاتر بالمتصفح بس) */
 export async function catalogMetadata(locale: Locale, page: CatalogPageData): Promise<Metadata> {
   const [t, tSite, profile] = await Promise.all([
@@ -141,6 +171,7 @@ export async function catalogMetadata(locale: Locale, page: CatalogPageData): Pr
     title,
     description,
     alternates: { canonical: url },
+    ...(page.noindex && { robots: { index: false, follow: true } }),
     openGraph: { type: "website", title, description, url, siteName: store, locale },
   };
 }

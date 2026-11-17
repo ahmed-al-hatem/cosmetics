@@ -49,8 +49,9 @@ describe("storeJsonLd", () => {
       name: "SAM Kozmetik",
       url: "https://example.com/",
       logoUrl: null,
+      searchUrl: "https://example.com/search",
     });
-    const [org, store] = ld["@graph"] as Record<string, unknown>[];
+    const [org, store, website] = ld["@graph"] as Record<string, unknown>[];
     expect(org).toEqual({
       "@type": "Organization",
       "@id": "https://example.com/#organization",
@@ -67,5 +68,17 @@ describe("storeJsonLd", () => {
     });
     expect(store).not.toHaveProperty("email");
     expect(store).not.toHaveProperty("openingHours");
+    expect(website).toMatchObject({
+      "@type": "WebSite",
+      url: "https://example.com/",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: "https://example.com/search?q={search_term_string}",
+        },
+        "query-input": "required name=search_term_string",
+      },
+    });
   });
 });

@@ -1,21 +1,15 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import {
-  ClockIcon,
-  CreditCardIcon,
-  SearchIcon,
-  SparklesIcon,
-  TruckIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ClockIcon, CreditCardIcon, SparklesIcon, TruckIcon, type LucideIcon } from "lucide-react";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getPathname, Link } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { formatTry } from "@/utils/format";
 import type { HomeBannerView } from "../home";
 import type { HomePageData } from "../server/home-page";
 import { ProductCard } from "./product-card";
+import { SearchForm } from "./search-form";
 
 /**
  * الرئيسية — الشاشة `Main` (`start="home"`): بحث، بانر العرض، التصنيفات، منتجات مميزة،
@@ -31,7 +25,7 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
       {/* h1 واحد ثابت للصفحة (البانر ممكن يكون مخفي) */}
       <h1 className="sr-only">{t("heading", { store: data.storeName })}</h1>
 
-      <HomeSearch locale={locale} />
+      <SearchForm locale={locale} id="q-home" className="mx-3 md:mx-4 lg:mx-6" />
       {data.banner && <PromoBanner banner={data.banner} />}
 
       {data.categories.length > 0 && (
@@ -87,40 +81,6 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
 
       <TrustStrip purchase={data.purchase} />
     </main>
-  );
-}
-
-/**
- * البحث — GET لصفحة كل المنتجات بـ `?q=`. صفحة النتائج بجلسة 6.4 (لحد هداك `q` ما بيفلتر).
- * `getPathname` بيرجّع المسار المترجم (`/منتجات`)؛ `action` نص لأنه form HTML عادي.
- */
-async function HomeSearch({ locale }: { locale: Locale }) {
-  const t = await getTranslations("home.search");
-  return (
-    <form
-      role="search"
-      action={getPathname({ locale, href: "/products" })}
-      className="relative mx-3 md:mx-4 lg:mx-6"
-    >
-      <label htmlFor="q-home" className="sr-only">
-        {t("label")}
-      </label>
-      <input
-        id="q-home"
-        type="search"
-        name="q"
-        enterKeyHint="search"
-        placeholder={t("placeholder")}
-        className="h-12 w-full rounded-full border border-input bg-background ps-4 pe-[52px] text-base placeholder:text-muted-foreground focus-visible:border-ring"
-      />
-      <button
-        type="submit"
-        aria-label={t("submit")}
-        className="absolute end-0.5 top-0.5 flex size-11 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
-      >
-        <SearchIcon className="size-[22px]" strokeWidth={2} aria-hidden="true" />
-      </button>
-    </form>
   );
 }
 

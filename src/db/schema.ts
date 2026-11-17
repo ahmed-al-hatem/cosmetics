@@ -220,7 +220,10 @@ export const shippingRates = pgTable(
 
 export const brands = pgTable("brands", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  /** الاسم اللاتيني كما على العبوة (La Roche-Posay) — منه الـ slug، واحد لكل اللغات */
   name: text("name").notNull(),
+  /** الاسم بالعربي (لاروش بوزيه) — اختياري: بعنوان صفحة الماركة وبـ `search_text` منتجاتها */
+  nameAr: text("name_ar"),
   slug: text("slug").notNull().unique(),
   logoKey: text("logo_key"),
   ...timestamps,

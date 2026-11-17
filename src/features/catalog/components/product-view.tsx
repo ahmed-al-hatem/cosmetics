@@ -10,7 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CART_MAX_QUANTITY } from "@/features/cart/constants";
 import { useCartActions, useCartHydrated, useCartItems } from "@/features/cart/hooks";
 import { cartStore } from "@/features/cart/store";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 import { formatTry, formatUsdCents } from "@/utils/format";
 import {
@@ -140,7 +140,24 @@ export function ProductView({
 
   const infoRows: { key: string; label: string; value: ReactNode }[] = [
     { key: "category", label: t("info.category"), value: product.category.name },
-    ...(product.brand ? [{ key: "brand", label: t("info.brand"), value: product.brand }] : []),
+    ...(product.brand
+      ? [
+          {
+            key: "brand",
+            label: t("info.brand"),
+            value: product.brandSlug ? (
+              <Link
+                href={{ pathname: "/brands/[slug]", params: { slug: product.brandSlug } }}
+                className="text-link underline underline-offset-4 hover:text-link-hover"
+              >
+                {product.brand}
+              </Link>
+            ) : (
+              product.brand
+            ),
+          },
+        ]
+      : []),
     ...(variant.label ? [{ key: "size", label: t("info.size"), value: variant.label }] : []),
     ...(variant.sku
       ? [{ key: "sku", label: t("info.sku"), value: <span dir="ltr">{variant.sku}</span> }]

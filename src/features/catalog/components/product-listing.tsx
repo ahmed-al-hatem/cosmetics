@@ -20,14 +20,16 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 import {
   DEFAULT_LIST_STATE,
+  DEFAULT_SEARCH_STATE,
   LIST_PAGE_SIZE,
   LIST_SORTS,
+  SEARCH_SORTS,
   applyListing,
   type ListProduct,
   type ListSort,
   type ListState,
 } from "../listing";
-import { listSearchParams } from "../search-params";
+import { listSearchParams, searchListParams } from "../search-params";
 import { ProductCard } from "./product-card";
 
 export type CategoryChip = { key: string; label: string; href: AppHref; active: boolean };
@@ -37,6 +39,8 @@ type Props = {
   chips: CategoryChip[];
   /** "تصفّح كل المنتجات" بحالة التصنيف الفاضي — بصفحة كل المنتجات ما في وين نروح */
   showBrowseAll: boolean;
+  /** نتائج البحث: ترتيب "الأقرب" (الافتراضي) فوق ترتيبات القائمة */
+  search?: boolean;
 };
 
 /**
@@ -48,14 +52,18 @@ type Props = {
  */
 export function ProductListing(props: Props) {
   return (
-    <Suspense fallback={<ListingView {...props} state={DEFAULT_LIST_STATE} />}>
+    <Suspense
+      fallback={
+        <ListingView {...props} state={props.search ? DEFAULT_SEARCH_STATE : DEFAULT_LIST_STATE} />
+      }
+    >
       <ListingWithUrlState {...props} />
     </Suspense>
   );
 }
 
 function ListingWithUrlState(props: Props) {
-  const [query, setQuery] = useQueryStates(listSearchParams);
+  const [query, setQuery] = useQueryStates(props.search ? searchListParams : listSearchParams);
   const state: ListState = { sort: query.sort, inStock: query.stock, page: query.page };
 
   return (
@@ -74,6 +82,7 @@ function ListingView({
   products,
   chips,
   showBrowseAll,
+  search,
   state,
   onSort,
   onInStock,
@@ -137,7 +146,7 @@ function ListingView({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {LIST_SORTS.map((sort) => (
+                {(search ? SEARCH_SORTS : LIST_SORTS).map((sort) => (
                   <SelectItem key={sort} value={sort} className="min-h-11">
                     {t(`sort.${sort}`)}
                   </SelectItem>

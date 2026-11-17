@@ -3,7 +3,7 @@ import { defaultLocale, enabledLocales } from "@/config/site";
 
 /**
  * المسارات الداخلية (أسماء المجلدات بـ app/) إنجليزي، والظاهرة حسب اللغة.
- * - صفحات الـ SEO (منتج، تصنيف، قانونية): مسار مترجم.
+ * - صفحات الـ SEO (منتج، تصنيف، ماركة، قانونية): مسار مترجم.
  * - صفحات الوظائف (cart، checkout، order، account، login): ASCII بكل اللغات — noindex أصلاً،
  *   ورابط تتبع الطلب بينبعت بالواتساب/تيليجرام، والمسار العربي المشفّر (%D8%B7…) بيطلع مريب.
  * - `/[category]`: الـ slug نفسه عربي (`slugifyArabic`)، فالمسار ما بيتترجم.
@@ -23,6 +23,10 @@ export const routing = defineRouting({
     // كل المنتجات (تبويب "التصنيفات")
     "/products": { ar: "/منتجات", tr: "/urunler" },
     "/products/[slug]": { ar: "/منتجات/[slug]", tr: "/urunler/[slug]" },
+    // الماركة: البادئة مترجمة والـ slug لاتيني واحد لكل اللغات (`/ماركات/la-roche-posay`)
+    "/brands/[slug]": { ar: "/ماركات/[slug]", tr: "/markalar/[slug]" },
+    // نتائج البحث: ASCII و noindex متل صفحات الوظائف (`?q=` بيتغيّر لكل زائر)
+    "/search": "/search",
 
     "/cart": "/cart",
     "/checkout": "/checkout",

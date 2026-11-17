@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import {
@@ -254,6 +254,7 @@ export const getProduct = unstable_cache(
         metaTitle: productTranslations.metaTitle,
         metaDescription: productTranslations.metaDescription,
         brand: brands.name,
+        brandSlug: brands.slug,
       })
       .from(products)
       .innerJoin(
@@ -319,6 +320,7 @@ export const getProduct = unstable_cache(
       metaTitle: row.metaTitle?.trim() || null,
       metaDescription: row.metaDescription?.trim() || null,
       brand: row.brand,
+      brandSlug: row.brandSlug,
       category: ref(category),
       parentCategory: parent && ref(parent),
       images: images.map((image) => ({
@@ -459,6 +461,94 @@ export async function findListedProduct(
   const [product] = await listProducts(locale, await activeCategoryIds(locale), [productId]);
   return product ?? null;
 }
+
+export type Brand = {
+  id: number;
+  slug: string;
+  /** لاتيني كما على العبوة */
+  name: string;
+  nameAr: string | null;
+  updatedAt: number;
+};
+
+/** ماركة بالـ slug (واحد لكل اللغات). null ← 404 */
+export const getBrand = unstable_cache(
+  async (slug: string): Promise<Brand | null> => {
+    const [row] = await db
+      .select({
+        id: brands.id,
+        slug: brands.slug,
+        name: brands.name,
+        nameAr: brands.nameAr,
+        updatedAt: brands.updatedAt,
+      })
+      .from(brands)
+      .where(eq(brands.slug, slug))
+      .limit(1);
+    return row
+      ? { ...row, nameAr: row.nameAr?.trim() || null, updatedAt: row.updatedAt.getTime() }
+      : null;
+  },
+  ["catalog:brand"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
+
+/** منتجات ماركة الظاهرة بالمتجر — من `listAllProducts` (مكاشة)، نفس شروط الظهور */
+export async function listBrandProducts(locale: Locale, brandId: number): Promise<ListProduct[]> {
+  const [ids, all] = await Promise.all([getBrandProductIds(brandId), listAllProducts(locale)]);
+  const own = new Set(ids);
+  return all.filter((p) => own.has(p.id));
+}
+
+const getBrandProductIds = unstable_cache(
+  async (brandId: number): Promise<number[]> => {
+    const rows = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.brandId, brandId), eq(products.status, "active")));
+    return rows.map((r) => r.id);
+  },
+  ["catalog:brand-product-ids"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
+
+export type SitemapBrand = { slug: string; updatedAt: Date };
+
+/**
+ * الماركات اللي إلها منتج ظاهر بهاللغة (منتج فعّال، تصنيف فعّال، متغير فعّال) —
+ * `generateStaticParams` و `sitemap.ts`. ماركة فاضية صفحتها 200 بس noindex ومش بالـ sitemap.
+ * `updatedAt` = الأحدث بين الماركة ومنتجاتها.
+ */
+export const listSitemapBrands = unstable_cache(
+  async (locale: Locale): Promise<SitemapBrand[]> => {
+    const rows = await db
+      .select({
+        slug: brands.slug,
+        updatedAt:
+          sql<Date>`greatest(max(${brands.updatedAt}), max(${products.updatedAt}))`.mapWith(
+            brands.updatedAt,
+          ),
+      })
+      .from(brands)
+      .innerJoin(products, eq(products.brandId, brands.id))
+      .innerJoin(
+        productTranslations,
+        and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, locale)),
+      )
+      .where(
+        and(
+          eq(products.status, "active"),
+          inArray(products.categoryId, await activeCategoryIds(locale)),
+          sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${products.id} and ${productVariants.isActive})`,
+        ),
+      )
+      .groupBy(brands.id, brands.slug)
+      .orderBy(asc(brands.slug));
+    return rows;
+  },
+  ["catalog:sitemap-brands"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
 
 export type SitemapProduct = { slug: string; updatedAt: Date };
 

@@ -40,7 +40,8 @@ export function bannerView(
 }
 
 /**
- * `Organization` + `LocalBusiness` (`HealthAndBeautyBusiness`) بـ `@graph` — seo-page §4.
+ * `Organization` + `LocalBusiness` (`HealthAndBeautyBusiness`) + `WebSite` مع `SearchAction`
+ * (صندوق البحث بنتائج جوجل ← `/search?q=`) بـ `@graph` — seo-page §4.
  * الحقول الفاضية بـ store_profile (لسا ما تعبّت) ما بتطلع.
  */
 export function storeJsonLd({
@@ -49,6 +50,7 @@ export function storeJsonLd({
   name,
   url,
   logoUrl,
+  searchUrl,
 }: {
   profile: StoreProfile;
   locale: Locale;
@@ -56,6 +58,8 @@ export function storeJsonLd({
   /** رابط الرئيسية المطلق */
   url: string;
   logoUrl: string | null;
+  /** رابط صفحة النتائج المطلق بدون query */
+  searchUrl: string;
 }): Record<string, unknown> {
   const sameAs = Object.values(profile.social).filter((v): v is string => !!v);
   const address = localized(profile.address, locale);
@@ -89,7 +93,21 @@ export function storeJsonLd({
     parentOrganization: { "@id": organizationId },
   });
 
-  return { "@graph": [organization, store] };
+  const website = {
+    "@type": "WebSite",
+    "@id": `${url}#website`,
+    name,
+    url,
+    inLanguage: locale,
+    publisher: { "@id": organizationId },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${searchUrl}?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  };
+
+  return { "@graph": [organization, store, website] };
 }
 
 /** بيشيل القيم الفاضية ("" / null / undefined) */

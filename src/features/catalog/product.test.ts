@@ -38,6 +38,7 @@ function product(variants: ProductVariantView[]): ProductDetail {
     metaTitle: null,
     metaDescription: null,
     brand: "Brand",
+    brandSlug: "brand",
     category: { id: 1, slug: "بشرة", name: "عناية بالبشرة" },
     parentCategory: null,
     images: [],

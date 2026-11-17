@@ -46,6 +46,15 @@ describe("applyListing", () => {
     ]);
   });
 
+  it("keeps the server's order for relevance (search results)", () => {
+    expect(ids(applyListing(products, { sort: "relevance", inStock: false, page: 1 }))).toEqual([
+      1, 2, 3, 4,
+    ]);
+    expect(ids(applyListing(products, { sort: "relevance", inStock: true, page: 1 }))).toEqual([
+      1, 3, 4,
+    ]);
+  });
+
   it("filters to in-stock products and counts what is left", () => {
     const r = applyListing(products, { sort: "new", inStock: true, page: 1 });
     expect(ids(r)).toEqual([4, 3, 1]);
