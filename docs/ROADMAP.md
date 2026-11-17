@@ -10,7 +10,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 
 ## Phase 5 — design system and access
 
-### 5.1 Design system and store shell
+### 5.1 Design system and store shell ✅
 - **Goal:** the store's visual identity in code, and the frame every storefront page sits in.
 - **Screens:** `Main` (header, shipping strip, bottom tabs), `States`.
 - **Touches:** `DESIGN.md` (new, written from the canvas: tokens, type scale, spacing, components, states, motion, desktop rules), tokens in `globals.css`, IBM Plex Sans Arabic through `next/font` (`--font-arabic`), first shadcn components (button, input, select, checkbox, dialog, alert dialog, sheet, skeleton, badge), `components/layout` (free-shipping strip, header with the cart badge, bottom tab bar, footer from `getStoreProfile()`), shared state components (banner, empty state, toast).
