@@ -79,9 +79,10 @@ const config = [
     rules: { "no-restricted-imports": restrict(noDbConnection) },
   },
 
-  // app/ = routing بس
+  // app/ = routing بس (اختبار التكامل جنب الـ route مستثنى، متل باقي *.int.test.ts)
   {
     files: ["src/app/**/*.{ts,tsx}"],
+    ignores: ["**/*.int.test.ts"],
     rules: {
       "no-restricted-imports": restrict(noDbConnection, [
         {

@@ -98,7 +98,7 @@ src/
 │   │       ├── inventory/
 │   │       └── settings/
 │   ├── api/
-│   │   ├── auth/[...all]/route.ts   # Better Auth (planned — auth session)
+│   │   ├── auth/[...all]/route.ts   # Better Auth (toNextJsHandler) — the only path the rate limit covers
 │   │   └── cron/expire-orders/route.ts
 │   ├── global-error.tsx             # Own <html>; text read straight from messages/ar.json
 │   ├── globals.css                  # Tailwind v4 + shadcn tokens
@@ -121,15 +121,16 @@ src/
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
 │   #   settings/server/{store-profile, actions, legal}.ts, settings/schemas.ts
 │   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage (the DAL)
-│   #   auth/{roles, errors}.ts         — isActiveAdmin, AuthError (pure)
+│   #   auth/{roles, errors, schemas}.ts — isActiveAdmin, AuthError, signInSchema (pure)
+#   auth/components/{login-form, sign-out-button}.tsx — via lib/auth-client (browser → /api/auth/*)
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 ├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell; states = banner,
 │                                    #   empty state, toast; seo = <JsonLd> (planned)
-├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
+├── lib/                             # Infrastructure with side effects: auth, auth-client, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
-│                                    #   action-result, app-error, file-type, whatsapp, cn
+│                                    #   action-result, app-error, file-type, whatsapp, cn, safe-redirect
 ├── config/                      # env.ts (Zod-validated env), site, constants, cache-tags, images (remotePatterns), csp (security headers)
 ├── i18n/                            # routing (locales + pathnames), navigation (Link, redirect, getPathname…),
 │                                    #   request (messages, timeZone, now), locale (initLocale), zod (Zod Arabic locale),
@@ -172,6 +173,8 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Next 16.4: on `notFound()` the server returns a 404 status + `noindex` with a minimal HTML shell (`<html id="__next_error__">`), and the client renders `[locale]/not-found.tsx` from the RSC payload. That's the framework's behavior, not a bug in our setup.
 - Heavy admin components (SheetJS, image editor, charts) → `next/dynamic` with `ssr: false`.
 - `error.tsx`/`global-error.tsx` never show `error.message` or the `digest` — a title and a retry button only.
+- **Sign-in** goes from the browser through `authClient` (`lib/auth-client.ts`) to `/api/auth/*` — never a server action calling `auth.api.signInEmail` (that skips the rate limit). After sign-in, `?next=` passes through `safeNextPath()` (`@/utils/safe-redirect`: internal paths only, no `//`, backslash, control chars or `/api`), then a full page load. `/login` reads `next` from `location` at submit, so the page stays ●.
+- Admin `generateMetadata` runs apart from the layout, so the admin layout's `generateMetadata` calls `requireAdminPage()` too — otherwise a customer's 404 carries the admin page's title.
 - `proxy.ts` is UX, **not security**: it only checks that a session cookie exists. Every admin page and action checks the role on the server: `requireAdminPage()` in `app/[locale]/(admin)/admin/layout.tsx` (no session → `/login`, otherwise not an active admin → `notFound()`), and `requireAdmin()` as the first line inside the action's `try` (`AuthError` `UNAUTHORIZED`/`FORBIDDEN` → `ActionResult`). "Active admin" = `role = admin` **and** not `banned`.
 - `<body suppressHydrationWarning>` in `[locale]/layout.tsx` only (browser extensions add attributes to it) — never on `<html>` or anything else.
 

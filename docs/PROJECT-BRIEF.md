@@ -42,10 +42,12 @@ Done — phase 4 foundation (`docs/phases/phase-4-foundation.md`) plus a full re
 - `revalidateLocalePath`, `next` 16.4.6, `zod` 4.6.7.
 - Session 5.1: `DESIGN.md`, tokens and IBM Plex Sans Arabic (`next/font`), shadcn components, the store shell (shipping strip, header, bottom tabs, footer) and shared states (banner, empty state, toast via `sonner`).
 
+- Session 5.2: Better Auth route (`/api/auth/[...all]`), `/login` form, sign-out, `?next=` validated against open redirects. Checked in the browser on the `test` branch: admin → `/admin`, customer → 404, 429 after 5 sign-in requests per 10 min, `?next=https://evil.example` ignored.
+
 Not built:
 
-- The Better Auth route handler and the login form — browser login does not work yet.
-- Every storefront page (home and `/login` are placeholders), `sitemap.ts`, `robots.ts`.
+- Sign-up and the customer account (7.5).
+- Every storefront page (home is a placeholder), `sitemap.ts`, `robots.ts`.
 - The admin dashboard (placeholder home only).
 - Currency switch, a shipping quote for checkout (shipping is computed only inside `createOrder`).
 
