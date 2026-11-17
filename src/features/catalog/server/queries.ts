@@ -3,8 +3,10 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import {
+  brands,
   categories,
   categoryTranslations,
+  productRelations,
   productImages,
   productTranslations,
   productVariants,
@@ -12,10 +14,11 @@ import {
 } from "@/db/schema";
 import { tags } from "@/config/cache-tags";
 import type { Locale } from "@/config/site";
-import { getCurrentRate } from "@/features/settings/server/settings";
+import { getCurrentRate, getSettings } from "@/features/settings/server/settings";
 import { publicUrl } from "@/lib/storage";
 import { usdCentsToTry } from "@/utils/money";
 import { discountPercent, type ListProduct } from "../listing";
+import { stockLevel, type ProductDetail } from "../product";
 
 /**
  * قراءات الكتالوج للمتجر. مكاشة بـ tags (`catalog`، ومعها `exchange-rate` للأسعار)، فالصفحات
@@ -98,8 +101,13 @@ export async function findCategory(
  * `listAllProducts`، فمنتج بتصنيف معطّل ما بيطلع بأي قائمة.
  */
 export const listProducts = unstable_cache(
-  async (locale: Locale, categoryIds: number[]): Promise<ListProduct[]> => {
-    if (categoryIds.length === 0) return [];
+  async (
+    locale: Locale,
+    categoryIds: number[],
+    /** تقييد بمنتجات محددة (المنتجات ذات الصلة) — بترتيب الإرجاع نفسه مش مضمون */
+    productIds?: number[],
+  ): Promise<ListProduct[]> => {
+    if (categoryIds.length === 0 || productIds?.length === 0) return [];
 
     const rows = await db
       .select({
@@ -121,7 +129,13 @@ export const listProducts = unstable_cache(
           eq(categoryTranslations.locale, locale),
         ),
       )
-      .where(and(eq(products.status, "active"), inArray(products.categoryId, categoryIds)));
+      .where(
+        and(
+          eq(products.status, "active"),
+          inArray(products.categoryId, categoryIds),
+          productIds ? inArray(products.id, productIds) : undefined,
+        ),
+      );
     if (rows.length === 0) return [];
 
     const ids = rows.map((r) => r.id);
@@ -201,9 +215,200 @@ export function listCategoryProducts(locale: Locale, category: CategoryNode) {
 
 /** كل المنتجات (`/منتجات`): كل التصنيفات الفعّالة بالمستويين */
 export async function listAllProducts(locale: Locale) {
-  const tree = await getCategoryTree(locale);
-  return listProducts(
-    locale,
-    tree.flatMap((c) => [c.id, ...c.children.map((x) => x.id)]),
-  );
+  return listProducts(locale, await activeCategoryIds(locale));
 }
+
+/** كل التصنيفات الفعّالة بالمستويين */
+async function activeCategoryIds(locale: Locale): Promise<number[]> {
+  const tree = await getCategoryTree(locale);
+  return tree.flatMap((c) => [c.id, ...c.children.map((x) => x.id)]);
+}
+
+/**
+ * منتج لصفحته بالـ slug تبعه. null ← 404: مش موجود بهاللغة، مش `active`، تصنيفه غير فعّال
+ * (نفس القوائم: ما بيطلع بأي مكان)، أو ما إله متغير فعّال. غير متوفر ≠ null (الصفحة 200).
+ * الـ tags: `catalog` (المنتج)، `exchange-rate` (الأسعار)، `settings` (حد "كمية محدودة").
+ */
+export const getProduct = unstable_cache(
+  async (locale: Locale, slug: string): Promise<ProductDetail | null> => {
+    const [row] = await db
+      .select({
+        id: products.id,
+        categoryId: products.categoryId,
+        updatedAt: products.updatedAt,
+        slug: productTranslations.slug,
+        name: productTranslations.name,
+        description: productTranslations.description,
+        usage: productTranslations.usage,
+        ingredients: productTranslations.ingredients,
+        warnings: productTranslations.warnings,
+        metaTitle: productTranslations.metaTitle,
+        metaDescription: productTranslations.metaDescription,
+        brand: brands.name,
+      })
+      .from(products)
+      .innerJoin(
+        productTranslations,
+        and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, locale)),
+      )
+      .leftJoin(brands, eq(brands.id, products.brandId))
+      .where(and(eq(productTranslations.slug, slug), eq(products.status, "active")))
+      .limit(1);
+    if (!row) return null;
+
+    const tree = await getCategoryTree(locale);
+    let category: CategoryNode | undefined;
+    let parent: CategoryNode | null = null;
+    for (const root of tree) {
+      if (root.id === row.categoryId) category = root;
+      const child = root.children.find((c) => c.id === row.categoryId);
+      if (child) [category, parent] = [child, root];
+      if (category) break;
+    }
+    if (!category) return null;
+
+    const [rate, settings, variants, images] = await Promise.all([
+      getCurrentRate(),
+      getSettings(),
+      db
+        .select({
+          id: productVariants.id,
+          optionLabel: productVariants.optionLabel,
+          sku: productVariants.sku,
+          priceUsdCents: productVariants.priceUsdCents,
+          compareAtPriceUsdCents: productVariants.compareAtPriceUsdCents,
+          stockOnHand: productVariants.stockOnHand,
+          stockReserved: productVariants.stockReserved,
+          lowStockThreshold: productVariants.lowStockThreshold,
+        })
+        .from(productVariants)
+        .where(and(eq(productVariants.productId, row.id), eq(productVariants.isActive, true)))
+        .orderBy(asc(productVariants.sortOrder), asc(productVariants.id)),
+      db
+        .select({
+          storageKey: productImages.storageKey,
+          alt: productImages.alt,
+          width: productImages.width,
+          height: productImages.height,
+          variantId: productImages.variantId,
+        })
+        .from(productImages)
+        .where(eq(productImages.productId, row.id))
+        .orderBy(asc(productImages.sortOrder), asc(productImages.id)),
+    ]);
+    if (variants.length === 0) return null;
+
+    const ref = (c: CategoryNode) => ({ id: c.id, slug: c.slug, name: c.name });
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      description: row.description?.trim() || null,
+      usage: row.usage?.trim() || null,
+      ingredients: row.ingredients?.trim() || null,
+      warnings: row.warnings?.trim() || null,
+      metaTitle: row.metaTitle?.trim() || null,
+      metaDescription: row.metaDescription?.trim() || null,
+      brand: row.brand,
+      category: ref(category),
+      parentCategory: parent && ref(parent),
+      images: images.map((image) => ({
+        url: publicUrl(image.storageKey),
+        alt: image.alt?.[locale] || row.name,
+        width: image.width,
+        height: image.height,
+        variantId: image.variantId,
+      })),
+      variants: variants.map((v) => {
+        const available = Math.max(0, v.stockOnHand - v.stockReserved);
+        return {
+          id: v.id,
+          label: v.optionLabel?.[locale] || v.optionLabel?.ar || null,
+          sku: v.sku,
+          priceTry: usdCentsToTry(v.priceUsdCents, rate),
+          priceUsdCents: v.priceUsdCents,
+          compareAtTry:
+            v.compareAtPriceUsdCents == null ? null : usdCentsToTry(v.compareAtPriceUsdCents, rate),
+          discountPercent: discountPercent(v.priceUsdCents, v.compareAtPriceUsdCents),
+          available,
+          stock: stockLevel(
+            available,
+            v.lowStockThreshold ?? settings.inventory.defaultLowStockThreshold,
+          ),
+        };
+      }),
+      updatedAt: row.updatedAt.getTime(),
+    };
+  },
+  ["catalog:product"],
+  {
+    tags: [tags.catalog, tags.exchangeRate, tags.settings],
+    revalidate: CATALOG_CACHE_SECONDS,
+  },
+);
+
+/** slugs المنتجات الفعّالة (generateStaticParams) */
+export const listProductSlugs = unstable_cache(
+  async (locale: Locale): Promise<string[]> => {
+    const rows = await db
+      .select({ slug: productTranslations.slug })
+      .from(products)
+      .innerJoin(
+        productTranslations,
+        and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, locale)),
+      )
+      .where(
+        and(
+          eq(products.status, "active"),
+          inArray(products.categoryId, await activeCategoryIds(locale)),
+        ),
+      );
+    return rows.map((r) => r.slug);
+  },
+  ["catalog:product-slugs"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
+
+export const RELATED_LIMIT = 4;
+
+/**
+ * "منتجات مشابهة": المربوطة من الأدمن أولاً (`product_relations`، بترتيبها)، وبعدين من نفس
+ * التصنيف (الأب إذا موجود، فبتشمل الإخوة) — المتوفر أولاً ثم الأحدث.
+ */
+export async function listRelatedProducts(
+  locale: Locale,
+  product: Pick<ProductDetail, "id" | "category" | "parentCategory">,
+): Promise<ListProduct[]> {
+  const [categoryIds, relations] = await Promise.all([
+    activeCategoryIds(locale),
+    getRelatedIds(product.id),
+  ]);
+  const linked = await listProducts(locale, categoryIds, relations);
+  const order = new Map(relations.map((id, i) => [id, i]));
+  const picked = linked.sort((a, b) => order.get(a.id)! - order.get(b.id)!).slice(0, RELATED_LIMIT);
+  if (picked.length >= RELATED_LIMIT) return picked;
+
+  const tree = await getCategoryTree(locale);
+  const home = tree.find((c) => c.id === (product.parentCategory ?? product.category).id);
+  if (!home) return picked;
+  const taken = new Set([product.id, ...picked.map((p) => p.id)]);
+  const fill = (await listCategoryProducts(locale, home))
+    .filter((p) => !taken.has(p.id))
+    .sort(
+      (a, b) => Number(b.inStock) - Number(a.inStock) || b.createdAt - a.createdAt || b.id - a.id,
+    );
+  return [...picked, ...fill].slice(0, RELATED_LIMIT);
+}
+
+const getRelatedIds = unstable_cache(
+  async (productId: number): Promise<number[]> => {
+    const rows = await db
+      .select({ id: productRelations.relatedProductId })
+      .from(productRelations)
+      .where(eq(productRelations.productId, productId))
+      .orderBy(asc(productRelations.sortOrder), asc(productRelations.type));
+    return [...new Set(rows.map((r) => r.id))];
+  },
+  ["catalog:related-ids"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);

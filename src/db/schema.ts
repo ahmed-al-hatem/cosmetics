@@ -305,6 +305,8 @@ export const productTranslations = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(), // سيروم-فيتامين-سي
     description: text("description"),
+    usage: text("usage"), // طريقة الاستخدام — اختياري
+    ingredients: text("ingredients"), // المكونات كما على الملصق — اختياري
     warnings: text("warnings"), // اختياري
     metaTitle: text("meta_title"), //       null → يتولد تلقائياً من الاسم
     metaDescription: text("meta_description"), // null → أول 155 حرف من الوصف

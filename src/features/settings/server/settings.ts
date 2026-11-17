@@ -71,6 +71,53 @@ export const getFreeShippingThresholdTry = unstable_cache(
   { tags: [tags.settings, tags.exchangeRate] },
 );
 
+export type PurchaseInfo = {
+  /** طرق الدفع المفعّلة بالترتيب الثابت */
+  paymentMethods: ("bank_transfer" | "whatsapp" | "cod")[];
+  /** أقصر مهلة حجز بين طرق الدفع المفعّلة اللي إلها مهلة (ساعات). null = ما في مهلة تنعرض */
+  reservationHours: number | null;
+  /** أجرة شحن ثابتة بالليرة (وضع `flat`)، null = حسب الولاية */
+  flatShippingTry: number | null;
+  freeShippingAboveTry: number | null;
+  /** واتساب المتجر (E.164) لـ"اسأل عن التوفر"، "" = ما في */
+  whatsapp: string;
+};
+
+/**
+ * ملاحظات الشحن والدفع بصفحة المنتج — من الإعدادات وبسعر الصرف الساري.
+ * مكاش بـ tags `settings` + `exchange-rate`.
+ */
+export const getPurchaseInfo = unstable_cache(
+  async (): Promise<PurchaseInfo> => {
+    const s = await getSettings();
+    const paymentMethods = (["bank_transfer", "whatsapp", "cod"] as const).filter(
+      (m) => s.payment_methods[m],
+    );
+    const windows = paymentMethods
+      .map((m) => (m === "cod" ? null : s.reservation_windows[m]))
+      .filter((h): h is number => h != null && h > 0);
+
+    let rate: string | null = null;
+    try {
+      rate = await getCurrentRate();
+    } catch (e) {
+      if (!(e instanceof NoExchangeRateError)) throw e;
+    }
+    const toTry = (cents: number | null | undefined) =>
+      cents == null || rate === null ? null : usdCentsToTry(cents, rate);
+
+    return {
+      paymentMethods,
+      reservationHours: windows.length ? Math.min(...windows) : null,
+      flatShippingTry: s.shipping.mode === "flat" ? toTry(s.shipping.flatRateUsdCents) : null,
+      freeShippingAboveTry: toTry(s.shipping.freeShippingThresholdUsdCents),
+      whatsapp: s.store_profile.whatsapp || s.store_whatsapp,
+    };
+  },
+  ["purchase-info"],
+  { tags: [tags.settings, tags.exchangeRate] },
+);
+
 export class NoExchangeRateError extends Error {
   constructor() {
     super("NO_EXCHANGE_RATE");

@@ -6,6 +6,7 @@ import {
   categories,
   categoryTranslations,
   productImages,
+  productRelations,
   productTranslations,
   productVariants,
   products,
@@ -22,8 +23,17 @@ vi.mock("next/cache", async (importOriginal) => ({
 }));
 vi.mock("@/lib/storage", () => ({ publicUrl: (key: string) => `https://cdn.test/${key}` }));
 
-const { findCategory, getCategoryTree, listAllProducts, listCategoryProducts, listProducts } =
-  await import("./queries");
+const {
+  findCategory,
+  getCategoryTree,
+  getProduct,
+  listAllProducts,
+  listCategoryProducts,
+  listProductSlugs,
+  listProducts,
+  listRelatedProducts,
+} = await import("./queries");
+const { priceCart } = await import("@/features/cart/server/price-cart");
 
 const suffix = randomUUID().slice(0, 8);
 const categoryIds: number[] = [];
@@ -208,5 +218,80 @@ describe("listProducts", () => {
     expect(ids).toEqual(expect.arrayContaining([p.sale.id, p.multi.id, p.soldOut.id]));
     for (const gone of [p.archived, p.noVariant, p.hidden]) expect(ids).not.toContain(gone.id);
     expect(await listProducts("ar", [])).toEqual([]);
+  });
+});
+
+describe("getProduct (product page)", () => {
+  const slug = (name: string) => `${name}-${suffix}`;
+
+  it("returns an active product with its category trail, images and priced variants", async () => {
+    const rate = await getCurrentRate();
+    const detail = await getProduct("ar", slug("تخفيض"));
+    expect(detail).toMatchObject({
+      id: p.sale.id,
+      name: "تخفيض",
+      category: { id: root.id, slug: root.slug },
+      parentCategory: null,
+      images: [
+        { url: "https://cdn.test/a.webp", alt: "صورة" },
+        { url: "https://cdn.test/b.webp", alt: "تخفيض" },
+      ],
+      variants: [
+        {
+          id: p.sale.variantIds[0],
+          priceTry: usdCentsToTry(1000, rate),
+          compareAtTry: usdCentsToTry(1200, rate),
+          discountPercent: 17,
+          available: 5,
+          stock: "in",
+        },
+      ],
+    });
+
+    const multi = await getProduct("ar", slug("أحجام"));
+    expect(multi?.parentCategory?.id).toBe(root.id);
+    expect(multi?.category.id).toBe(child.id);
+    // حد "كمية محدودة" الافتراضي 3 (seed)
+    expect(multi?.variants.map((v) => v.stock)).toEqual(["out", "low"]);
+  });
+
+  it("the page price equals the cart price for the same variant (per-unit rounding)", async () => {
+    // 1999 سنت بسعر 50 = 999.5 ← 1000 للقطعة، × 3 = 3000 (مش 2999 لو التقريب بعد الضرب)
+    const odd = await product(root.id, "تقريب", [{ stock: 5, priceUsdCents: 1999 }]);
+    const detail = await getProduct("ar", slug("تقريب"));
+    const cart = await priceCart([{ variantId: odd.variantIds[0], quantity: 3 }]);
+    expect(cart.lines[0].unitPriceTry).toBe(detail!.variants[0].priceTry);
+    expect(cart.lines[0].lineTotalTry).toBe(detail!.variants[0].priceTry * 3);
+  });
+
+  it("an out-of-stock product is still returned (200 + OutOfStock)", async () => {
+    const detail = await getProduct("ar", slug("نافد"));
+    expect(detail?.variants).toMatchObject([{ available: 0, stock: "out" }]);
+  });
+
+  it("archived, variant-less, inactive-category and unknown products → null (404)", async () => {
+    for (const name of ["مؤرشف", "بلا-متغير", "مخفي", "مش-موجود"])
+      expect(await getProduct("ar", slug(name))).toBeNull();
+  });
+
+  it("static params list active products in active categories only", async () => {
+    const slugs = await listProductSlugs("ar");
+    expect(slugs).toEqual(expect.arrayContaining([slug("تخفيض"), slug("أحجام"), slug("نافد")]));
+    for (const gone of ["مؤرشف", "مخفي"]) expect(slugs).not.toContain(slug(gone));
+  });
+
+  it("related: linked products first (in order), then the same category, never itself", async () => {
+    await db.insert(productRelations).values([
+      { productId: p.sale.id, relatedProductId: p.soldOut.id, type: "related", sortOrder: 0 },
+      { productId: p.sale.id, relatedProductId: p.archived.id, type: "related", sortOrder: 1 },
+    ]);
+    const detail = await getProduct("ar", slug("تخفيض"));
+    const related = await listRelatedProducts("ar", detail!);
+    const ids = related.map((r) => r.id);
+    expect(ids[0]).toBe(p.soldOut.id);
+    expect(ids).toContain(p.multi.id);
+    expect(ids).not.toContain(p.sale.id);
+    expect(ids).not.toContain(p.archived.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

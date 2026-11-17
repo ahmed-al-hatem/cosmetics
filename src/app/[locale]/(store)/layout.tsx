@@ -28,7 +28,8 @@ export default async function StoreLayout({
   const storeName = profile.name[locale] || profile.name.ar || t("name");
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // pb: مساحة بقد شريط الشراء الثابت (صفحة المنتج) حتى ما يغطّي الفوتر — 0 بباقي الصفحات
+    <div className="flex min-h-dvh flex-col pb-[var(--buy-bar-h,0px)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:font-bold"

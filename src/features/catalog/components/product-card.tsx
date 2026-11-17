@@ -20,8 +20,20 @@ const ADDED_MS = 2000;
 export const PRODUCT_IMAGE_SIZES =
   "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 230px";
 
-/** كرت المنتج — DESIGN.md §6 "Product card"، الشاشة S-List */
-export function ProductCard({ product, priority }: { product: ListProduct; priority?: boolean }) {
+/**
+ * كرت المنتج — DESIGN.md §6 "Product card"، الشاشة S-List.
+ * `action="outline"`: زر بإطار أخضر بدل البرتقالي — "منتجات مشابهة" بصفحة المنتج، حتى يضل
+ * البرتقالي لزر الشراء الوحيد بالصفحة (DESIGN.md §1).
+ */
+export function ProductCard({
+  product,
+  priority,
+  action = "buy",
+}: {
+  product: ListProduct;
+  priority?: boolean;
+  action?: "buy" | "outline";
+}) {
   const t = useTranslations("catalog.card");
   const href = { pathname: "/products/[slug]", params: { slug: product.slug } } as const;
   const onSale = product.compareAtTry !== null;
@@ -103,7 +115,7 @@ export function ProductCard({ product, priority }: { product: ListProduct; prior
         ≈ {formatUsdCents(product.priceUsdCents)}
       </p>
 
-      <CardAction product={product} href={href} />
+      <CardAction product={product} href={href} variant={action} />
     </article>
   );
 }
@@ -111,9 +123,11 @@ export function ProductCard({ product, priority }: { product: ListProduct; prior
 function CardAction({
   product,
   href,
+  variant,
 }: {
   product: ListProduct;
   href: { pathname: "/products/[slug]"; params: { slug: string } };
+  variant: "buy" | "outline";
 }) {
   const t = useTranslations("catalog.card");
   const toast = useToast();
@@ -128,7 +142,12 @@ function CardAction({
 
   if (!product.inStock) {
     return (
-      <Button variant="buy" size="default" disabled className="mt-auto w-full">
+      <Button
+        variant={variant === "buy" ? "buy" : "neutral"}
+        size="default"
+        disabled
+        className="mt-auto w-full disabled:text-disabled-foreground"
+      >
         {t("outOfStock")}
       </Button>
     );
@@ -139,7 +158,7 @@ function CardAction({
     return (
       <Link
         href={href}
-        className={cn(buttonVariants({ variant: "buy", size: "default" }), "mt-auto w-full")}
+        className={cn(buttonVariants({ variant, size: "default" }), "mt-auto w-full")}
       >
         {t("chooseOption")}
       </Link>
@@ -157,7 +176,7 @@ function CardAction({
   return (
     <>
       <Button
-        variant={added ? "default" : "buy"}
+        variant={added ? "default" : variant}
         size="default"
         className="mt-auto w-full"
         onClick={onAdd}
