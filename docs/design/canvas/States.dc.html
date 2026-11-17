@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مكتبة حالات الواجهة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1558A6}a:hover{color:#004588}
+button,input{font:inherit}
+.sk{background:linear-gradient(100deg,#E9ECEB 40%,#F6F8F7 50%,#E9ECEB 60%);background-size:200% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+.spin{animation:rot .9s linear infinite}
+@keyframes skp{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.sk{animation:none}.spin{animation-duration:2s}}
+</style>
+</helmet>
+<div dir="rtl" style="width: 1280px; height: 1600px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: #F4F6F5; color: #181B1F; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 14px; line-height: 20px;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700;">مكتبة حالات الواجهة</h1>
+<p style="margin: 0; color: #5F6368;">كل مكوّن ردّ فعل مع قاعدة استخدامه. الألوان دلالية: الأخضر للهوية والتأكيد، البرتقالي لزر الشراء فقط، الأحمر للخصم والخطأ، الأصفر للتحذير، الأزرق للروابط والمعلومات.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start;">
+
+<div style="display: flex; flex-direction: column; gap: 24px;">
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 14px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">Skeleton loading</h2><div style="font-size: 13px; color: #5F6368;">بنفس أبعاد المحتوى النهائي حتى ما تقفز الصفحة. يظهر إذا طال التحميل عن 300 ميلي ثانية.</div></div>
+<div style="font-size: 13px; font-weight: 700;">كرت منتج</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+<div style="display: flex; flex-direction: column; gap: 8px;"><div class="sk" style="height: 130px; border-radius: 12px;"></div><div class="sk" style="height: 14px; border-radius: 4px;"></div><div class="sk" style="height: 14px; width: 70%; border-radius: 4px;"></div><div class="sk" style="height: 18px; width: 45%; border-radius: 4px;"></div><div class="sk" style="height: 44px; border-radius: 12px;"></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px;"><div class="sk" style="height: 130px; border-radius: 12px;"></div><div class="sk" style="height: 14px; border-radius: 4px;"></div><div class="sk" style="height: 14px; width: 70%; border-radius: 4px;"></div><div class="sk" style="height: 18px; width: 45%; border-radius: 4px;"></div><div class="sk" style="height: 44px; border-radius: 12px;"></div></div>
+</div>
+<div style="font-size: 13px; font-weight: 700;">صفحة منتج</div>
+<div style="display: flex; flex-direction: column; gap: 10px;"><div class="sk" style="height: 160px; border-radius: 12px;"></div><div class="sk" style="height: 20px; width: 80%; border-radius: 4px;"></div><div class="sk" style="height: 26px; width: 35%; border-radius: 4px;"></div><div style="display: flex; gap: 8px;"><div class="sk" style="width: 104px; height: 64px; border-radius: 12px;"></div><div class="sk" style="width: 104px; height: 64px; border-radius: 12px;"></div></div><div class="sk" style="height: 48px; border-radius: 12px;"></div></div>
+<div style="font-size: 13px; font-weight: 700;">سطر بالسلة</div>
+<div style="display: flex; gap: 12px;"><div class="sk" style="flex: none; width: 72px; height: 72px; border-radius: 12px;"></div><div style="flex: 1; display: flex; flex-direction: column; gap: 8px;"><div class="sk" style="height: 14px; border-radius: 4px;"></div><div class="sk" style="height: 12px; width: 50%; border-radius: 4px;"></div><div class="sk" style="height: 40px; width: 132px; border-radius: 999px;"></div></div></div>
+</section>
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 12px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">الأزرار</h2><div style="font-size: 13px; color: #5F6368;">ارتفاع 48، وزر شراء برتقالي واحد فقط بكل منطقة.</div></div>
+<button style="height: 48px; border: 0; border-radius: 12px; background: #F5A000; color: #2B1700; font-size: 16px; font-weight: 700; cursor: pointer;">أضف للسلة</button>
+<button style="height: 48px; border: 0; border-radius: 12px; background: #0F6B5C; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">زر أساسي</button>
+<button style="height: 48px; border: 1px solid #0F6B5C; border-radius: 12px; background: #FFFFFF; color: #0F6B5C; font-size: 16px; font-weight: 700; cursor: pointer;">زر ثانوي</button>
+<button style="height: 48px; border: 0; border-radius: 12px; background: #B3240F; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">إجراء لا يُتراجع عنه</button>
+<button disabled="disabled" style="height: 48px; border: 0; border-radius: 12px; background: #F5A000; color: #2B1700; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px;"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>جارٍ إرسال الطلب…</button>
+<button disabled="disabled" style="height: 48px; border: 0; border-radius: 12px; background: #EDEDED; color: #5F6368; font-size: 16px; font-weight: 700;">غير متوفر حالياً</button>
+<div style="font-size: 13px; color: #5F6368;">أثناء الإرسال يبقى الزر بمكانه ويتعطل حتى ما ينرسل الطلب مرتين.</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px;">
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 10px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">Toast</h2><div style="font-size: 13px; color: #5F6368;">لنتيجة إجراء عمله المستخدم. واحد فقط بنفس الوقت، يختفي بعد 5 ثوانٍ، ويظهر فوق شريط الشراء.</div></div>
+<div role="status" style="min-height: 48px; padding-inline-start: 14px; padding-inline-end: 4px; border-radius: 12px; background: #1F2328; color: #FFFFFF; display: flex; align-items: center; gap: 8px;"><span style="flex: 1;">أُضيف المنتج للسلة.</span><button style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #FFFFFF; font-weight: 700; text-decoration: underline; cursor: pointer;">عرض السلة</button><button aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;">×</button></div>
+<div role="status" style="min-height: 48px; padding-inline-start: 14px; padding-inline-end: 4px; border-radius: 12px; background: #1F2328; color: #FFFFFF; display: flex; align-items: center; gap: 8px;"><span style="flex: 1;">أُزيل المنتج من السلة.</span><button style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #FFFFFF; font-weight: 700; text-decoration: underline; cursor: pointer;">تراجع</button><button aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;">×</button></div>
+<div role="status" style="min-height: 48px; padding-inline-start: 14px; padding-inline-end: 4px; border-radius: 12px; background: #1F2328; color: #FFFFFF; display: flex; align-items: center; gap: 8px;"><span style="flex: 1;">وصلت لأقصى كمية متوفرة (3).</span><button aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;">×</button></div>
+<div role="alert" style="min-height: 48px; padding-inline-start: 14px; padding-inline-end: 4px; border-radius: 12px; background: #8E1B0B; color: #FFFFFF; display: flex; align-items: center; gap: 8px;"><span style="flex: 1;">تعذّر إرسال الطلب. بياناتك محفوظة.</span><button style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #FFFFFF; font-weight: 700; text-decoration: underline; cursor: pointer;">إعادة المحاولة</button><button aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;">×</button></div>
+<div style="font-size: 13px; color: #5F6368;">الخطأ يبقى حتى يُغلق يدوياً ومعه إجراء واضح.</div>
+</section>
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 10px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">Banner</h2><div style="font-size: 13px; color: #5F6368;">لحالة مستمرة بالصفحة، مو لنتيجة ضغطة. يبقى ظاهراً طول ما الحالة قائمة.</div></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #E3F1EE; display: flex; gap: 8px; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F6B5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>شحن مجاني للطلبات فوق <span dir="ltr">1,500 ₺</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #E3F1EE; display: flex; gap: 8px; align-items: center; font-weight: 700;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>تم تأكيد الدفع. طلبك قيد التجهيز.</div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #EAF2FC; color: #0E3F7A; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6"></path><path d="M12 7.5v.5"></path></svg><span>الأسعار المعروضة بالدولار تقريبية. الدفع دائماً بالليرة التركية.</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>باقي <strong>21 ساعة و 40 دقيقة</strong> على انتهاء حجز منتجاتك.</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M3 3l18 18"></path><path d="M5 12a10 10 0 0 1 4-2.6"></path><path d="M19 12a10 10 0 0 0-5-3"></path><path d="M8.5 15.5a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg><span>لا يوجد اتصال بالإنترنت. سلتك محفوظة على جهازك.</span></div>
+<div role="alert" style="padding: 10px 12px; border-radius: 12px; background: #FDECE9; color: #8E1B0B; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6"></path><path d="M12 16.5v.5"></path></svg><span>في 3 حقول تحتاج تصحيح.</span></div>
+</section>
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 12px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">حقول الإدخال</h2><div style="font-size: 13px; color: #5F6368;">الخطأ يظهر بعد محاولة الإرسال، تحت الحقل نفسه، ويختفي أول ما يبدأ التصحيح.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><label for="st-a" style="font-weight: 700;">عادي</label><input id="st-a" placeholder="الاسم الكامل" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CCCCCC; border-radius: 12px; font-size: 16px; color: #181B1F;"></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><label for="st-b" style="font-weight: 700;">تركيز</label><input id="st-b" value="أحمد" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #1558A6; border-radius: 12px; font-size: 16px; color: #181B1F; outline: 2px solid #1558A6; outline-offset: 2px;"></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><label for="st-c" style="font-weight: 700;">خطأ</label><input id="st-c" dir="ltr" value="0532" aria-invalid="true" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #B3240F; border-radius: 12px; font-size: 16px; color: #181B1F;"><div style="font-size: 13px; color: #B3240F;">أدخل رقماً تركياً من 10 أرقام يبدأ بـ 5.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px;"><label for="st-d" style="font-weight: 700;">معطّل</label><input id="st-d" disabled="disabled" placeholder="اختر الولاية أولاً" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CCCCCC; border-radius: 12px; background: #F5F5F5; font-size: 16px;"></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #FDECE9; color: #8E1B0B;">حجم الملف 6.3 ميغابايت. الحد الأقصى 4 ميغابايت، جرّب صورة أصغر.</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px;">
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 12px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">Confirmation modal</h2><div style="font-size: 13px; color: #5F6368;">قبل إجراء بدأه المستخدم وفيه خسارة. يُغلق بالضغط خارجه أو بزر الرجوع، والزر الآمن أولاً.</div></div>
+<div style="padding: 12px; border-radius: 12px; background: rgba(0,0,0,.5);">
+<div role="dialog" aria-labelledby="st-cf" style="padding: 20px 16px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+<h3 id="st-cf" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">إزالة المنتج من السلة؟</h3>
+<p style="margin: 0; color: #3D4247;">راح نشيل «سيروم فيتامين سي» من سلتك. بتقدر تتراجع مباشرة بعد الإزالة.</p>
+<div style="display: flex; gap: 8px;"><button style="flex: 1; height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #2B2F33; font-size: 16px; font-weight: 700; cursor: pointer;">إبقاء المنتج</button><button style="flex: 1; height: 48px; border: 0; border-radius: 12px; background: #B3240F; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">إزالة</button></div>
+</div>
+</div>
+</section>
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 12px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">Alert dialog</h2><div style="font-size: 13px; color: #5F6368;">لشي تغيّر من طرف النظام ولازم المستخدم يعرفه قبل ما يكمل. ما يُغلق إلا بقرار صريح.</div></div>
+<div style="padding: 12px; border-radius: 12px; background: rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px;">
+<div role="alertdialog" aria-labelledby="st-a1" style="padding: 20px 16px 16px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px;">
+<h3 id="st-a1" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">تغيّر إجمالي الطلب</h3>
+<p style="margin: 0; color: #3D4247;">تحدّث سعر الصرف قبل تأكيد طلبك. الإجمالي صار <span dir="ltr">1,530 ₺</span> بدل <span dir="ltr">1,500 ₺</span>.</p>
+<button style="height: 48px; border: 0; border-radius: 12px; background: #0F6B5C; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">تأكيد الطلب بالسعر الجديد</button>
+<button style="height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #2B2F33; font-size: 16px; font-weight: 700; cursor: pointer;">الرجوع للسلة</button>
+</div>
+<div role="alertdialog" aria-labelledby="st-a2" style="padding: 20px 16px 16px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px;">
+<h3 id="st-a2" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">تغيّرت الكمية المتوفرة</h3>
+<p style="margin: 0; color: #3D4247;">المتوفر الآن من «أوميغا 3، 60 كبسولة» قطعة واحدة فقط بدل 2. راح نعدّل الكمية بسلتك.</p>
+<button style="height: 48px; border: 0; border-radius: 12px; background: #0F6B5C; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">تحديث السلة</button>
+</div>
+</div>
+</section>
+<section style="padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0E0E0; display: flex; flex-direction: column; gap: 12px;">
+<div><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">صفحات الخطأ</h2><div style="font-size: 13px; color: #5F6368;">تقول شو صار وتعطي مخرجاً واحداً واضحاً.</div></div>
+<div style="padding: 20px 12px; border: 1px solid #E0E0E0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+<h3 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">الصفحة غير موجودة</h3>
+<p style="margin: 0; color: #5F6368;">ممكن يكون المنتج انحذف أو الرابط غلط.</p>
+<button style="height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #0F6B5C; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">تصفّح المنتجات</button>
+</div>
+<div style="padding: 20px 12px; border: 1px solid #E0E0E0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+<h3 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">صار خطأ من عندنا</h3>
+<p style="margin: 0; color: #5F6368;">سلتك وبياناتك محفوظة. جرّب مرة ثانية بعد لحظات.</p>
+<button style="height: 48px; padding: 0 20px; border: 1px solid #0F6B5C; border-radius: 12px; background: #FFFFFF; color: #0F6B5C; font-size: 16px; font-weight: 700; cursor: pointer;">إعادة المحاولة</button>
+</div>
+</section>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

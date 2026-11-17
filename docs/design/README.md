@@ -1,0 +1,73 @@
+# Store design — SAM Kozmetik
+
+The owner's design for the storefront and the admin dashboard. Every UI session works from it.
+
+- **Live canvas:** https://claude.ai/code/artifact/4c94bcd5-315b-4ad1-a071-b4d65ac1ccf0 (private to the owner; read it with the Artifact tool, never WebFetch).
+- **Copy in the repo:** `docs/design/canvas/` — taken on 2026-11-17. If the canvas changes, copy the files again and note it here.
+- **`docs/design/reference-iherb.md`:** an inspiration reference extracted from another store's site (desktop only). It is **not** the store's identity. Do not copy its colours, fonts or icon names.
+- **`DESIGN.md` (repo root):** does not exist yet. Session 5.1 writes it from this canvas; after that, follow `DESIGN.md`.
+
+The canvas files are HTML with inline styles. Read them for layout, spacing, copy and states — do not copy the markup: the real UI is Tailwind + shadcn with logical properties (`rtl-ui` skill), and all text goes through `messages/ar.json`.
+
+## Files
+
+| File | What it holds | How to pick a screen |
+|---|---|---|
+| `Main.dc.html` | The whole storefront as one interactive mobile prototype (390×844) | `start` in its `data-props`: `home`, `list`, `skeleton`, `noresults`, `product`, `oos`, `toast`, `cart`, `confirm`, `empty`, `checkout`, `errors`, `alert`, `order`, `track`. Each screen is an `<sc-if value="{{isHome}}">`-style block |
+| `States.dc.html` | State library: skeleton, toast, banner, modal, alert | static |
+| `OrderStates.dc.html` | Order page special states: receipt under review, receipt rejected, reservation expired, shipped | static, four columns |
+| `Admin.dc.html` | Dashboard on desktop (1440) | `start`: `overview`, `orders`, `order`, `products`, `import`, `inventory`, `settings` |
+| `AdminMobile.dc.html` | Dashboard on mobile (390) | `start`: `orders`, `home`, `order`, `reject`, `products`, `add`, `addfilled`, `adderrors` |
+| `canvas.json` | Index: artboard titles and order | — |
+
+The canvas also has thin wrapper artboards (`S-*.dc.html`, `A-*.dc.html`, `M-*.dc.html`) that only import one of the files above with a `start` value. They are not copied; the roadmap names screens by those wrapper names (`S-Cart` = `Main` with `start="cart"`, `A-Orders` = `Admin` with `start="orders"`, `M-Add` = `AdminMobile` with `start="add"`).
+
+## Identity (read from the canvas — session 5.1 turns this into tokens)
+
+| Role | Value |
+|---|---|
+| Font | IBM Plex Sans Arabic, 400 / 500 / 700 |
+| Brand | `#0F6B5C`; hover `#0B5246`; tint `#E3F1EE` |
+| Buy action | `#F5A000` with text `#2B1700` |
+| Sale / discount | `#B3240F` (also `#C62A12`) |
+| Text | `#181B1F`; secondary `#5F6368`; faint `#8A8F94` |
+| Lines | `#CCCCCC`, `#E0E0E0` |
+| Surfaces | page `#F4F6F5`, cards `#FFFFFF`, admin canvas `#EEF0EF` |
+| Link | `#1558A6`; hover `#004588` |
+| Error | bg `#FDECE9`, text `#8E1B0B` |
+| Warning | bg `#FFF4DB`, text `#5C3F00` |
+| Info | bg `#EAF2FC`, text `#0E3F7A` |
+| Radius | 12px default, 999px pills, 50% icon buttons, 4px small tags |
+| Type scale | 12 / 13 / 14 / 16 / 18 / 20 / 22 / 24 (admin headings up to 30) |
+| Touch targets | 44–48px |
+
+The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` is the default and the one to use.
+
+## Not designed — derive from the same language
+
+- The storefront on desktop (the canvas is mobile only).
+- Sign-in, sign-up and the customer account.
+- Legal pages.
+- Categories and brands in the dashboard.
+- A separate search results page (reuse the product list).
+
+## Where the build differs from the canvas (owner's decisions, 2026-11-17)
+
+| Canvas | Build | Why |
+|---|---|---|
+| Checkout address is one field, "العنوان بالتفصيل" | Three required fields: neighbourhood, street, building number (plus the optional ones in `addressFieldsSchema`) | Keeps the existing schema; no migration |
+| "استبدال" button on a receipt that is under review | No button. One pending receipt per order stays the rule | Existing business rule |
+| Tracking by order number + phone | Built as designed, **with** an attempt limit | New server feature (session 7.4) |
+| Product accordion: description, how to use, ingredients… | New translation columns `usage` and `ingredients` (nullable) next to `description` and `warnings` | Non-destructive migration (session 6.2) |
+
+## Open points — ask the owner at the start of the session that needs them
+
+- **Home promo banner ("عرض الأسبوع"):** proposed as a `home_banner` settings key (JSONB, no migration), edited in settings.
+- **Price changed between cart and order** (the `price` scenario): the rule today is that no amount is accepted from the browser. Detecting a change needs a comparison value from the client; decide whether that is acceptable as a check only.
+- **Carrier tracking link** on the shipped state: there is no URL field — only `carrierName` and `trackingNumber`. Proposed: a fixed list of carriers with URL templates.
+- **Free-shipping threshold:** the canvas edits it in TRY; the code stores USD cents (`freeShippingThresholdUsdCents`).
+- **Bank account:** the canvas shows one account in settings; the `bank_accounts` table allows several.
+- **"آخر طلب من هذا الجهاز":** needs a small local store outside the "Zustand is for the cart only" rule.
+- **Order number format:** the canvas shows `SK-10482`; the database holds the integer (`10482`). The prefix is display only.
+- **New libraries need approval:** toast (`sonner`, through shadcn), Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.
+- **Placeholders in the canvas** (`[IBAN المتجر]`, `[اسم صاحب الحساب]`, `[اسم شركة الشحن]`) are real values the owner supplies — never invent them.

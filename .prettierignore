@@ -13,3 +13,6 @@ src/db/seed/data
 
 # Markdown: Prettier بيعمل padding للجداول (بيكبّر CLAUDE.md والـ skills، وما بيضبط مع العربي)
 *.md
+
+# مصادر التصميم (canvas) — مرجع فقط، لا تُفرمت
+docs/design/canvas

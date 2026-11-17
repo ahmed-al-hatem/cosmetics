@@ -4,7 +4,7 @@ Online store for a physical cosmetics shop in Turkey: beauty products, medical/p
 The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs living in Turkey.
 
 > Read this whole file before any task. The decisions here are **fixed** — don't propose alternatives unless asked.
-> Then read `docs/PROJECT-BRIEF.md` (goal, status) and `docs/ROADMAP.md` (remaining phases).
+> Then read `docs/PROJECT-BRIEF.md` (goal, status) and `docs/ROADMAP.md` (remaining phases, one session each). UI work: `docs/design/README.md` first.
 
 ---
 
@@ -69,7 +69,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 | `db-change` | Any change to `src/db/schema.ts` |
 | `admin-action` | Any admin dashboard feature that reads or changes data |
 | `client-state` | The cart store/hooks, any react-hook-form form, or UI that shows an `ActionResult` |
-| `frontend-design` | **Once**, in the UI-foundation session, to define the visual identity → record the result in `DESIGN.md`. Afterwards follow `DESIGN.md`, not the skill |
+| `frontend-design` | **Once**, in roadmap session 5.1, to turn the owner's design (`docs/design/`) into `DESIGN.md`. Afterwards follow `DESIGN.md`, not the skill. `docs/design/reference-iherb.md` is another store's look — inspiration only, never the identity |
 
 ## Project structure
 

@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نموذج المتجر التفاعلي</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1558A6}a:hover{color:#004588}
+button,input,select,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #1558A6;outline-offset:2px}
+.noscroll::-webkit-scrollbar{display:none}
+.noscroll>*{flex-shrink:0}
+.sk{background:linear-gradient(100deg,#E9ECEB 40%,#F6F8F7 50%,#E9ECEB 60%);background-size:200% 100%;animation:shim 1.3s linear infinite}
+.spin{animation:rot .9s linear infinite}
+button,a{transition:transform .12s ease,background-color .18s ease,border-color .18s ease,color .18s ease}
+button:not(:disabled):active{transform:scale(.96)}
+.tile svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.tile:active svg{transform:scale(1.1)}
+.screen{animation:fadeUp .3s cubic-bezier(.2,.8,.2,1) both}
+.stagger>*{animation:fadeUp .4s cubic-bezier(.2,.8,.2,1) both}
+.stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.1s}.stagger>*:nth-child(4){animation-delay:.15s}.stagger>*:nth-child(5){animation-delay:.2s}.stagger>*:nth-child(6){animation-delay:.25s}
+.pop{animation:popin .24s cubic-bezier(.2,.9,.3,1.2) both}
+.rise{animation:fadeUp .26s cubic-bezier(.2,.8,.2,1) both}
+.sheet{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1) both}
+.fade{animation:fadeIn .2s ease both}
+.bump0{animation:bumpA .35s cubic-bezier(.2,.9,.3,1.4)}.bump1{animation:bumpB .35s cubic-bezier(.2,.9,.3,1.4)}
+.pulse{animation:pulse 1.8s ease-out infinite}
+.float{animation:floaty 7s ease-in-out infinite}.float2{animation:floaty 9s ease-in-out infinite reverse}
+.popc{animation:popin .35s cubic-bezier(.2,.9,.3,1.4) both}
+.draw path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .45s .25s ease forwards}
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes popin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes bumpA{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(15,107,92,.45)}100%{box-shadow:0 0 0 10px rgba(15,107,92,0)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.sk,.screen,.stagger>*,.pop,.rise,.sheet,.fade,.bump0,.bump1,.pulse,.float,.float2,.popc{animation:none}.draw path{animation:none;stroke-dashoffset:0}.spin{animation-duration:2s}button:not(:disabled):active{transform:none}}
+</style>
+</helmet>
+<div dir="rtl" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFFFF; color: #181B1F; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 14px; line-height: 20px;">
+
+<div style="position: absolute; top: 0; inset-inline: 0; z-index: 3;">
+<div style="height: 40px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #181B1F;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>شحن مجاني فوق <span dir="ltr">1,500 ₺</span></div>
+<div role="group" aria-label="عملة العرض" style="display: flex; border: 1px solid #CCCCCC; border-radius: 999px; overflow: hidden;">
+<button onClick="{{setTry}}" aria-pressed="{{isTry}}" style="min-width: 44px; height: 30px; border: 0; cursor: pointer; font-size: 13px; font-weight: 700; background: {{tryBg}}; color: {{tryFg}};">₺</button>
+<button onClick="{{setUsd}}" aria-pressed="{{isUsd}}" style="min-width: 44px; height: 30px; border: 0; cursor: pointer; font-size: 13px; font-weight: 700; background: {{usdBg}}; color: {{usdFg}};">$</button>
+</div>
+</div>
+<div style="height: 56px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: {{brand}}; color: #FFFFFF; box-shadow: 0 2px 8px rgba(106,115,129,.12);">
+<div style="display: flex; align-items: center; gap: 4px; min-width: 0;">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{false}}"><button onClick="{{back}}" aria-label="رجوع" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></sc-if>
+<sc-if value="{{isHome}}" hint-placeholder-val="{{true}}"><div dir="ltr" style="padding-inline: 8px; font-size: 20px; font-weight: 700;">SAM Kozmetik</div></sc-if>
+<sc-if value="{{showBack}}" hint-placeholder-val="{{false}}"><div style="font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{title}}</div></sc-if>
+</div>
+<button onClick="{{goCart}}" aria-label="{{cartAria}}" style="position: relative; width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20" r="1.3"></circle><circle cx="17" cy="20" r="1.3"></circle></svg><sc-if value="{{hasCount}}" hint-placeholder-val="{{true}}"><span class="{{badgeCls}}" style="position: absolute; top: 2px; inset-inline-end: 0; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #FFFFFF; color: #181B1F; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{cartCount}}</span></sc-if></button>
+</div>
+<sc-if value="{{offline}}" hint-placeholder-val="{{false}}"><div role="status" style="min-height: 40px; padding: 8px 12px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: #FFF4DB; color: #5C3F00; font-size: 13px; border-bottom: 1px solid #E8D29A;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M5 12a10 10 0 0 1 4-2.6"></path><path d="M19 12a10 10 0 0 0-5-3"></path><path d="M8.5 15.5a5 5 0 0 1 7 0"></path><path d="M12 19h.01"></path></svg>لا يوجد اتصال بالإنترنت. سلتك محفوظة على جهازك.</div></sc-if>
+</div>
+
+<div style="position: absolute; top: {{stageTop}}; inset-inline: 0; bottom: {{stageBottom}};">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{true}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 12px 0 24px;">
+<form onSubmit="{{submitSearch}}" role="search" style="margin: 0 12px; position: relative;">
+<label for="q-home" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">ابحث عن منتج</label>
+<input id="q-home" type="search" value="{{q}}" onChange="{{setQ}}" placeholder="ابحث عن منتج أو ماركة" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 16px; padding-inline-end: 52px; border: 1px solid #CCCCCC; border-radius: 999px; background: #FFFFFF; color: #181B1F; font-size: 14px;">
+<button type="submit" aria-label="بحث" style="position: absolute; top: 2px; inset-inline-end: 2px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: {{brand}}; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+</form>
+<div style="position: relative; overflow: hidden; margin: 0 12px; padding: 22px 18px; border-radius: 20px; background: {{brand}}; color: #FFFFFF; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;">
+<span class="float" aria-hidden="true" style="position: absolute; inset-inline-end: -36px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.10);"></span>
+<span class="float2" aria-hidden="true" style="position: absolute; inset-inline-end: 48px; bottom: -56px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.08);"></span>
+<div style="position: relative; padding: 3px 10px; border-radius: 999px; background: #FFFFFF; color: #181B1F; font-size: 12px; font-weight: 700;">عرض الأسبوع</div>
+<h1 style="position: relative; margin: 0; font-size: 24px; line-height: 32px; font-weight: 700;"><span style="display: block; font-size: 40px; line-height: 46px;">خصم <span dir="ltr">15%</span></span>على سيروم فيتامين سي</h1>
+<p style="position: relative; margin: 0; font-size: 14px; color: #FFFFFF;">العرض ساري حتى نفاد الكمية.</p>
+<button onClick="{{openPromo}}" style="position: relative; margin-top: 6px; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: #FFFFFF; color: #181B1F; font-size: 15px; font-weight: 700; cursor: pointer;">تسوّق العرض</button>
+</div>
+<section style="display: flex; flex-direction: column; gap: 12px;">
+<h2 style="margin: 0 12px; font-size: 18px; line-height: 24px; font-weight: 700;">التصنيفات</h2>
+<div class="noscroll" style="display: flex; gap: 12px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{homeCats}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" style="flex: none; width: 76px; border: 0; background: transparent; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #181B1F;">
+<span style="width: 72px; height: 72px; border-radius: 50%; background: {{c.bg}}; display: flex; align-items: center; justify-content: center; color: {{c.fg}};"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg></span>
+<span style="font-size: 13px; line-height: 18px; text-align: center;">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px;">
+<div style="margin: 0 12px; display: flex; align-items: baseline; justify-content: space-between;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">منتجات مميزة</h2>
+<button onClick="{{goList}}" style="min-height: 44px; border: 0; background: transparent; color: #1558A6; font-size: 14px; text-decoration: underline; cursor: pointer;">عرض الكل</button>
+</div>
+<div class="noscroll" style="display: flex; gap: 12px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{featured}}" as="p" hint-placeholder-count="3">
+<article style="flex: none; width: 164px; display: flex; flex-direction: column; gap: 6px;">
+<button class="tile" onClick="{{p.open}}" aria-label="{{p.name}}" style="position: relative; height: 150px; border: 0; border-radius: 12px; background: {{p.tileBg}}; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{p.tileFg}};"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path><path d="M8 12h8"></path></svg><sc-if value="{{p.hasFlag}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #C62A12; color: #FFFFFF; font-size: 12px; font-weight: 700;">{{p.flag}}</span></sc-if><sc-if value="{{p.oos}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #3D4247; color: #FFFFFF; font-size: 12px; font-weight: 700;">غير متوفر</span></sc-if></button>
+<div style="font-size: 14px; line-height: 20px; height: 40px; overflow: hidden; color: #2B2F33;">{{p.name}}</div>
+<div style="display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;"><span dir="ltr" style="font-size: 17px; font-weight: 700; color: {{p.priceColor}};">{{p.main}}</span><sc-if value="{{p.hasOld}}" hint-placeholder-val="{{false}}"><s dir="ltr" style="font-size: 13px; color: #5F6368;">{{p.old}}</s></sc-if></div>
+<div dir="ltr" style="font-size: 12px; color: #5F6368; text-align: right;">{{p.alt}}</div>
+<button onClick="{{p.add}}" disabled="{{p.oos}}" style="height: 44px; border: 0; border-radius: 12px; background: {{p.btnBg}}; color: {{p.btnFg}}; font-size: 14px; font-weight: 700; cursor: {{p.cursor}};">{{p.btnLabel}}</button>
+</article>
+</sc-for>
+</div>
+</section>
+<section style="margin: 0 12px; padding: 12px; border-radius: 12px; background: #EEF3F1; display: flex; flex-direction: column; gap: 8px;">
+<div style="min-height: 48px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>شحن لكل ولايات تركيا</div>
+<div style="min-height: 48px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M3 10h18"></path></svg>الدفع بحوالة بنكية أو عبر واتساب</div>
+<div style="min-height: 48px; padding: 0 12px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>تتبّع طلبك برابط خاص بدون حساب</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 0 24px;">
+<form onSubmit="{{submitSearch}}" role="search" style="margin: 0 12px; position: relative;">
+<label for="q-list" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">ابحث عن منتج</label>
+<input id="q-list" type="search" value="{{q}}" onChange="{{setQ}}" placeholder="ابحث عن منتج أو ماركة" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 16px; border: 1px solid #CCCCCC; border-radius: 999px; background: #FFFFFF; color: #181B1F; font-size: 14px;">
+</form>
+<div class="noscroll" role="group" aria-label="التصنيف" style="display: flex; gap: 8px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="flex: none; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: {{c.fw}}; cursor: pointer;">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="margin: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 8px;"><label for="sort" style="font-size: 13px; color: #5F6368;">الترتيب</label><select id="sort" value="{{sort}}" onChange="{{setSort}}" style="height: 44px; padding: 0 8px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #181B1F; font-size: 14px;"><option value="new">الأحدث</option><option value="asc">السعر: الأقل أولاً</option><option value="desc">السعر: الأعلى أولاً</option></select></div>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;"><input type="checkbox" checked="{{inStock}}" onChange="{{toggleInStock}}" style="width: 20px; height: 20px; accent-color: {{brand}};">المتوفر فقط</label>
+</div>
+<div aria-live="polite" style="margin: 0 12px; font-size: 13px; color: #5F6368;">{{countText}}</div>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+<div aria-busy="true" aria-label="جارٍ تحميل المنتجات" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; padding: 0 12px;">
+<sc-for list="{{sk4}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px;"><div class="sk" style="height: 150px; border-radius: 12px;"></div><div class="sk" style="height: 14px; border-radius: 4px;"></div><div class="sk" style="height: 14px; width: 70%; border-radius: 4px;"></div><div class="sk" style="height: 18px; width: 45%; border-radius: 4px;"></div><div class="sk" style="height: 44px; border-radius: 12px;"></div></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showGrid}}" hint-placeholder-val="{{true}}">
+<div class="stagger" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; padding: 0 12px;">
+<sc-for list="{{list}}" as="p" hint-placeholder-count="4">
+<article style="display: flex; flex-direction: column; gap: 6px;">
+<button class="tile" onClick="{{p.open}}" aria-label="{{p.name}}" style="position: relative; height: 150px; border: 0; border-radius: 12px; background: {{p.tileBg}}; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{p.tileFg}};"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path><path d="M8 12h8"></path></svg><sc-if value="{{p.hasFlag}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #C62A12; color: #FFFFFF; font-size: 12px; font-weight: 700;">{{p.flag}}</span></sc-if><sc-if value="{{p.oos}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #3D4247; color: #FFFFFF; font-size: 12px; font-weight: 700;">غير متوفر</span></sc-if></button>
+<div style="font-size: 12px; color: #5F6368;">{{p.catLabel}}</div>
+<div style="font-size: 14px; line-height: 20px; height: 40px; overflow: hidden; color: #2B2F33;">{{p.name}}</div>
+<div style="display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;"><span dir="ltr" style="font-size: 17px; font-weight: 700; color: {{p.priceColor}};">{{p.main}}</span><sc-if value="{{p.hasOld}}" hint-placeholder-val="{{false}}"><s dir="ltr" style="font-size: 13px; color: #5F6368;">{{p.old}}</s></sc-if></div>
+<div dir="ltr" style="font-size: 12px; color: #5F6368; text-align: right;">{{p.alt}}</div>
+<button onClick="{{p.add}}" disabled="{{p.oos}}" style="height: 44px; border: 0; border-radius: 12px; background: {{p.btnBg}}; color: {{p.btnFg}}; font-size: 14px; font-weight: 700; cursor: {{p.cursor}};">{{p.btnLabel}}</button>
+</article>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{listEmpty}}" hint-placeholder-val="{{false}}">
+<div style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span style="width: 96px; height: 96px; border-radius: 50%; background: #F4F6F5; display: flex; align-items: center; justify-content: center; color: #6B7075;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path><path d="M8.5 11h5"></path></svg></span>
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">ما لقينا منتجات مطابقة</h2>
+<p style="margin: 0; color: #5F6368;">{{emptyText}}</p>
+<button onClick="{{clearFilters}}" style="height: 48px; padding: 0 20px; border: 1px solid {{brand}}; border-radius: 12px; background: #FFFFFF; color: {{brand}}; font-size: 16px; font-weight: 700; cursor: pointer;">امسح البحث والفلاتر</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isProduct}}" hint-placeholder-val="{{false}}">
+<div class="screen" style="position: absolute; inset: 0; display: flex; flex-direction: column;">
+<div class="noscroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 20px;">
+<nav aria-label="مسار التصفح" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5F6368;"><button onClick="{{goHome}}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #1558A6; font-size: 13px; text-decoration: underline; cursor: pointer;">الرئيسية</button><span aria-hidden="true">/</span><button onClick="{{pv.goCat}}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #1558A6; font-size: 13px; text-decoration: underline; cursor: pointer;">{{pv.catLabel}}</button></nav>
+<div style="position: relative; height: 220px; border-radius: 16px; background: {{pv.tileBg}}; display: flex; align-items: center; justify-content: center; color: {{pv.tileFg}};"><svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="صورة المنتج"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path><path d="M8 12h8"></path></svg><sc-if value="{{pv.hasFlag}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 4px 10px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #C62A12; color: #FFFFFF; font-size: 13px; font-weight: 700;">{{pv.flag}}</span></sc-if></div>
+<div role="group" aria-label="صور المنتج" style="display: flex; align-items: center; gap: 8px;">
+<sc-for list="{{pv.thumbs}}" as="t" hint-placeholder-count="4">
+<button onClick="{{t.pick}}" aria-label="{{t.aria}}" aria-pressed="{{t.on}}" style="width: 60px; height: 60px; border-radius: 12px; border: {{t.bd}}; background: {{pv.tileBg}}; color: {{pv.tileFg}}; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path></svg></button>
+</sc-for>
+<span style="margin-inline-start: auto; padding: 2px 10px; border-radius: 999px; background: rgba(0,0,0,.6); color: #FFFFFF; font-size: 12px;"><span dir="ltr">{{pv.imgText}}</span></span>
+</div>
+<h1 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">{{pv.name}}</h1>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: {{pv.statusFg}};"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{pv.statusFg}};"></span>{{pv.statusText}}</div>
+<button onClick="{{pv.share}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #1558A6; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"></circle><circle cx="17" cy="6" r="2.5"></circle><circle cx="17" cy="18" r="2.5"></circle><path d="M8.2 10.8l6.6-3.6"></path><path d="M8.2 13.2l6.6 3.6"></path></svg>مشاركة</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span dir="ltr" style="font-size: 24px; line-height: 30px; font-weight: 700; color: {{pv.priceColor}};">{{pv.main}}</span><sc-if value="{{pv.hasOld}}" hint-placeholder-val="{{false}}"><s dir="ltr" style="font-size: 15px; color: #5F6368;">{{pv.old}}</s></sc-if></div>
+<div style="font-size: 13px; color: #5F6368;"><span dir="ltr">{{pv.alt}}</span> · الدفع بالليرة التركية</div>
+</div>
+<sc-if value="{{pv.hasVariants}}" hint-placeholder-val="{{false}}">
+<div role="group" aria-label="الحجم" style="display: flex; flex-direction: column; gap: 8px;">
+<div style="font-size: 14px; font-weight: 700;">الحجم</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+<sc-for list="{{pv.variants}}" as="v" hint-placeholder-count="2">
+<button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="min-width: 104px; min-height: 64px; padding: 8px 12px; border-radius: 12px; border: {{v.bd}}; background: {{v.bg}}; color: #181B1F; cursor: pointer; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: start;"><span style="font-size: 13px;">{{v.label}}</span><span dir="ltr" style="font-size: 14px; font-weight: 700;">{{v.price}}</span><sc-if value="{{v.oos}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #5F6368;">غير متوفر</span></sc-if></button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{pv.low}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00; font-size: 14px; display: flex; gap: 8px; align-items: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg>{{pv.lowText}}</div></sc-if>
+<sc-if value="{{pv.oos}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: #F0F0F0; color: #2B2F33; font-size: 14px;">هذا الخيار غير متوفر حالياً. جرّب حجماً آخر أو اسألنا عن موعد التوفر.</div></sc-if>
+<sc-if value="{{pv.inStock}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+<div style="font-size: 14px; font-weight: 700;">الكمية</div>
+<div style="display: flex; align-items: center; justify-content: space-between; width: 148px; height: 48px; padding: 0 2px; box-sizing: border-box; border: 1px solid #CCCCCC; border-radius: 999px;">
+<button onClick="{{pv.dec}}" disabled="{{pv.decOff}}" aria-label="إنقاص الكمية" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{pv.decBg}}; color: {{pv.decFg}}; font-size: 22px; cursor: pointer;">−</button>
+<span aria-live="polite" style="font-size: 16px; font-weight: 700;">{{pv.qty}}</span>
+<button onClick="{{pv.inc}}" disabled="{{pv.incOff}}" aria-label="زيادة الكمية" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{pv.incBg}}; color: {{pv.incFg}}; font-size: 22px; cursor: pointer;">+</button>
+</div>
+</div>
+<sc-if value="{{pv.atMax}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: #5F6368;">هذه أقصى كمية متوفرة حالياً.</div></sc-if>
+</sc-if>
+<div style="padding: 4px 12px; border: 1px solid #E0E0E0; border-radius: 12px; display: flex; flex-direction: column;">
+<div style="min-height: 48px; padding: 8px 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #F0F0F0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="M3 6h11v10H3z"></path><path d="M14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg><span>الشحن <span dir="ltr">90 ₺</span>، ومجاني فوق <span dir="ltr">1,500 ₺</span></span></div>
+<div style="min-height: 48px; padding: 8px 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #F0F0F0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M3 10h18"></path></svg><span>الدفع بحوالة بنكية أو عبر واتساب، بدون بطاقة.</span></div>
+<div style="min-height: 48px; padding: 8px 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>منحجز لك الكمية 48 ساعة بعد تأكيد الطلب.</span></div>
+</div>
+<section style="display: flex; flex-direction: column; gap: 8px;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">معلومات أساسية</h2>
+<dl style="margin: 0; display: flex; flex-direction: column;">
+<sc-for list="{{pv.specs}}" as="sp" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F0F0F0;"><dt style="color: #5F6368;">{{sp.k}}</dt><dd style="margin: 0; text-align: end;">{{sp.v}}</dd></div>
+</sc-for>
+</dl>
+</section>
+<section style="display: flex; flex-direction: column; border-top: 1px solid #E0E0E0;">
+<sc-for list="{{pv.acc}}" as="a" hint-placeholder-count="4">
+<div style="border-bottom: 1px solid #E0E0E0;">
+<h2 style="margin: 0;"><button onClick="{{a.toggle}}" aria-expanded="{{a.open}}" style="width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; color: #181B1F; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: start;">{{a.title}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: {{a.rot}}; transition: transform .2s ease-in-out;"><path d="M6 9l6 6 6-6"></path></svg></button></h2>
+<sc-if value="{{a.open}}" hint-placeholder-val="{{false}}"><p class="rise" style="margin: 0; padding-bottom: 14px; color: #2B2F33; line-height: 24px;">{{a.body}}</p></sc-if>
+</div>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px; margin: 0 -12px;">
+<div style="margin: 0 12px; display: flex; align-items: baseline; justify-content: space-between;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">منتجات مشابهة</h2>
+<button onClick="{{pv.goCat}}" style="min-height: 44px; border: 0; background: transparent; color: #1558A6; font-size: 14px; text-decoration: underline; cursor: pointer;">عرض الكل</button>
+</div>
+<div class="noscroll" style="display: flex; gap: 12px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{pv.related}}" as="p" hint-placeholder-count="3">
+<article style="flex: none; width: 148px; display: flex; flex-direction: column; gap: 6px;">
+<button class="tile" onClick="{{p.open}}" aria-label="{{p.name}}" style="position: relative; height: 132px; border: 0; border-radius: 12px; background: {{p.tileBg}}; cursor: pointer; display: flex; align-items: center; justify-content: center; color: {{p.tileFg}};"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path><path d="M8 12h8"></path></svg><sc-if value="{{p.hasFlag}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #C62A12; color: #FFFFFF; font-size: 12px; font-weight: 700;">{{p.flag}}</span></sc-if><sc-if value="{{p.oos}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 0; inset-inline-start: 0; padding: 3px 8px; border-start-start-radius: 12px; border-end-end-radius: 12px; background: #3D4247; color: #FFFFFF; font-size: 12px; font-weight: 700;">غير متوفر</span></sc-if></button>
+<div style="font-size: 14px; line-height: 20px; height: 40px; overflow: hidden; color: #2B2F33;">{{p.name}}</div>
+<div style="display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;"><span dir="ltr" style="font-size: 16px; font-weight: 700; color: {{p.priceColor}};">{{p.main}}</span><sc-if value="{{p.hasOld}}" hint-placeholder-val="{{false}}"><s dir="ltr" style="font-size: 13px; color: #5F6368;">{{p.old}}</s></sc-if></div>
+<button onClick="{{p.add}}" disabled="{{p.oos}}" style="height: 44px; border: 1px solid {{p.relBd}}; border-radius: 12px; background: #FFFFFF; color: {{p.relFg}}; font-size: 14px; font-weight: 700; cursor: {{p.cursor}};">{{p.btnLabel}}</button>
+</article>
+</sc-for>
+</div>
+</section>
+</div>
+<div style="padding: 10px 12px 14px; border-top: 1px solid #E9EAE6; background: #FFFFFF; box-shadow: 0 -6px 20px rgba(24,27,31,.06); display: flex; flex-direction: column; gap: 8px;">
+<sc-if value="{{pv.hasInCart}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #3D4247;"><span>{{pv.inCartText}}</span><button onClick="{{goCart}}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #1558A6; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer;">عرض السلة</button></div></sc-if>
+<sc-if value="{{pv.inStock}}" hint-placeholder-val="{{true}}"><button onClick="{{pv.add}}" style="height: 48px; border: 0; border-radius: 12px; background: {{pv.addBg}}; color: {{pv.addFg}}; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">{{pv.addLabel}}<sc-if value="{{pv.notJust}}" hint-placeholder-val="{{true}}"><span aria-hidden="true">·</span><span dir="ltr">{{pv.lineTotal}}</span></sc-if></button></sc-if>
+<sc-if value="{{pv.oos}}" hint-placeholder-val="{{false}}"><button disabled="{{pv.oos}}" style="height: 48px; border: 0; border-radius: 12px; background: #EDEDED; color: #5F6368; font-size: 16px; font-weight: 700;">غير متوفر حالياً</button><button onClick="{{askWhatsapp}}" style="height: 48px; border: 1px solid {{brand}}; border-radius: 12px; background: #FFFFFF; color: {{brand}}; font-size: 16px; font-weight: 700; cursor: pointer;">اسأل عن التوفر عبر واتساب</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCart}}" hint-placeholder-val="{{false}}">
+<div class="screen" style="position: absolute; inset: 0; display: flex; flex-direction: column;">
+<sc-if value="{{cartEmpty}}" hint-placeholder-val="{{false}}">
+<div style="flex: 1; padding: 56px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;">
+<span style="width: 104px; height: 104px; border-radius: 50%; background: #F4F6F5; display: flex; align-items: center; justify-content: center; color: #6B7075;"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20" r="1.3"></circle><circle cx="17" cy="20" r="1.3"></circle></svg></span>
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700;">سلتك فاضية</h1>
+<p style="margin: 0; color: #5F6368;">أضف منتجات للسلة وبتلاقيها هون.</p>
+<button onClick="{{goList}}" style="height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">تصفّح المنتجات</button>
+</div>
+</sc-if>
+<sc-if value="{{cartFull}}" hint-placeholder-val="{{true}}">
+<div class="noscroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px;">
+<sc-if value="{{cartNote}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 10px 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg><span style="flex: 1;">حدّثنا سلتك حسب الكمية المتوفرة. راجعها قبل المتابعة.</span><button onClick="{{closeNote}}" aria-label="إغلاق التنبيه" style="flex: none; width: 44px; height: 44px; margin: -12px; border: 0; background: transparent; color: #5C3F00; cursor: pointer; font-size: 18px;">×</button></div></sc-if>
+<div style="padding: 12px; border-radius: 12px; background: {{brandTint}}; display: flex; flex-direction: column; gap: 8px;">
+<sc-if value="{{freeNot}}" hint-placeholder-val="{{true}}"><div>أضف بقيمة <strong dir="ltr">{{freeLeft}}</strong> وبيصير الشحن مجاني.</div></sc-if>
+<sc-if value="{{freeYes}}" hint-placeholder-val="{{false}}"><div style="display: flex; gap: 8px; align-items: center; font-weight: 700;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>طلبك مؤهل للشحن المجاني.</div></sc-if>
+<div role="progressbar" aria-label="التقدم نحو الشحن المجاني" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{freePct}}" style="height: 8px; border-radius: 999px; background: #FFFFFF; overflow: hidden;"><div style="height: 100%; width: {{freeWidth}}; background: {{brand}}; border-radius: 999px; transition: width .3s ease-in-out;"></div></div>
+</div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="2">
+<div style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #E0E0E0;">
+<div style="flex: none; width: 72px; height: 72px; border-radius: 12px; background: {{l.tileBg}}; display: flex; align-items: center; justify-content: center; color: {{l.tileFg}};"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between; gap: 8px;"><div style="font-size: 14px; color: #2B2F33;">{{l.name}}</div><div dir="ltr" style="flex: none; font-size: 16px; font-weight: 700;">{{l.total}}</div></div>
+<div style="font-size: 12px; color: #5F6368;">{{l.meta}}</div>
+<div style="display: flex; align-items: center; justify-content: space-between;">
+<div style="display: flex; align-items: center; justify-content: space-between; width: 132px; height: 46px; padding: 0 1px; box-sizing: border-box; border: 1px solid #CCCCCC; border-radius: 999px;">
+<button onClick="{{l.dec}}" aria-label="إنقاص الكمية" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #181B1F; font-size: 22px; cursor: pointer;">−</button>
+<span aria-live="polite" style="font-size: 16px; font-weight: 700;">{{l.qty}}</span>
+<button onClick="{{l.inc}}" disabled="{{l.incOff}}" aria-label="زيادة الكمية" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{l.incBg}}; color: {{l.incFg}}; font-size: 22px; cursor: pointer;">+</button>
+</div>
+<button onClick="{{l.remove}}" aria-label="{{l.removeAria}}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #5F6368; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg></button>
+</div>
+<sc-if value="{{l.atMax}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: #5C3F00;">هذه أقصى كمية متوفرة.</div></sc-if>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; justify-content: space-between;"><span style="color: #5F6368;">مجموع المنتجات</span><span dir="ltr">{{subtotal}}</span></div>
+<div style="display: flex; justify-content: space-between;"><span style="color: #5F6368;">الشحن</span><span>{{shipText}}</span></div>
+</div>
+</div>
+<div style="padding: 10px 12px 14px; border-top: 1px solid #E9EAE6; background: #FFFFFF; box-shadow: 0 -6px 20px rgba(24,27,31,.06); display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 16px; font-weight: 700;">الإجمالي</span><span><span dir="ltr" style="font-size: 20px; font-weight: 700;">{{total}}</span> <span dir="ltr" style="font-size: 12px; color: #5F6368;">{{totalAlt}}</span></span></div>
+<button onClick="{{goCheckout}}" style="height: 48px; border: 0; border-radius: 12px; background: #F5A000; color: #2B1700; font-size: 16px; font-weight: 700; cursor: pointer;">إتمام الطلب</button>
+<div style="font-size: 12px; color: #5F6368; text-align: center;">الدفع بحوالة بنكية أو عبر واتساب. منحجز منتجاتك 48 ساعة بعد التأكيد.</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isCheckout}}" hint-placeholder-val="{{false}}">
+<form class="screen" onSubmit="{{submit}}" style="position: absolute; inset: 0; display: flex; flex-direction: column; margin: 0;">
+<div class="noscroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 16px 12px 20px;">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 12px;">
+<legend style="padding: 0; margin-bottom: 12px; font-size: 18px; line-height: 24px; font-weight: 700;">1. بيانات التواصل</legend>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="f-name" style="font-size: 14px; font-weight: 700;">الاسم الكامل</label>
+<input id="f-name" value="{{f.name}}" onChange="{{setName}}" onBlur="{{blurName}}" autocomplete="name" aria-invalid="{{e.hasName}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{e.nameBd}}; border-radius: 12px; background: #FFFFFF; color: #181B1F; font-size: 16px;">
+<sc-if value="{{e.hasName}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.name}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="f-phone" style="font-size: 14px; font-weight: 700;">رقم الهاتف</label>
+<div dir="ltr" style="display: flex; height: 48px; border: 1px solid {{e.phoneBd}}; border-radius: 12px; overflow: hidden; background: #FFFFFF;">
+<span style="padding: 0 12px; display: flex; align-items: center; background: #F5F5F5; border-right: 1px solid #CCCCCC; font-size: 16px; color: #2B2F33;">+90</span>
+<input id="f-phone" dir="ltr" type="tel" inputmode="numeric" value="{{f.phone}}" onChange="{{setPhone}}" onBlur="{{blurPhone}}" placeholder="5XX XXX XX XX" autocomplete="tel-national" aria-invalid="{{e.hasPhone}}" aria-describedby="f-phone-hint" style="flex: 1; min-width: 0; border: 0; padding: 0 12px; font-size: 16px; color: #181B1F; background: transparent;">
+</div>
+<sc-if value="{{e.noPhone}}" hint-placeholder-val="{{true}}"><div id="f-phone-hint" style="font-size: 13px; color: #5F6368;">منتواصل معك عليه لتأكيد الطلب والشحن.</div></sc-if>
+<sc-if value="{{e.hasPhone}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.phone}}</div></sc-if>
+</div>
+</fieldset>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 12px;">
+<legend style="padding: 0; margin-bottom: 12px; font-size: 18px; line-height: 24px; font-weight: 700;">2. عنوان التوصيل</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="f-il" style="font-size: 14px; font-weight: 700;">الولاية (İl)</label>
+<select id="f-il" value="{{f.il}}" onChange="{{setIl}}" onBlur="{{blurIl}}" aria-invalid="{{e.hasIl}}" style="height: 48px; padding: 0 8px; border: 1px solid {{e.ilBd}}; border-radius: 12px; background: #FFFFFF; color: #181B1F; font-size: 16px;"><option value="">اختر</option><option value="İstanbul">İstanbul</option><option value="Bursa">Bursa</option><option value="Gaziantep">Gaziantep</option><option value="Mersin">Mersin</option></select>
+<sc-if value="{{e.hasIl}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.il}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="f-ilce" style="font-size: 14px; font-weight: 700;">المنطقة (İlçe)</label>
+<select id="f-ilce" value="{{f.ilce}}" onChange="{{setIlce}}" disabled="{{ilceOff}}" aria-invalid="{{e.hasIlce}}" style="height: 48px; padding: 0 8px; border: 1px solid {{e.ilceBd}}; border-radius: 12px; background: {{ilceBg}}; color: #181B1F; font-size: 16px;"><option value="">{{ilcePh}}</option><option value="Başakşehir" hidden="{{hd.ist}}" disabled="{{hd.ist}}">Başakşehir</option><option value="Esenyurt" hidden="{{hd.ist}}" disabled="{{hd.ist}}">Esenyurt</option><option value="Fatih" hidden="{{hd.ist}}" disabled="{{hd.ist}}">Fatih</option><option value="Nilüfer" hidden="{{hd.bur}}" disabled="{{hd.bur}}">Nilüfer</option><option value="Osmangazi" hidden="{{hd.bur}}" disabled="{{hd.bur}}">Osmangazi</option><option value="Şahinbey" hidden="{{hd.gaz}}" disabled="{{hd.gaz}}">Şahinbey</option><option value="Şehitkamil" hidden="{{hd.gaz}}" disabled="{{hd.gaz}}">Şehitkamil</option><option value="Akdeniz" hidden="{{hd.mer}}" disabled="{{hd.mer}}">Akdeniz</option><option value="Mezitli" hidden="{{hd.mer}}" disabled="{{hd.mer}}">Mezitli</option></select>
+<sc-if value="{{e.hasIlce}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.ilce}}</div></sc-if>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="f-addr" style="font-size: 14px; font-weight: 700;">العنوان بالتفصيل</label>
+<textarea id="f-addr" rows="3" value="{{f.addr}}" onChange="{{setAddr}}" onBlur="{{blurAddr}}" placeholder="الحي، الشارع، رقم البناء والشقة" autocomplete="street-address" aria-invalid="{{e.hasAddr}}" style="box-sizing: border-box; padding: 10px 12px; border: 1px solid {{e.addrBd}}; border-radius: 12px; background: #FFFFFF; color: #181B1F; font-size: 16px; line-height: 24px; resize: none;"></textarea>
+<sc-if value="{{e.hasAddr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.addr}}</div></sc-if>
+</div>
+</fieldset>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;">
+<legend style="padding: 0; margin-bottom: 12px; font-size: 18px; line-height: 24px; font-weight: 700;">3. طريقة الدفع</legend>
+<sc-for list="{{pays}}" as="o" hint-placeholder-count="2">
+<label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; border: {{o.bd}}; background: {{o.bg}}; cursor: pointer;">
+<input type="radio" name="pay" checked="{{o.on}}" onChange="{{o.pick}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: {{brand}};">
+<span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 700;">{{o.label}}</span><span style="font-size: 13px; color: #3D4247;">{{o.desc}}</span></span>
+</label>
+</sc-for>
+</fieldset>
+<div style="padding: 12px; border-radius: 12px; background: #FAFAF8; border: 1px solid #E9EAE6; display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; justify-content: space-between;"><span style="color: #5F6368;">{{sumLabel}}</span><span dir="ltr">{{subtotal}}</span></div>
+<div style="display: flex; justify-content: space-between;"><span style="color: #5F6368;">الشحن</span><span>{{shipText}}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid #E0E0E0;"><span style="font-size: 16px; font-weight: 700;">الإجمالي</span><span><span dir="ltr" style="font-size: 20px; font-weight: 700;">{{total}}</span> <span dir="ltr" style="font-size: 12px; color: #5F6368;">{{totalAlt}}</span></span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label style="display: flex; gap: 10px; align-items: flex-start; min-height: 44px; cursor: pointer;"><input id="f-consent" type="checkbox" checked="{{f.consent}}" onChange="{{toggleConsent}}" aria-invalid="{{e.hasConsent}}" style="flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: {{brand}};"><span>قرأت وأوافق على <a href="#">عقد البيع عن بعد</a> و<a href="#">نموذج المعلومات المسبقة</a> و<a href="#">نص KVKK</a>.</span></label>
+<sc-if value="{{e.hasConsent}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; color: #B3240F;">{{e.consent}}</div></sc-if>
+</div>
+</div>
+<div style="padding: 10px 12px 14px; border-top: 1px solid #E9EAE6; background: #FFFFFF; box-shadow: 0 -6px 20px rgba(24,27,31,.06); display: flex; flex-direction: column; gap: 8px;">
+<sc-if value="{{e.any}}" hint-placeholder-val="{{false}}"><div role="alert" style="display: flex;"><button type="button" onClick="{{focusFirst}}" style="flex: 1; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: #FDECE9; color: #8E1B0B; font-size: 13px; display: flex; gap: 8px; align-items: center; cursor: pointer; text-align: start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6"></path><path d="M12 16.5v.5"></path></svg><span style="flex: 1;">{{e.summary}}</span><span style="font-weight: 700; text-decoration: underline;">اعرض الأول</span></button></div></sc-if>
+<button type="submit" disabled="{{submitting}}" style="height: 48px; border: 0; border-radius: 12px; background: #F5A000; color: #2B1700; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;"><sc-if value="{{submitting}}" hint-placeholder-val="{{false}}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if>{{submitLabel}}<sc-if value="{{notSubmitting}}" hint-placeholder-val="{{true}}"><span aria-hidden="true">·</span><span dir="ltr">{{total}}</span></sc-if></button>
+</div>
+</form>
+</sc-if>
+
+<sc-if value="{{isOrder}}" hint-placeholder-val="{{false}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px 28px;">
+<div style="padding: 16px; border-radius: 12px; background: {{brandTint}}; display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; align-items: center; gap: 8px;"><span class="popc" style="width: 28px; height: 28px; border-radius: 50%; background: {{brand}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center;"><svg class="draw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><h1 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">استلمنا طلبك</h1></div>
+<div>رقم الطلب <strong dir="ltr">{{ord.no}}</strong> · الإجمالي <strong dir="ltr">{{ord.total}}</strong></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;"><span style="font-size: 13px; color: #3D4247;">احفظ الرابط لمتابعة طلبك بأي وقت.</span><button onClick="{{copyLink}}" style="flex: none; height: 44px; padding: 0 14px; border: 1px solid {{brand}}; border-radius: 12px; background: #FFFFFF; color: {{brand}}; font-size: 14px; font-weight: 700; cursor: pointer;">انسخ رابط الطلب</button></div>
+</div>
+<div role="status" style="padding: 10px 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>المنتجات محجوزة لك لمدة 48 ساعة. بعدها يُلغى الطلب تلقائياً إذا ما وصلنا الدفع.</span></div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column;">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<li style="display: flex; gap: 12px; min-height: 52px;">
+<span style="flex: none; display: flex; flex-direction: column; align-items: center;"><span class="{{s.cls}}" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{s.bd}}; background: {{s.bg}};"></span><span style="flex: 1; width: 2px; background: {{s.line}};"></span></span>
+<span style="display: flex; flex-direction: column; padding-bottom: 12px;"><span style="font-size: 15px; font-weight: {{s.fw}}; color: {{s.fg}};">{{s.label}}</span><span style="font-size: 13px; color: #5F6368;">{{s.sub}}</span></span>
+</li>
+</sc-for>
+</ol>
+<sc-if value="{{ord.bank}}" hint-placeholder-val="{{true}}">
+<section style="padding: 12px; border: 1px solid #CCCCCC; border-radius: 12px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">بيانات الحوالة</h2>
+<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #5F6368;">اسم المستلم</span><span>[اسم صاحب الحساب]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="color: #5F6368;">IBAN</span><span style="display: flex; align-items: center; gap: 4px;"><span dir="ltr">[IBAN المتجر]</span><button onClick="{{copyIban}}" aria-label="نسخ رقم الآيبان" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #1558A6; cursor: pointer; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: #5F6368;">المبلغ</span><strong dir="ltr">{{ord.total}}</strong></div>
+<div style="font-size: 13px; color: #5F6368;">اكتب رقم الطلب بخانة الوصف عند التحويل.</div>
+<sc-if value="{{rcNone}}" hint-placeholder-val="{{true}}"><button onClick="{{upload}}" style="height: 48px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"></path><path d="M8 9l4-4 4 4"></path><path d="M5 19h14"></path></svg>ارفع إشعار الحوالة</button><div style="font-size: 13px; color: #5F6368;">صورة أو PDF، بحجم أقصى 4 ميغابايت.</div></sc-if>
+<sc-if value="{{rcBusy}}" hint-placeholder-val="{{false}}"><div aria-busy="true" style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex; align-items: center; gap: 8px;"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>جارٍ رفع الإشعار…</div><div class="sk" style="height: 48px; border-radius: 12px;"></div></div></sc-if>
+<sc-if value="{{rcDone}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{brandTint}}; display: flex; gap: 8px; align-items: flex-start;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M5 12l5 5 9-10"></path></svg><span>وصلنا الإشعار وتوقّف عدّاد الإلغاء. منراجعه ومنبلغك بالنتيجة.</span></div></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{ord.wa}}" hint-placeholder-val="{{false}}">
+<section style="padding: 12px; border: 1px solid #CCCCCC; border-radius: 12px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">أكمل الطلب عبر واتساب</h2>
+<p style="margin: 0; color: #3D4247;">بتنفتح محادثة فيها رقم طلبك جاهز، ومنتفق فيها على الدفع.</p>
+<button onClick="{{askWhatsapp}}" style="height: 48px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">افتح واتساب</button>
+</section>
+</sc-if>
+<button onClick="{{goHome}}" style="height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #2B2F33; font-size: 16px; font-weight: 700; cursor: pointer;">متابعة التسوق</button>
+</div>
+</sc-if>
+<sc-if value="{{isTrack}}" hint-placeholder-val="{{false}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px 24px;">
+<sc-if value="{{hasOrder}}" hint-placeholder-val="{{false}}">
+<section style="padding: 12px; border: 1px solid #CCCCCC; border-radius: 12px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700;">آخر طلب من هذا الجهاز</h2>
+<div style="display: flex; justify-content: space-between; gap: 8px;"><span>رقم الطلب <strong dir="ltr">{{ord.no}}</strong></span><strong dir="ltr">{{ord.total}}</strong></div>
+<div style="align-self: flex-start; padding: 2px 10px; border-radius: 4px; background: #FFF4DB; color: #5C3F00; font-size: 13px; font-weight: 700;">{{ordStatus}}</div>
+<button onClick="{{openOrder}}" style="height: 48px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">افتح صفحة الطلب</button>
+</section>
+</sc-if>
+<form onSubmit="{{trackSubmit}}" style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; flex-direction: column; gap: 4px;"><h1 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700;">تتبّع طلبك</h1><p style="margin: 0; color: #5F6368;">اكتب رقم الطلب ورقم الهاتف اللي طلبت فيه. ما بتحتاج حساب.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="t-no" style="font-size: 14px; font-weight: 700;">رقم الطلب</label>
+<input id="t-no" dir="ltr" value="{{tno}}" onChange="{{setTno}}" placeholder="SK-00000" autocapitalize="characters" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #181B1F; font-size: 16px;">
+<div style="font-size: 13px; color: #5F6368;">بتلاقيه بصفحة التأكيد اللي ظهرت بعد إتمام الطلب.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<label for="t-phone" style="font-size: 14px; font-weight: 700;">رقم الهاتف</label>
+<div dir="ltr" style="display: flex; height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; overflow: hidden; background: #FFFFFF;">
+<span style="padding: 0 12px; display: flex; align-items: center; background: #F5F5F5; border-right: 1px solid #CCCCCC; font-size: 16px; color: #2B2F33;">+90</span>
+<input id="t-phone" dir="ltr" type="tel" inputmode="numeric" value="{{tphone}}" onChange="{{setTphone}}" placeholder="5XX XXX XX XX" style="flex: 1; min-width: 0; border: 0; padding: 0 12px; font-size: 16px; color: #181B1F; background: transparent;">
+</div>
+</div>
+<sc-if value="{{hasTrackErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 10px 12px; border-radius: 12px; background: #FDECE9; color: #8E1B0B;">{{trackErr}}</div></sc-if>
+<button type="submit" style="height: 48px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">تتبّع الطلب</button>
+</form>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{showNav}}" hint-placeholder-val="{{true}}">
+<nav aria-label="التنقل الرئيسي" style="position: absolute; z-index: 4; inset-inline: 0; bottom: 0; height: 64px; box-sizing: border-box; display: flex; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-top: 1px solid #E9EAE6;">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button onClick="{{t.go}}" aria-current="{{t.cur}}" style="position: relative; flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.fg}}; font-size: 12px; font-weight: {{t.fw}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;"><span style="width: 52px; height: 30px; border-radius: 999px; background: {{t.pill}}; display: flex; align-items: center; justify-content: center; transition: background-color .2s ease;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span>{{t.label}}<sc-if value="{{t.badge}}" hint-placeholder-val="{{false}}"><span class="{{badgeCls}}" style="position: absolute; top: 4px; inset-inline-start: 50%; margin-inline-start: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #C62A12; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{cartCount}}</span></sc-if></button>
+</sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
+<div class="rise" role="status" aria-live="polite" style="position: absolute; z-index: 5; inset-inline: 12px; bottom: {{toastBottom}}; min-height: 48px; padding: 4px 4px 4px 12px; padding-inline-start: 14px; padding-inline-end: 4px; box-sizing: border-box; border-radius: 12px; background: {{toastBg}}; color: #FFFFFF; display: flex; align-items: center; gap: 8px;">
+<span style="flex: 1; font-size: 14px;">{{toastText}}</span>
+<sc-if value="{{toastHasAction}}" hint-placeholder-val="{{false}}"><button onClick="{{toastAction}}" style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer;">{{toastActionLabel}}</button></sc-if>
+<button onClick="{{toastClose}}" aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;">×</button>
+</div>
+</sc-if>
+
+<sc-if value="{{confirmOn}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position: absolute; z-index: 6; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-end;">
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-title" style="width: 100%; box-sizing: border-box; padding: 20px 16px 20px; border-radius: 20px 20px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+<h2 id="cf-title" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">إزالة المنتج من السلة؟</h2>
+<p style="margin: 0; color: #3D4247;">{{confirmText}}</p>
+<div style="display: flex; gap: 8px;">
+<button onClick="{{confirmNo}}" style="flex: 1; height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #2B2F33; font-size: 16px; font-weight: 700; cursor: pointer;">إبقاء المنتج</button>
+<button onClick="{{confirmYes}}" style="flex: 1; height: 48px; border: 0; border-radius: 12px; background: #B3240F; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">إزالة</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{alertOn}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position: absolute; z-index: 7; inset: 0; padding: 24px; box-sizing: border-box; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center;">
+<div class="pop" role="alertdialog" aria-modal="true" aria-labelledby="al-title" aria-describedby="al-body" style="width: 100%; box-sizing: border-box; padding: 20px 16px 16px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #FFF4DB; color: #5C3F00; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg></span>
+<h2 id="al-title" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">{{alertTitle}}</h2>
+<p id="al-body" style="margin: 0; color: #3D4247; line-height: 22px;">{{alertBody}}</p>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<button onClick="{{alertPrimary}}" style="height: 48px; border: 0; border-radius: 12px; background: {{brand}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer;">{{alertPrimaryLabel}}</button>
+<sc-if value="{{alertHasSecondary}}" hint-placeholder-val="{{false}}"><button onClick="{{alertSecondary}}" style="height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; background: #FFFFFF; color: #2B2F33; font-size: 16px; font-weight: 700; cursor: pointer;">الرجوع للسلة</button></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#0F6B5C","options":["#0F6B5C","#9E3B5B","#4F6B3A","#8A5A12"],"section":"الهوية"},"scenario":{"editor":"enum","default":"none","options":["none","stock","price","network"],"section":"حالات الدفع"},"offline":{"editor":"boolean","default":false,"section":"حالات الدفع"},"start":{"editor":"enum","default":"home","options":["home","list","skeleton","noresults","product","oos","toast","cart","confirm","empty","checkout","errors","alert","order","track"],"section":"شاشة البداية"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {
+    screen: 'home', prev: 'home', loading: false, cat: 'all', inStock: false, q: '',
+    pid: 1, v: 0, qty: 1,
+    cart: [{ id: 1, v: 0, qty: 1 }, { id: 3, v: 0, qty: 2 }],
+    cur: 'TRY', added: null, img: 0, acc: 'desc', sort: 'new', tno: '', tphone: '', trackErr: '', toast: null, confirm: null, alert: null, cartNote: false,
+    f: { name: '', phone: '', il: '', ilce: '', addr: '', pay: 'bank', consent: false },
+    err: {}, submitting: false, order: null, receipt: 'none'
+  };
+
+  componentDidMount() { this.applyStart(this.props.start); }
+  componentDidUpdate(prev) { if (prev && prev.start !== this.props.start) this.applyStart(this.props.start); }
+  applyStart(st) {
+    const base = { screen: 'home', prev: 'home', loading: false, cat: 'all', inStock: false, q: '', pid: 1, v: 0, qty: 1, img: 0, acc: 'desc', sort: 'new', tno: '', tphone: '', trackErr: '', cart: [{ id: 1, v: 0, qty: 1 }, { id: 3, v: 0, qty: 2 }], toast: null, confirm: null, alert: null, cartNote: false, err: {}, submitting: false, order: null, receipt: 'none' };
+    const presets = {
+      list: { screen: 'list' }, skeleton: { screen: 'list', loading: true }, noresults: { screen: 'list', cat: 'med' },
+      product: { screen: 'product', pid: 1 }, oos: { screen: 'product', pid: 2 },
+      toast: { screen: 'product', pid: 3, toast: { kind: 'ok', text: 'أُضيف المنتج للسلة.', action: 'cart' } },
+      cart: { screen: 'cart' }, confirm: { screen: 'cart', confirm: { id: 1, v: 0, name: 'سيروم فيتامين سي' } }, empty: { screen: 'cart', cart: [] },
+      checkout: { screen: 'checkout' },
+      errors: { screen: 'checkout', err: { name: 'اكتب الاسم الكامل.', phone: 'أدخل رقماً تركياً من 10 أرقام يبدأ بـ 5.', il: 'اختر الولاية.', ilce: 'اختر المنطقة.', addr: 'اكتب العنوان بالتفصيل: الحي والشارع ورقم البناء.', consent: 'لازم توافق على النصوص القانونية لإتمام الطلب.' } },
+      alert: { screen: 'checkout', alert: { kind: 'price', oldT: 1500, newT: 1530 } },
+      order: { screen: 'order', cart: [], order: { no: 'SK-10482', total: 1500, pay: 'bank' } },
+      track: { screen: 'track' }
+    };
+    if (!st || st === 'home') { if (this.started) this.setState(base); return; }
+    this.started = true; clearTimeout(this.t1); clearTimeout(this.t2);
+    this.setState({ ...base, ...(presets[st] || {}) });
+  }
+  componentWillUnmount() { clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3); clearTimeout(this.t4); clearTimeout(this.t5); }
+
+  products() {
+    return [
+      { id: 1, name: 'سيروم فيتامين سي', cat: 'skin', flag: 'خصم 15%', desc: 'سيروم خفيف للوجه بعبوة زجاجية مع قطّارة. يُستخدم على بشرة نظيفة قبل المرطب.', variants: [{ l: '30 مل', usd: 840, old: 495, stock: 12 }, { l: '50 مل', usd: 1240, stock: 0 }] },
+      { id: 2, name: 'زيت حبة البركة 100 مل', cat: 'herbs', desc: 'زيت معصور على البارد بعبوة زجاجية داكنة. يُحفظ بعيداً عن الضوء والحرارة.', variants: [{ l: '', usd: 370, stock: 0 }] },
+      { id: 3, name: 'أوميغا 3، 60 كبسولة', cat: 'supp', desc: 'مكمل غذائي على شكل كبسولات هلامية. اتبع التعليمات المكتوبة على العبوة.', variants: [{ l: '', usd: 1080, stock: 3 }] },
+      { id: 4, name: 'واقي شمس SPF 50، 75 مل', cat: 'skin', desc: 'كريم واقي من الشمس بقوام خفيف. يُوضع قبل الخروج ويُعاد عند الحاجة.', variants: [{ l: '', usd: 730, stock: 20 }] },
+      { id: 5, name: 'شامبو بالأعشاب 400 مل', cat: 'hair', desc: 'شامبو يومي برائحة عشبية خفيفة، مناسب لكل أنواع الشعر.', variants: [{ l: '', usd: 480, stock: 8 }] },
+      { id: 6, name: 'كريم مرطب لليدين 75 مل', cat: 'skin', desc: 'كريم لليدين سريع الامتصاص بعبوة تناسب الحقيبة.', variants: [{ l: '', usd: 300, stock: 15 }] }
+    ];
+  }
+  catLabels() { return { all: 'الكل', skin: 'العناية بالبشرة', hair: 'العناية بالشعر', supp: 'مكملات', herbs: 'أعشاب', med: 'طبي' }; }
+  tryOf(c) { return Math.ceil(c * 50 / 100); }
+  fT(n) { return n.toLocaleString('en-US') + ' ₺'; }
+  fU(c) { return '$' + (c / 100).toFixed(2); }
+  money(c) {
+    const t = this.fT(this.tryOf(c)), u = this.fU(c);
+    return this.state.cur === 'TRY' ? { main: t, alt: '≈ ' + u } : { main: u, alt: '≈ ' + t };
+  }
+  oldText(o) { return o ? (this.state.cur === 'TRY' ? this.fT(o) : this.fU(o * 2)) : ''; }
+  find(id) { return this.products().find((p) => p.id === id); }
+
+  toast(t) { clearTimeout(this.t2); this.setState({ toast: t }); this.t2 = setTimeout(() => this.setState({ toast: null }), 5000); }
+  go(screen) {
+    const s = this.state;
+    if (screen === 'list') { clearTimeout(this.t1); this.setState({ screen, prev: 'home', loading: true }); this.t1 = setTimeout(() => this.setState({ loading: false }), 900); return; }
+    this.setState({ screen, prev: s.screen === screen ? s.prev : s.screen });
+  }
+  back() {
+    const s = this.state.screen, map = { list: 'home', product: this.state.prev === 'list' ? 'list' : 'home', cart: 'home', checkout: 'cart', order: 'home', track: 'home' };
+    this.setState({ screen: map[s] || 'home' });
+  }
+  open(id) {
+    const p = this.find(id); let v = p.variants.findIndex((x) => x.stock > 0); if (v < 0) v = 0;
+    this.setState({ screen: 'product', prev: this.state.screen === 'product' ? this.state.prev : this.state.screen, pid: id, v, qty: 1, img: 0, acc: 'desc' });
+  }
+  add(id, v, qty) {
+    const p = this.find(id), stock = p.variants[v].stock, cart = this.state.cart.map((l) => ({ ...l }));
+    const line = cart.find((l) => l.id === id && l.v === v), have = line ? line.qty : 0;
+    if (have + qty > stock) {
+      if (line) line.qty = stock; else if (stock > 0) cart.push({ id, v, qty: stock });
+      this.setState({ cart }); this.toast({ kind: 'info', text: 'وصلت لأقصى كمية متوفرة (' + stock + ').', action: 'cart' }); return;
+    }
+    if (line) line.qty += qty; else cart.push({ id, v, qty });
+    clearTimeout(this.t5); this.t5 = setTimeout(() => this.setState({ added: null }), 1400);
+    this.setState({ cart, added: id }); this.toast({ kind: 'ok', text: 'أُضيف المنتج للسلة.', action: 'cart' });
+  }
+  setLine(id, v, d) {
+    const cart = this.state.cart.map((l) => (l.id === id && l.v === v ? { ...l, qty: l.qty + d } : l));
+    this.setState({ cart });
+  }
+  removeLine() {
+    const c = this.state.confirm; if (!c) return;
+    const idx = this.state.cart.findIndex((l) => l.id === c.id && l.v === c.v);
+    this.removed = { line: this.state.cart[idx], idx };
+    this.setState({ cart: this.state.cart.filter((_, i) => i !== idx), confirm: null });
+    this.toast({ kind: 'ok', text: 'أُزيل المنتج من السلة.', action: 'undo' });
+  }
+  undo() {
+    if (!this.removed) return; const cart = this.state.cart.slice(); cart.splice(this.removed.idx, 0, this.removed.line);
+    this.removed = null; clearTimeout(this.t2); this.setState({ cart, toast: null });
+  }
+  totals() {
+    let sub = 0, usd = 0, count = 0;
+    this.state.cart.forEach((l) => { const v = this.find(l.id).variants[l.v]; sub += this.tryOf(v.usd) * l.qty; usd += v.usd * l.qty; count += l.qty; });
+    const ship = count === 0 || sub >= 1500 ? 0 : 90;
+    return { sub, ship, total: sub + ship, usd: usd + ship * 2, count };
+  }
+  validate() {
+    const f = this.state.f, e = {};
+    if (f.name.trim().length < 3) e.name = 'اكتب الاسم الكامل.';
+    if (!/^5\d{9}$/.test(f.phone.replace(/\s/g, ''))) e.phone = 'أدخل رقماً تركياً من 10 أرقام يبدأ بـ 5.';
+    if (!f.il) e.il = 'اختر الولاية.';
+    if (!f.ilce) e.ilce = 'اختر المنطقة.';
+    if (f.addr.trim().length < 10) e.addr = 'اكتب العنوان بالتفصيل: الحي والشارع ورقم البناء.';
+    if (!f.consent) e.consent = 'لازم توافق على النصوص القانونية لإتمام الطلب.';
+    return e;
+  }
+  setF(k, val) {
+    const f = { ...this.state.f, [k]: val }, err = { ...this.state.err }; delete err[k];
+    if (k === 'il') { f.ilce = ''; }
+    this.setState({ f, err });
+  }
+  fmtPhone(raw) {
+    let d = String(raw).replace(/\D/g, ''); if (d.indexOf('90') === 0 && d.length > 10) d = d.slice(2); d = d.replace(/^0+/, '').slice(0, 10);
+    return [d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8, 10)].filter(Boolean).join(' ');
+  }
+  blur(k) { const all = this.validate(), err = { ...this.state.err }; if (all[k]) err[k] = all[k]; else delete err[k]; this.setState({ err }); }
+  focusFirst(errs) {
+    const e = errs || this.state.err, k = ['name', 'phone', 'il', 'ilce', 'addr', 'consent'].find((x) => e[x]); if (!k) return;
+    const el = document.getElementById('f-' + k); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  }
+  finish(total) {
+    const t = this.totals();
+    this.setState({ submitting: false, alert: null, cart: [], cartNote: false, receipt: 'none', screen: 'order', order: { no: 'SK-10482', total: total || t.total, pay: this.state.f.pay } });
+  }
+  submit(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (this.state.submitting) return;
+    const e = this.validate();
+    if (Object.keys(e).length) { this.setState({ err: e }); setTimeout(() => this.focusFirst(e), 60); return; }
+    if (this.props.offline) { this.toast({ kind: 'err', text: 'لا يوجد اتصال. الطلب لم يُرسل وبياناتك محفوظة.', action: null }); return; }
+    this.setState({ submitting: true, err: {} });
+    clearTimeout(this.t3);
+    this.t3 = setTimeout(() => {
+      const sc = this.retried ? 'none' : (this.props.scenario || 'none'), t = this.totals();
+      if (sc === 'network') { this.setState({ submitting: false }); this.toast({ kind: 'err', text: 'تعذّر إرسال الطلب. بياناتك محفوظة.', action: 'retry' }); return; }
+      if (sc === 'price') { this.setState({ submitting: false, alert: { kind: 'price', oldT: t.total, newT: Math.ceil(t.total * 1.02) } }); return; }
+      if (sc === 'stock') { const l = this.state.cart[this.state.cart.length - 1]; this.setState({ submitting: false, alert: { kind: 'stock', id: l.id, v: l.v, had: l.qty } }); return; }
+      this.retried = false; this.finish();
+    }, 1300);
+  }
+
+  renderVals() {
+    const s = this.state, brand = this.props.brand ?? '#0F6B5C', labels = this.catLabels(), P = this.products();
+    const tint = 'color-mix(in srgb, ' + brand + ' 12%, #FFFFFF)';
+    const tints = { skin: ['#FBEDE7', '#A8482F'], hair: ['#ECEFFB', '#44549E'], supp: ['#FFF1D2', '#86600A'], herbs: ['#E8F3E3', '#38702C'], med: ['#E3F2F5', '#1B6878'] };
+    const card = (p) => {
+      const v = p.variants[0], oos = p.variants.every((x) => x.stock === 0), m = this.money(v.usd), multi = p.variants.length > 1, just = s.added === p.id && !multi;
+      return {
+        name: p.name, catLabel: labels[p.cat], main: m.main, alt: m.alt, hasOld: !!v.old, old: this.oldText(v.old),
+        hasFlag: !!p.flag && !oos, flag: p.flag, oos, priceColor: v.old ? '#C62A12' : '#181B1F', tileBg: oos ? '#ECECEC' : tints[p.cat][0], tileFg: oos ? '#6B7075' : tints[p.cat][1],
+        btnBg: oos ? '#EDEDED' : (just ? brand : '#F5A000'), btnFg: oos ? '#5F6368' : (just ? '#FFFFFF' : '#2B1700'), cursor: oos ? 'default' : 'pointer',
+        btnLabel: oos ? 'غير متوفر' : (just ? 'تمت الإضافة' : (multi ? 'اختر الحجم' : 'أضف للسلة')),
+        open: () => this.open(p.id), add: () => (multi ? this.open(p.id) : this.add(p.id, 0, 1))
+      };
+    };
+    const q = s.q.trim();
+    const filtered = P.filter((p) => (s.cat === 'all' || p.cat === s.cat) && (!s.inStock || p.variants.some((x) => x.stock > 0)) && (!q || p.name.indexOf(q) >= 0));
+    if (s.sort !== 'new') filtered.sort((x, y) => (s.sort === 'asc' ? 1 : -1) * (x.variants[0].usd - y.variants[0].usd));
+    const icons = { skin: 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z', hair: 'M5 4h14M7 4v16M11 4v12M15 4v14M19 4v9', supp: 'M8 8l8 8M5.5 13.5l5-5a3.5 3.5 0 0 1 5 5l-5 5a3.5 3.5 0 0 1-5-5z', herbs: 'M5 20c0-9 5-15 14-16-1 9-6 14-14 16zM5 20l7-8', med: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z' };
+    const catIds = ['all', 'skin', 'hair', 'supp', 'herbs', 'med'];
+    const pickCat = (id) => () => { this.setState({ cat: id }); this.go('list'); };
+    const cats = catIds.map((id) => { const on = s.cat === id; return { label: labels[id], on, pick: pickCat(id), bd: on ? brand : '#CCCCCC', bg: on ? tint : '#FFFFFF', fg: '#181B1F', fw: on ? 700 : 400 }; });
+    const homeCats = catIds.slice(1).map((id) => ({ label: labels[id], icon: icons[id], pick: pickCat(id), bg: tints[id][0], fg: tints[id][1] }));
+
+    const p = this.find(s.pid), pvv = p.variants[s.v], pm = this.money(pvv.usd), pOos = pvv.stock === 0;
+    const off = { bg: '#F5F5F5', fg: '#8A8F94' }, onb = { bg: 'transparent', fg: '#181B1F' };
+    const lineC = pvv.usd * s.qty, inLine = s.cart.find((l) => l.id === p.id && l.v === s.v), inCart = inLine ? inLine.qty : 0;
+    const pv = {
+      goCat: pickCat(p.cat), tileBg: pOos ? '#ECECEC' : tints[p.cat][0], tileFg: pOos ? '#6B7075' : tints[p.cat][1], notJust: s.added !== p.id, addLabel: s.added === p.id ? 'تمت الإضافة للسلة' : 'أضف للسلة', addBg: s.added === p.id ? brand : '#F5A000', addFg: s.added === p.id ? '#FFFFFF' : '#2B1700', hasInCart: inCart > 0, inCartText: 'في سلتك ' + inCart + ' من هذا المنتج.',
+      thumbs: [0, 1, 2, 3].map((i) => ({ on: s.img === i, aria: 'صورة ' + (i + 1) + ' من 4', bd: s.img === i ? '2px solid ' + brand : '1px solid #CCCCCC', pick: () => this.setState({ img: i }) })),
+      imgText: (s.img + 1) + ' / 4',
+      statusText: pOos ? 'غير متوفر حالياً' : (pvv.stock <= 3 ? 'كمية محدودة' : 'متوفر بالمخزون'), statusFg: pOos ? '#5F6368' : (pvv.stock <= 3 ? '#8A5A00' : '#0B6B3A'),
+      share: () => this.toast({ kind: 'info', text: 'بتنفتح قائمة المشاركة ومعها رابط المنتج.', action: null }),
+      shipLine: 'الشحن 90 ₺ لكل تركيا، ومجاني للطلبات فوق 1,500 ₺.',
+      specs: [{ k: 'التصنيف', v: labels[p.cat] }].concat(pvv.l ? [{ k: 'الحجم', v: pvv.l }] : []).concat([{ k: 'رمز المنتج', v: 'SK-' + (1000 + p.id) }, { k: 'الحفظ', v: 'مكان جاف بعيد عن الشمس' }]),
+      acc: [
+        { id: 'desc', title: 'الوصف', body: p.desc },
+        { id: 'use', title: 'طريقة الاستخدام', body: 'اتبع التعليمات المكتوبة على العبوة، وجرّب المنتج على مساحة صغيرة أولاً. يُحفظ بعيداً عن متناول الأطفال.' },
+        { id: 'ing', title: 'المكونات', body: '[قائمة المكونات كما هي مكتوبة على ملصق العبوة]' },
+        { id: 'ship', title: 'الشحن والدفع', body: 'منشحن لكل ولايات تركيا. أجرة الشحن 90 ₺، ومجاني للطلبات فوق 1,500 ₺. الدفع بحوالة بنكية مع رفع الإشعار، أو بإتمام الطلب عبر واتساب.' }
+      ].map((x) => ({ ...x, open: s.acc === x.id, rot: s.acc === x.id ? 'rotate(180deg)' : 'none', toggle: () => this.setState({ acc: s.acc === x.id ? '' : x.id }) })),
+      related: P.filter((x) => x.id !== p.id && x.cat === p.cat).concat(P.filter((x) => x.id !== p.id && x.cat !== p.cat)).slice(0, 4).map(card).map((c) => ({ ...c, relBd: c.oos ? '#CCCCCC' : brand, relFg: c.oos ? '#5F6368' : brand })),
+      name: p.name, catLabel: labels[p.cat], desc: p.desc, main: pm.main, alt: pm.alt, hasOld: !!pvv.old, old: this.oldText(pvv.old),
+      priceColor: pvv.old ? '#C62A12' : '#181B1F', hasFlag: !!p.flag && !!pvv.old, flag: p.flag,
+      hasVariants: p.variants.length > 1, oos: pOos, inStock: !pOos,
+      low: !pOos && pvv.stock <= 3, lowText: 'بقي ' + pvv.stock + ' قطع فقط بالمخزون.',
+      qty: s.qty, decOff: s.qty <= 1, incOff: s.qty >= pvv.stock, atMax: !pOos && s.qty >= pvv.stock,
+      decBg: s.qty <= 1 ? off.bg : onb.bg, decFg: s.qty <= 1 ? off.fg : onb.fg, incBg: s.qty >= pvv.stock ? off.bg : onb.bg, incFg: s.qty >= pvv.stock ? off.fg : onb.fg,
+      dec: () => this.setState({ qty: Math.max(1, s.qty - 1) }), inc: () => this.setState({ qty: Math.min(pvv.stock, s.qty + 1) }),
+      lineTotal: s.cur === 'TRY' ? this.fT(this.tryOf(pvv.usd) * s.qty) : this.fU(lineC),
+      add: () => { this.add(p.id, s.v, s.qty); this.setState({ qty: 1 }); },
+      variants: p.variants.map((x, i) => { const on = i === s.v; return { label: x.l, price: this.money(x.usd).main, oos: x.stock === 0, on, bd: on ? '2px solid ' + brand : '1px solid #8A8F94', bg: x.stock === 0 ? '#F5F5F5' : '#FFFFFF', pick: () => this.setState({ v: i, qty: 1 }) }; })
+    };
+
+    const t = this.totals();
+    const lines = s.cart.map((l) => {
+      const pr = this.find(l.id), v = pr.variants[l.v], max = l.qty >= v.stock, unit = this.fT(this.tryOf(v.usd));
+      return {
+        tileBg: tints[pr.cat][0], tileFg: tints[pr.cat][1], name: pr.name, meta: (v.l ? v.l + ' · ' : '') + 'سعر القطعة ' + unit, qty: l.qty, total: this.fT(this.tryOf(v.usd) * l.qty),
+        incOff: max, atMax: max, incBg: max ? off.bg : onb.bg, incFg: max ? off.fg : onb.fg, removeAria: 'إزالة ' + pr.name,
+        dec: () => (l.qty <= 1 ? this.setState({ confirm: { id: l.id, v: l.v, name: pr.name } }) : this.setLine(l.id, l.v, -1)),
+        inc: () => this.setLine(l.id, l.v, 1), remove: () => this.setState({ confirm: { id: l.id, v: l.v, name: pr.name } })
+      };
+    });
+    const pct = Math.min(100, Math.round(t.sub / 1500 * 100));
+
+    const E = s.err, bd = (k) => (E[k] ? '#B3240F' : '#CCCCCC'), n = Object.keys(E).length;
+    const e = {
+      name: E.name, phone: E.phone, il: E.il, ilce: E.ilce, addr: E.addr, consent: E.consent,
+      hasName: !!E.name, hasPhone: !!E.phone, noPhone: !E.phone, hasIl: !!E.il, hasIlce: !!E.ilce, hasAddr: !!E.addr, hasConsent: !!E.consent,
+      nameBd: bd('name'), phoneBd: bd('phone'), ilBd: bd('il'), ilceBd: bd('ilce'), addrBd: bd('addr'),
+      any: n > 0, summary: n === 1 ? 'في حقل واحد يحتاج تصحيح.' : 'في ' + n + ' حقول تحتاج تصحيح.'
+    };
+    const geo = { 'İstanbul': ['Başakşehir', 'Esenyurt', 'Fatih'], 'Bursa': ['Nilüfer', 'Osmangazi'], 'Gaziantep': ['Şahinbey', 'Şehitkamil'], 'Mersin': ['Akdeniz', 'Mezitli'] };
+    const payDefs = [{ id: 'bank', label: 'حوالة بنكية', desc: 'حوّل المبلغ ثم ارفع صورة الإشعار. منحجز منتجاتك 48 ساعة.' }, { id: 'wa', label: 'إتمام عبر واتساب', desc: 'منتواصل معك على واتساب لتأكيد الطلب والدفع. الحجز 48 ساعة.' }];
+    const pays = payDefs.map((o) => { const on = s.f.pay === o.id; return { ...o, on, bd: on ? '2px solid ' + brand : '1px solid #CCCCCC', bg: on ? tint : '#FFFFFF', pick: () => this.setF('pay', o.id) }; });
+
+    const tk = s.toast, a = s.alert, ord = s.order;
+    let alertTitle = '', alertBody = '', alertPrimaryLabel = '', alertPrimary = () => {};
+    if (a && a.kind === 'price') {
+      alertTitle = 'تغيّر إجمالي الطلب';
+      alertBody = 'تحدّث سعر الصرف قبل تأكيد طلبك. الإجمالي صار ' + this.fT(a.newT) + ' بدل ' + this.fT(a.oldT) + '.';
+      alertPrimaryLabel = 'تأكيد الطلب بالسعر الجديد'; alertPrimary = () => this.finish(a.newT);
+    }
+    if (a && a.kind === 'stock') {
+      const nm = this.find(a.id).name, gone = a.had <= 1;
+      alertTitle = gone ? 'منتج بسلتك نفد من المخزون' : 'تغيّرت الكمية المتوفرة';
+      alertBody = gone ? '«' + nm + '» ما عاد متوفر، وراح نشيله من سلتك.' : 'المتوفر الآن من «' + nm + '» قطعة واحدة فقط بدل ' + a.had + '. راح نعدّل الكمية بسلتك.';
+      alertPrimaryLabel = 'تحديث السلة';
+      alertPrimary = () => {
+        const cart = gone ? s.cart.filter((l) => !(l.id === a.id && l.v === a.v)) : s.cart.map((l) => (l.id === a.id && l.v === a.v ? { ...l, qty: 1 } : l));
+        this.setState({ cart, alert: null, screen: 'cart', cartNote: true });
+      };
+    }
+    const done = s.receipt === 'done', bank = !ord || ord.pay === 'bank';
+    const stepDefs = bank
+      ? [['استلمنا الطلب', 'تم الآن', 'done'], ['بانتظار إشعار الحوالة', done ? 'وصلنا الإشعار' : 'ارفع الإشعار خلال 48 ساعة', done ? 'done' : 'now'], ['مراجعة الدفع', done ? 'قيد المراجعة' : 'بعد رفع الإشعار', done ? 'now' : 'todo'], ['التجهيز والشحن', 'منرسل لك رقم التتبع', 'todo']]
+      : [['استلمنا الطلب', 'تم الآن', 'done'], ['التأكيد عبر واتساب', 'افتح المحادثة خلال 48 ساعة', 'now'], ['التجهيز والشحن', 'منرسل لك رقم التتبع', 'todo']];
+    const steps = stepDefs.map((d, i) => ({ label: d[0], sub: d[1], bd: d[2] === 'todo' ? '#8A8F94' : brand, bg: d[2] === 'done' ? brand : '#FFFFFF', line: i === stepDefs.length - 1 ? 'transparent' : (d[2] === 'done' ? brand : '#CCCCCC'), cls: d[2] === 'now' ? 'pulse' : '', fw: d[2] === 'now' ? 700 : 400, fg: d[2] === 'todo' ? '#5F6368' : '#181B1F' }));
+    const titles = { list: labels[s.cat] === 'الكل' ? 'كل المنتجات' : labels[s.cat], product: 'تفاصيل المنتج', cart: 'سلة التسوق', checkout: 'إتمام الطلب', order: 'متابعة الطلب', track: 'طلباتي' };
+    const actLabels = { cart: 'عرض السلة', undo: 'تراجع', retry: 'إعادة المحاولة' };
+    const isTry = s.cur === 'TRY', showNav = ['home', 'list', 'track', 'order'].indexOf(s.screen) >= 0;
+
+    return {
+      brand, brandTint: tint, offline: !!this.props.offline, stageTop: this.props.offline ? '137px' : '97px',
+      isHome: s.screen === 'home', isList: s.screen === 'list', isProduct: s.screen === 'product', isCart: s.screen === 'cart', isCheckout: s.screen === 'checkout', isOrder: s.screen === 'order', isTrack: s.screen === 'track', showNav, stageBottom: showNav ? '64px' : '0px',
+      tabs: [['home', 'الرئيسية', 'M4 11l8-7 8 7v9h-5v-6h-6v6H4z'], ['list', 'التصنيفات', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['cart', 'السلة', 'M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2M10 20h.01M17 20h.01'], ['track', 'طلباتي', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8']].map((d) => {
+        const on = s.screen === d[0] || (d[0] === 'track' && s.screen === 'order');
+        return { pill: on ? tint : 'transparent', label: d[1], icon: d[2], cur: on ? 'page' : undefined, fg: on ? brand : '#3D4247', fw: on ? 700 : 400, badge: d[0] === 'cart' && t.count > 0, go: () => (d[0] === 'list' ? (this.setState({ cat: 'all' }), this.go('list')) : this.go(d[0])) };
+      }),
+      sort: s.sort, setSort: (ev) => this.setState({ sort: ev.target.value }),
+      hasOrder: !!ord, ordStatus: done ? 'قيد مراجعة الدفع' : 'بانتظار الدفع', openOrder: () => this.setState({ screen: 'order' }),
+      tno: s.tno, tphone: s.tphone, trackErr: s.trackErr, hasTrackErr: !!s.trackErr, setTno: (ev) => this.setState({ tno: ev.target.value.toUpperCase(), trackErr: '' }), setTphone: (ev) => this.setState({ tphone: this.fmtPhone(ev.target.value), trackErr: '' }),
+      trackSubmit: (ev) => {
+        ev.preventDefault(); const no = s.tno.trim();
+        if (!no || !/^5\d{9}$/.test(s.tphone.replace(/\s/g, ''))) { this.setState({ trackErr: 'اكتب رقم الطلب ورقم هاتف تركي من 10 أرقام يبدأ بـ 5.' }); return; }
+        if (no !== 'SK-10482') { this.setState({ trackErr: 'ما لقينا طلباً بهذا الرقم والهاتف. تأكد منهما أو تواصل معنا عبر واتساب.' }); return; }
+        this.setState({ order: s.order || { no: 'SK-10482', total: 1500, pay: 'bank' }, screen: 'order', trackErr: '' });
+      },
+      copyLink: () => this.toast({ kind: 'ok', text: 'نُسخ رابط الطلب.', action: null }),
+      showBack: s.screen !== 'home', title: titles[s.screen] || '', back: () => this.back(),
+      badgeCls: 'bump' + (t.count % 2), cartCount: t.count, hasCount: t.count > 0, cartAria: 'السلة، ' + t.count + ' منتجات', goCart: () => this.go('cart'), goList: () => { this.setState({ cat: 'all' }); this.go('list'); }, goHome: () => this.setState({ screen: 'home' }), goCheckout: () => this.go('checkout'),
+      isTry, isUsd: !isTry, setTry: () => this.setState({ cur: 'TRY' }), setUsd: () => this.setState({ cur: 'USD' }),
+      tryBg: isTry ? brand : '#FFFFFF', tryFg: isTry ? '#FFFFFF' : '#181B1F', usdBg: isTry ? '#FFFFFF' : brand, usdFg: isTry ? '#181B1F' : '#FFFFFF',
+      q: s.q, setQ: (ev) => this.setState({ q: ev.target.value }), submitSearch: (ev) => { ev.preventDefault(); this.go('list'); },
+      openPromo: () => this.open(1), homeCats, cats, featured: P.slice(0, 4).map(card),
+      list: filtered.map(card), loading: s.loading, showGrid: !s.loading && filtered.length > 0, listEmpty: !s.loading && filtered.length === 0, sk4: [1, 2, 3, 4],
+      countText: s.loading ? 'جارٍ التحميل…' : filtered.length + ' منتجات', inStock: s.inStock, toggleInStock: () => this.setState({ inStock: !s.inStock }),
+      emptyText: q ? 'ما في نتائج لـ «' + q + '». جرّب كلمة أقصر أو تصنيفاً آخر.' : 'ما في منتجات بهذا التصنيف حالياً.',
+      clearFilters: () => this.setState({ q: '', cat: 'all', inStock: false }),
+      pv, askWhatsapp: () => this.toast({ kind: 'info', text: 'بتنفتح محادثة واتساب مع رسالة جاهزة.', action: null }),
+      cartEmpty: s.cart.length === 0, cartFull: s.cart.length > 0, lines, cartNote: s.cartNote, closeNote: () => this.setState({ cartNote: false }),
+      freeNot: t.sub < 1500, freeYes: t.sub >= 1500, freeLeft: this.fT(Math.max(0, 1500 - t.sub)), freePct: pct, freeWidth: pct + '%',
+      subtotal: this.fT(t.sub), shipText: t.ship === 0 ? 'مجاني' : this.fT(t.ship), total: this.fT(t.total), totalAlt: '≈ ' + this.fU(t.usd), sumLabel: 'المنتجات (' + t.count + ')',
+      f: s.f, e, setName: (ev) => this.setF('name', ev.target.value), setPhone: (ev) => this.setF('phone', this.fmtPhone(ev.target.value)), blurName: () => this.blur('name'), blurPhone: () => this.blur('phone'), blurIl: () => this.blur('il'), blurAddr: () => this.blur('addr'), focusFirst: () => this.focusFirst(), notSubmitting: !s.submitting, setIl: (ev) => this.setF('il', ev.target.value), setIlce: (ev) => this.setF('ilce', ev.target.value), setAddr: (ev) => this.setF('addr', ev.target.value), toggleConsent: () => this.setF('consent', !s.f.consent),
+      hd: { ist: s.f.il !== 'İstanbul', bur: s.f.il !== 'Bursa', gaz: s.f.il !== 'Gaziantep', mer: s.f.il !== 'Mersin' }, ilceOff: !s.f.il, ilceBg: s.f.il ? '#FFFFFF' : '#F5F5F5', ilcePh: s.f.il ? 'اختر' : 'اختر الولاية أولاً',
+      pays, submit: (ev) => this.submit(ev), submitting: s.submitting, submitLabel: s.submitting ? 'جارٍ إرسال الطلب…' : 'تأكيد الطلب',
+      toastOn: !!tk, toastBottom: (s.screen === 'product' ? (inCart > 0 && !pOos ? 138 : (pOos ? 136 : 84)) : s.screen === 'cart' ? 150 : s.screen === 'checkout' ? (n > 0 ? 136 : 84) : 76) + 'px', toastText: tk ? tk.text : '', toastBg: tk && tk.kind === 'err' ? '#8E1B0B' : '#1F2328', toastHasAction: !!(tk && tk.action), toastActionLabel: tk && tk.action ? actLabels[tk.action] : '',
+      toastAction: () => { const act = tk && tk.action; clearTimeout(this.t2); this.setState({ toast: null }); if (act === 'cart') this.go('cart'); if (act === 'undo') this.undo(); if (act === 'retry') { this.retried = true; this.submit(); } },
+      toastClose: () => { clearTimeout(this.t2); this.setState({ toast: null }); },
+      confirmOn: !!s.confirm, confirmText: s.confirm ? 'راح نشيل «' + s.confirm.name + '» من سلتك. بتقدر تتراجع مباشرة بعد الإزالة.' : '', confirmNo: () => this.setState({ confirm: null }), confirmYes: () => this.removeLine(),
+      alertOn: !!a, alertTitle, alertBody, alertPrimaryLabel, alertPrimary, alertHasSecondary: !!(a && a.kind === 'price'), alertSecondary: () => this.setState({ alert: null, screen: 'cart' }),
+      ord: { no: ord ? ord.no : '', total: ord ? this.fT(ord.total) : '', bank: !!ord && ord.pay === 'bank', wa: !!ord && ord.pay === 'wa' }, steps,
+      rcNone: s.receipt === 'none', rcBusy: s.receipt === 'busy', rcDone: done,
+      upload: () => { this.setState({ receipt: 'busy' }); clearTimeout(this.t4); this.t4 = setTimeout(() => { this.setState({ receipt: 'done' }); this.toast({ kind: 'ok', text: 'وصلنا إشعار الحوالة.', action: null }); }, 1500); },
+      copyIban: () => this.toast({ kind: 'ok', text: 'نُسخ رقم الآيبان.', action: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

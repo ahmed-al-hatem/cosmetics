@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لوحة التحكم على الموبايل</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1558A6}a:hover{color:#004588}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .12s ease,background-color .18s ease,border-color .18s ease}
+button:not(:disabled):active{transform:scale(.96)}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #1558A6;outline-offset:2px}
+.noscroll::-webkit-scrollbar{display:none}
+.noscroll>*{flex-shrink:0}
+.muted{color:#5F6368}
+.btn{height:48px;padding:0 16px;border-radius:12px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.bp{border:0;background:#0F6B5C;color:#FFFFFF}.bp:disabled{background:#EDEDED;color:#5F6368}
+.bo{border:1px solid #CCCCCC;background:#FFFFFF;color:#2B2F33}
+.bd{border:0;background:#B3240F;color:#FFFFFF}.bd:disabled{background:#EDEDED;color:#5F6368}
+.inp{height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #CCCCCC;border-radius:12px;background:#FFFFFF;font-size:16px;min-width:0;width:100%}
+textarea.inp{height:auto;padding:10px 12px;line-height:24px;resize:none}
+.lab{font-size:14px;font-weight:700}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.err{font-size:13px;color:#B3240F}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.card{background:#FFFFFF;border:1px solid #E3E6E4;border-radius:16px;box-sizing:border-box}
+.screen{animation:fadeUp .3s cubic-bezier(.2,.8,.2,1) both}
+.stagger>*{animation:fadeUp .4s cubic-bezier(.2,.8,.2,1) both}
+.stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.1s}.stagger>*:nth-child(4){animation-delay:.15s}
+.rise{animation:fadeUp .26s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:popin .3s cubic-bezier(.2,.9,.3,1.3) both}
+.sheet{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1) both}
+.fade{animation:fadeIn .2s ease both}
+.prog{animation:prog 1.3s ease-out both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes popin{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes prog{from{width:6%}to{width:100%}}
+@media (prefers-reduced-motion: reduce){.screen,.stagger>*,.rise,.pop,.sheet,.fade{animation:none}.prog{animation-duration:.01s}button:not(:disabled):active{transform:none}}
+</style>
+</helmet>
+<div dir="rtl" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F4F6F5; color: #181B1F; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 14px; line-height: 20px;">
+
+<div style="position: absolute; top: 0; inset-inline: 0; z-index: 3; height: 56px; padding: 0 8px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0F6B5C; color: #FFFFFF;">
+<div style="display: flex; align-items: center; gap: 4px; min-width: 0;">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{false}}"><button onClick="{{back}}" aria-label="رجوع" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></sc-if>
+<div style="padding-inline-start: {{titlePad}}; font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{title}}</div>
+</div>
+<span style="flex: none; width: 36px; height: 36px; margin-inline-end: 6px; border-radius: 50%; background: #FFFFFF; color: #0F6B5C; font-weight: 700; display: flex; align-items: center; justify-content: center;" aria-label="أحمد، أدمن" role="img">أ</span>
+</div>
+
+<div style="position: absolute; top: 56px; inset-inline: 0; bottom: {{stageBottom}};">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{false}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px;">
+<div class="stagger" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 6px;"><span class="muted" style="font-size: 13px; font-weight: 700;">{{k.label}}</span><span dir="ltr" style="font-size: 24px; line-height: 30px; font-weight: 700; text-align: right;">{{k.value}}</span><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: {{k.dBg}}; color: {{k.dFg}}; font-size: 12px; font-weight: 700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.dIcon}}"></path></svg><span dir="ltr">{{k.delta}}</span></span></div>
+</sc-for>
+</div>
+<div class="muted" style="font-size: 12px;">أرقام اليوم مقارنة بالأمس.</div>
+<h2 style="margin: 4px 0 0; font-size: 17px; line-height: 24px; font-weight: 700;">يحتاج إجراء الآن</h2>
+<sc-for list="{{todo}}" as="a" hint-placeholder-count="4">
+<button onClick="{{a.go}}" style="min-height: 68px; padding: 12px 14px; border: 1px solid {{a.bd}}; border-radius: 12px; background: {{a.bg}}; color: #181B1F; display: flex; align-items: center; gap: 12px; text-align: start;"><span dir="ltr" style="min-width: 28px; font-size: 26px; line-height: 30px; font-weight: 700; color: {{a.fg}};">{{a.n}}</span><span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 15px; font-weight: 700;">{{a.label}}</span><span class="muted" style="font-size: 12px;">{{a.hint}}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isOrders}}" hint-placeholder-val="{{true}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 0 16px;">
+<div style="margin: 0 12px;"><label for="m-oq" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">بحث بالطلبات</label><input id="m-oq" class="inp" type="search" value="{{oq}}" onChange="{{setOq}}" placeholder="رقم الطلب، الاسم أو الهاتف" style="border-radius: 999px; padding: 0 16px;"></div>
+<div class="noscroll" role="group" aria-label="حالة الطلب" style="display: flex; gap: 8px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{otabs}}" as="t" hint-placeholder-count="5"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: #181B1F; font-size: 14px; font-weight: {{t.fw}}; display: flex; align-items: center; gap: 6px;">{{t.label}}<span dir="ltr" style="min-width: 20px; padding: 0 5px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E3E6E4; font-size: 12px; font-weight: 700;">{{t.n}}</span></button></sc-for>
+</div>
+<div class="stagger" style="display: flex; flex-direction: column; gap: 10px; padding: 0 12px;">
+<sc-for list="{{orderRows}}" as="o" hint-placeholder-count="4">
+<button class="card" onClick="{{o.open}}" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; text-align: start;">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px;"><span dir="ltr" style="font-size: 16px; font-weight: 700;">{{o.no}}</span><span class="badge" style="background: {{o.sBg}}; color: {{o.sFg}};">{{o.sLabel}}</span></span>
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px;"><span>{{o.name}} · {{o.pay}}</span><span dir="ltr" style="font-size: 16px; font-weight: 700;">{{o.total}}</span></span>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px;"><span class="muted">{{o.date}}</span><sc-if value="{{o.hasDue}}" hint-placeholder-val="{{false}}"><span style="color: {{o.dueFg}}; font-weight: 700;">الحجز ينتهي {{o.due}}</span></sc-if></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{noOrders}}" hint-placeholder-val="{{false}}"><div style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;"><h2 style="margin: 0; font-size: 18px; font-weight: 700;">ما في طلبات مطابقة</h2><p class="muted" style="margin: 0;">جرّب حالة ثانية أو امسح البحث.</p><button class="btn bo" onClick="{{clearOrders}}">امسح الفلاتر</button></div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isOrder}}" hint-placeholder-val="{{false}}">
+<div class="screen" style="position: absolute; inset: 0; display: flex; flex-direction: column;">
+<div class="noscroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px;">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;"><span class="badge" style="background: {{d.sBg}}; color: {{d.sFg}};">{{d.sLabel}}</span><span class="muted" style="font-size: 13px;">{{d.date}}</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;"><span style="display: flex; flex-direction: column;"><span style="font-size: 16px; font-weight: 700;">{{d.name}}</span><span dir="ltr" class="muted" style="text-align: right;">{{d.phone}}</span></span>
+<span style="display: flex; gap: 8px;"><a href="{{d.tel}}" aria-label="اتصال بالزبون" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CCCCCC; color: #0F6B5C; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></a><button onClick="{{waCustomer}}" aria-label="مراسلة الزبون على واتساب" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #CCCCCC; background: #FFFFFF; color: #0F6B5C; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"></path></svg></button></span></div>
+<div class="muted">{{d.addr}}</div>
+</div>
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700;">المنتجات</h2>
+<sc-for list="{{d.items}}" as="i" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between; gap: 8px;"><span>{{i.name}}</span><span dir="ltr">{{i.total}}</span></div></sc-for>
+<div style="display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid #EEF0EF; font-size: 16px; font-weight: 700;"><span>الإجمالي · {{d.pay}}</span><span dir="ltr">{{d.total}}</span></div>
+<div class="muted" style="font-size: 13px;">سعر الصرف المثبّت: <span dir="ltr">$1 = 50 ₺</span></div>
+</div>
+<sc-if value="{{d.isReview}}" hint-placeholder-val="{{false}}">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700;">إشعار الحوالة</h2>
+<div style="height: 170px; border-radius: 12px; background: #F4F6F5; border: 1px dashed #8A8F94; display: flex; align-items: center; justify-content: center; color: #5F6368;">معاينة صورة الإشعار · اضغط للتكبير</div>
+<div class="muted" style="font-size: 13px;">تأكد إن المبلغ <strong dir="ltr">{{d.total}}</strong> ورقم الطلب ظاهرين.</div>
+</div>
+</sc-if>
+<sc-if value="{{d.isAwaiting}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 12px; border-radius: 12px; background: #FFF4DB; color: #5C3F00;">الحجز ينتهي {{d.due}}. بعدها يُلغى الطلب تلقائياً ويرجع المخزون.</div></sc-if>
+<sc-if value="{{d.isProcessing}}" hint-placeholder-val="{{false}}">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700;">بيانات الشحن</h2>
+<div class="fld"><label class="lab" for="m-car">شركة الشحن</label><input id="m-car" class="inp" value="{{carrier}}" onChange="{{setCarrier}}"></div>
+<div class="fld"><label class="lab" for="m-trk">رقم التتبع</label><input id="m-trk" class="inp" dir="ltr" value="{{track}}" onChange="{{setTrack}}"></div>
+</div>
+</sc-if>
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700;">سجل الحالة</h2>
+<sc-for list="{{d.history}}" as="h" hint-placeholder-count="2"><div style="display: flex; gap: 10px;"><span style="flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #0F6B5C;"></span><span style="flex: 1; display: flex; flex-direction: column;"><span>{{h.text}}</span><span class="muted" style="font-size: 12px;">{{h.meta}}</span></span></div></sc-for>
+</div>
+<sc-if value="{{d.canCancel}}" hint-placeholder-val="{{true}}"><button onClick="{{askCancel}}" style="min-height: 44px; border: 0; background: transparent; color: #B3240F; font-size: 14px; font-weight: 700; text-decoration: underline;">إلغاء الطلب وتحرير المخزون</button></sc-if>
+</div>
+<sc-if value="{{d.hasBar}}" hint-placeholder-val="{{false}}">
+<div style="padding: 10px 12px 14px; border-top: 1px solid #E9EAE6; background: #FFFFFF; box-shadow: 0 -6px 20px rgba(24,27,31,.06); display: flex; gap: 8px;">
+<sc-if value="{{d.isReview}}" hint-placeholder-val="{{false}}"><button class="btn bo" onClick="{{askReject}}" style="flex: 1;">رفض الإشعار</button><button class="btn bp" onClick="{{approve}}" style="flex: 1;">اعتماد الدفع</button></sc-if>
+<sc-if value="{{d.isAwaiting}}" hint-placeholder-val="{{false}}"><button class="btn bo" onClick="{{extend}}" style="flex: 1;">مدّد 24 ساعة</button><button class="btn bp" onClick="{{waCustomer}}" style="flex: 1;">ذكّر الزبون</button></sc-if>
+<sc-if value="{{d.isProcessing}}" hint-placeholder-val="{{false}}"><button class="btn bp" onClick="{{ship}}" disabled="{{shipOff}}" style="flex: 1;">{{shipLabel}}</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isProducts}}" hint-placeholder-val="{{false}}">
+<div class="noscroll screen" style="position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 0 88px;">
+<div style="margin: 0 12px;"><label for="m-pq" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">بحث بالمنتجات</label><input id="m-pq" class="inp" type="search" value="{{pq}}" onChange="{{setPq}}" placeholder="اسم المنتج أو الرمز" style="border-radius: 999px; padding: 0 16px;"></div>
+<div class="noscroll" role="group" aria-label="حالة المنتج" style="display: flex; gap: 8px; overflow-x: auto; padding: 0 12px;">
+<sc-for list="{{ptabs}}" as="t" hint-placeholder-count="4"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: #181B1F; font-size: 14px; font-weight: {{t.fw}}; display: flex; align-items: center; gap: 6px;">{{t.label}}<span dir="ltr" style="min-width: 20px; padding: 0 5px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E3E6E4; font-size: 12px; font-weight: 700;">{{t.n}}</span></button></sc-for>
+</div>
+<div class="stagger" style="display: flex; flex-direction: column; gap: 10px; padding: 0 12px;">
+<sc-for list="{{prodRows}}" as="p" hint-placeholder-count="4">
+<div class="card" style="padding: 10px; display: flex; align-items: center; gap: 10px; border-color: {{p.bd}};">
+<button onClick="{{p.edit}}" aria-label="{{p.editAria}}" style="flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; text-align: start;">
+<span style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: {{p.tBg}}; color: {{p.tFg}}; display: flex; align-items: center; justify-content: center;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{p.name}}</span><span style="display: flex; align-items: baseline; gap: 6px;"><span dir="ltr" style="font-weight: 700;">{{p.usd}}</span><span dir="ltr" class="muted" style="font-size: 13px;">{{p.tl}}</span></span><span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="badge" style="background: {{p.sBg}}; color: {{p.sFg}};">{{p.sLabel}}</span><span style="font-size: 13px; font-weight: 700; color: {{p.stFg}};">{{p.avail}}</span></span></span>
+</button>
+<button onClick="{{p.toggleFeat}}" aria-pressed="{{p.feat}}" aria-label="{{p.featAria}}" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: {{p.starFg}}; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="{{p.starFill}}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"></path></svg></button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{noProds}}" hint-placeholder-val="{{false}}"><div style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;"><h2 style="margin: 0; font-size: 18px; font-weight: 700;">ما في منتجات مطابقة</h2><p class="muted" style="margin: 0;">امسح البحث أو أضف منتجاً جديداً.</p></div></sc-if>
+</div>
+<button class="pop" onClick="{{newProduct}}" style="position: absolute; inset-inline-end: 16px; bottom: 16px; height: 56px; padding: 0 20px; border: 0; border-radius: 999px; background: #F5A000; color: #2B1700; font-size: 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(24,27,31,.22); display: flex; align-items: center; gap: 8px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>منتج جديد</button>
+</sc-if>
+
+<sc-if value="{{isForm}}" hint-placeholder-val="{{false}}">
+<div class="screen" style="position: absolute; inset: 0; display: flex; flex-direction: column;">
+<div style="padding: 10px 12px; background: #FFFFFF; border-bottom: 1px solid #E9EAE6; display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between; font-size: 13px;"><span style="font-weight: 700;">{{readyText}}</span><span class="muted">الصور · الاسم · التصنيف · السعر</span></div>
+<div role="progressbar" aria-label="اكتمال الحقول الأساسية" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{readyN}}" style="height: 6px; border-radius: 999px; background: #EEF0EF; overflow: hidden;"><div style="height: 100%; width: {{readyW}}; border-radius: 999px; background: #0F6B5C; transition: width .3s ease;"></div></div>
+</div>
+<div class="noscroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px;">
+
+<section id="sec-photos" class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 12px; border-color: {{fe.photosBd}};">
+<div style="display: flex; align-items: baseline; justify-content: space-between;"><h2 style="margin: 0; font-size: 17px; font-weight: 700;">صور المنتج</h2><span dir="ltr" class="muted" style="font-size: 13px;">{{photoCount}}</span></div>
+<sc-if value="{{noPhotos}}" hint-placeholder-val="{{true}}">
+<div style="padding: 18px 12px; border-radius: 12px; border: 1.5px dashed #8A8F94; background: #FAFAF8; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg><span style="font-weight: 700;">صوّر المنتج مباشرة من الهاتف</span><span class="muted" style="font-size: 13px;">أول صورة بتكون الرئيسية. خلفية فاتحة وإضاءة منيحة بتكفي.</span></div>
+</sc-if>
+<sc-if value="{{hasPhotos}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+<sc-for list="{{photos}}" as="ph" hint-placeholder-count="3">
+<div class="pop" style="position: relative; aspect-ratio: 1 / 1;">
+<button onClick="{{ph.makeMain}}" aria-label="{{ph.aria}}" style="width: 100%; height: 100%; padding: 0; border: {{ph.bd}}; border-radius: 12px; background: {{ph.bg}}; color: {{ph.fg}}; overflow: hidden; display: flex; align-items: center; justify-content: center;"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3h-4z"></path><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"></path></svg></button>
+<sc-if value="{{ph.isMain}}" hint-placeholder-val="{{false}}"><span style="position: absolute; bottom: 6px; inset-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #0F6B5C; color: #FFFFFF; font-size: 11px; font-weight: 700;">الرئيسية</span></sc-if>
+<sc-if value="{{ph.busy}}" hint-placeholder-val="{{false}}"><span style="position: absolute; inset: 0; border-radius: 12px; background: rgba(255,255,255,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; font-size: 11px; font-weight: 700;">ضغط ورفع…<span style="width: 100%; height: 5px; border-radius: 999px; background: #E3E6E4; overflow: hidden;"><span class="prog" style="display: block; height: 100%; background: #0F6B5C; border-radius: 999px;"></span></span></span></sc-if>
+<button onClick="{{ph.remove}}" aria-label="{{ph.removeAria}}" style="position: absolute; top: -6px; inset-inline-end: -6px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center;"><span style="width: 26px; height: 26px; border-radius: 50%; background: #1F2328; color: #FFFFFF; font-size: 16px; line-height: 26px;">×</span></button>
+</div>
+</sc-for>
+</div>
+<div class="muted" style="font-size: 13px;">اضغط على أي صورة لتصير الرئيسية.</div>
+</sc-if>
+<div style="display: flex; gap: 8px;">
+<button class="btn bp" onClick="{{addCamera}}" disabled="{{photosFull}}" style="flex: 1; height: 52px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>التقط صورة</button>
+<button class="btn bo" onClick="{{addGallery}}" disabled="{{photosFull}}" style="flex: 1; height: 52px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 16l5-5 4 4 3-3 6 6"></path><circle cx="15.5" cy="9.5" r="1.5"></circle></svg>من المعرض</button>
+</div>
+<sc-if value="{{fe.hasPhotos}}" hint-placeholder-val="{{false}}"><div role="alert" class="err">{{fe.photos}}</div></sc-if>
+</section>
+
+<section class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700;">الأساسيات</h2>
+<div class="fld"><label class="lab" for="p-name">اسم المنتج</label><input id="p-name" class="inp" value="{{f.name}}" onChange="{{setName}}" placeholder="مثال: سيروم فيتامين سي 30 مل" aria-invalid="{{fe.hasName}}" style="border-color: {{fe.nameBd}};"><sc-if value="{{fe.hasName}}" hint-placeholder-val="{{false}}"><div role="alert" class="err">{{fe.name}}</div></sc-if></div>
+<div id="p-cat" role="group" aria-label="التصنيف" class="fld"><span class="lab">التصنيف</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px;"><sc-for list="{{cats}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #181B1F; font-size: 14px; font-weight: {{c.fw}};">{{c.label}}</button></sc-for></div>
+<sc-if value="{{hasSubs}}" hint-placeholder-val="{{false}}"><div class="rise" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 12px; background: #FAFAF8;"><sc-for list="{{subs}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: #181B1F; font-size: 14px; font-weight: {{c.fw}};">{{c.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{fe.hasCat}}" hint-placeholder-val="{{false}}"><div role="alert" class="err">{{fe.cat}}</div></sc-if></div>
+<label style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;"><span style="display: flex; flex-direction: column;"><span class="lab">للمنتج أكثر من حجم</span><span class="muted" style="font-size: 13px;">كل حجم له سعره ومخزونه.</span></span><input type="checkbox" checked="{{f.multi}}" onChange="{{toggleMulti}}" style="width: 22px; height: 22px; accent-color: #0F6B5C;"></label>
+<sc-if value="{{single}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+<div class="fld"><label class="lab" for="p-usd">السعر بالدولار</label><div dir="ltr" style="display: flex; height: 48px; border: 1px solid {{fe.usdBd}}; border-radius: 12px; overflow: hidden; background: #FFFFFF;"><span style="padding: 0 12px; display: flex; align-items: center; background: #F5F5F5; border-right: 1px solid #CCCCCC; font-size: 16px;">$</span><input id="p-usd" dir="ltr" inputmode="decimal" value="{{f.usd}}" onChange="{{setUsd}}" placeholder="0.00" aria-invalid="{{fe.hasUsd}}" style="flex: 1; min-width: 0; border: 0; padding: 0 12px; font-size: 16px; background: transparent;"></div></div>
+<div class="fld"><label class="lab" for="p-old">قبل الخصم <span class="muted" style="font-weight: 400;">(اختياري)</span></label><div dir="ltr" style="display: flex; height: 48px; border: 1px solid #CCCCCC; border-radius: 12px; overflow: hidden; background: #FFFFFF;"><span style="padding: 0 12px; display: flex; align-items: center; background: #F5F5F5; border-right: 1px solid #CCCCCC; font-size: 16px;">$</span><input id="p-old" dir="ltr" inputmode="decimal" value="{{f.old}}" onChange="{{setOld}}" placeholder="0.00" style="flex: 1; min-width: 0; border: 0; padding: 0 12px; font-size: 16px; background: transparent;"></div></div>
+</div>
+<sc-if value="{{fe.hasUsd}}" hint-placeholder-val="{{false}}"><div role="alert" class="err">{{fe.usd}}</div></sc-if>
+<div aria-live="polite" style="padding: 10px 12px; border-radius: 12px; background: #E3F1EE;">{{pricePreview}}</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;"><label class="lab" for="p-qty">الكمية بالمخزن</label>
+<div style="display: flex; align-items: center; width: 168px; height: 48px; padding: 0 2px; box-sizing: border-box; border: 1px solid #CCCCCC; border-radius: 999px; background: #FFFFFF;"><button onClick="{{qtyDec}}" aria-label="إنقاص الكمية" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 22px;">−</button><input id="p-qty" dir="ltr" inputmode="numeric" value="{{f.qty}}" onChange="{{setQty}}" style="flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; text-align: center; font-size: 16px; font-weight: 700;"><button onClick="{{qtyInc}}" aria-label="زيادة الكمية" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 22px;">+</button></div></div>
+</sc-if>
+<sc-if value="{{f.multi}}" hint-placeholder-val="{{false}}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 10px;">
+<sc-for list="{{vars}}" as="v" hint-placeholder-count="2">
+<div style="padding: 10px; border-radius: 12px; background: #FAFAF8; border: 1px solid #E3E6E4; display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; align-items: center; justify-content: space-between;"><span class="lab">{{v.title}}</span><sc-if value="{{v.canRemove}}" hint-placeholder-val="{{false}}"><button onClick="{{v.remove}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #B3240F; font-size: 14px; font-weight: 700; text-decoration: underline;">حذف</button></sc-if></div>
+<div style="display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px;"><input class="inp" aria-label="{{v.aL}}" value="{{v.l}}" onChange="{{v.setL}}" placeholder="30 مل"><input class="inp" dir="ltr" inputmode="decimal" aria-label="{{v.aU}}" value="{{v.usd}}" onChange="{{v.setU}}" placeholder="$"><input class="inp" dir="ltr" inputmode="numeric" aria-label="{{v.aQ}}" value="{{v.qty}}" onChange="{{v.setQ}}" placeholder="الكمية"></div>
+</div>
+</sc-for>
+<button class="btn bo" onClick="{{addVar}}">أضف حجماً</button>
+<sc-if value="{{fe.hasUsd}}" hint-placeholder-val="{{false}}"><div role="alert" class="err">{{fe.usd}}</div></sc-if>
+</div>
+</sc-if>
+</section>
+
+<section class="card" style="padding: 4px 14px; display: flex; flex-direction: column;">
+<sc-for list="{{extras}}" as="x" hint-placeholder-count="3">
+<div style="border-bottom: {{x.sep}};">
+<h2 style="margin: 0;"><button onClick="{{x.toggle}}" aria-expanded="{{x.open}}" style="width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; text-align: start;"><span>{{x.title}} <span class="muted" style="font-weight: 400; font-size: 13px;">{{x.hint}}</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: {{x.rot}}; transition: transform .2s ease;"><path d="M6 9l6 6 6-6"></path></svg></button></h2>
+<sc-if value="{{x.isDesc}}" hint-placeholder-val="{{false}}"><div class="rise fld" style="padding-bottom: 14px;"><label class="lab" for="p-desc">وصف قصير</label><textarea id="p-desc" class="inp" rows="3" value="{{f.desc}}" onChange="{{setDesc}}" placeholder="القوام، العبوة، طريقة الاستخدام. بدون ادعاءات علاجية."></textarea></div></sc-if>
+<sc-if value="{{x.isStock}}" hint-placeholder-val="{{false}}"><div class="rise" style="padding-bottom: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;"><div class="fld"><label class="lab" for="p-low">حد تنبيه المخزون</label><input id="p-low" class="inp" dir="ltr" inputmode="numeric" value="{{f.low}}" onChange="{{setLow}}"></div><div class="fld"><label class="lab" for="p-exp">تاريخ الانتهاء</label><input id="p-exp" class="inp" dir="ltr" value="{{f.exp}}" onChange="{{setExp}}" placeholder="MM/YYYY"></div></div></sc-if>
+<sc-if value="{{x.isShip}}" hint-placeholder-val="{{false}}"><div class="rise fld" style="padding-bottom: 14px;"><label class="lab" for="p-desi">الديسي (الوزن الحجمي)</label><input id="p-desi" class="inp" dir="ltr" inputmode="decimal" value="{{f.desi}}" onChange="{{setDesi}}" placeholder="1"><span class="muted" style="font-size: 13px;">يُستخدم لحساب الشحن إذا كانت الأجرة حسب الديسي.</span></div></sc-if>
+</div>
+</sc-for>
+<label style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;"><span style="font-size: 15px; font-weight: 700;">اعرضه ضمن المنتجات المميزة</span><input type="checkbox" checked="{{f.feat}}" onChange="{{toggleFeat}}" style="width: 22px; height: 22px; accent-color: #0F6B5C;"></label>
+</section>
+</div>
+<div style="padding: 10px 12px 14px; border-top: 1px solid #E9EAE6; background: #FFFFFF; box-shadow: 0 -6px 20px rgba(24,27,31,.06); display: flex; flex-direction: column; gap: 8px;">
+<sc-if value="{{fe.any}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 8px 12px; border-radius: 12px; background: #FDECE9; color: #8E1B0B; font-size: 13px;">{{fe.summary}}</div></sc-if>
+<div style="display: flex; gap: 8px;"><button class="btn bo" onClick="{{saveDraft}}" style="flex: 1;">حفظ كمسودة</button><button class="btn" onClick="{{publish}}" disabled="{{uploading}}" style="flex: 1.4; border: 0; background: {{pubBg}}; color: {{pubFg}};">{{pubLabel}}</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{showNav}}" hint-placeholder-val="{{true}}">
+<nav aria-label="أقسام لوحة التحكم" style="position: absolute; z-index: 4; inset-inline: 0; bottom: 0; height: 64px; box-sizing: border-box; display: flex; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border-top: 1px solid #E9EAE6;">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.go}}" aria-current="{{t.cur}}" style="position: relative; flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.fg}}; font-size: 12px; font-weight: {{t.fw}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;"><span style="width: 52px; height: 30px; border-radius: 999px; background: {{t.pill}}; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span>{{t.label}}<sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 4px; inset-inline-start: 50%; margin-inline-start: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #C62A12; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{t.badge}}</span></sc-if></button>
+</sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
+<div class="rise" role="status" aria-live="polite" style="position: absolute; z-index: 5; inset-inline: 12px; bottom: {{toastBottom}}; min-height: 48px; padding-inline-start: 14px; padding-inline-end: 4px; box-sizing: border-box; border-radius: 12px; background: #1F2328; color: #FFFFFF; display: flex; align-items: center; gap: 8px;"><span style="flex: 1;">{{toastText}}</span><button onClick="{{toastClose}}" aria-label="إغلاق الإشعار" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; font-size: 20px;">×</button></div>
+</sc-if>
+
+<sc-if value="{{sheetOn}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position: absolute; z-index: 6; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-end;">
+<div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="ms-title" style="width: 100%; box-sizing: border-box; padding: 20px 16px; border-radius: 20px 20px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+<h2 id="ms-title" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700;">{{sh.title}}</h2>
+<p style="margin: 0; color: #3D4247; line-height: 22px;">{{sh.body}}</p>
+<sc-if value="{{sh.hasReason}}" hint-placeholder-val="{{false}}"><div class="fld"><label class="lab" for="ms-reason">{{sh.reasonLabel}}</label><textarea id="ms-reason" class="inp" rows="2" value="{{reason}}" onChange="{{setReason}}"></textarea><span class="muted" style="font-size: 13px;">{{sh.reasonHint}}</span></div></sc-if>
+<div style="display: flex; gap: 8px;"><button class="btn bo" onClick="{{sheetClose}}" style="flex: 1;">{{sh.cancel}}</button><button class="btn bd" onClick="{{sheetConfirm}}" disabled="{{sheetOff}}" style="flex: 1;">{{sh.confirm}}</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","default":"orders","options":["orders","home","order","reject","products","add","addfilled","adderrors"],"section":"شاشة البداية"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = this.initial();
+
+  emptyForm() { return { photos: [], main: 0, name: '', cat: '', sub: '', multi: false, usd: '', old: '', qty: '1', vars: [{ l: '', usd: '', qty: '' }, { l: '', usd: '', qty: '' }], desc: '', low: '5', exp: '', desi: '', feat: false }; }
+  initial() {
+    return {
+      tab: 'orders', view: null, ostatus: 'all', oq: '', open: null, sheet: null, reason: '', carrier: '', track: '', toast: null,
+      pstatus: 'all', pq: '', editId: null, hi: null, f: this.emptyForm(), ferr: {}, xopen: '', snap: '',
+      orders: [
+        { no: 'SK-10482', name: 'أحمد ك.', phone: '+90 532 123 45 67', total: 1500, pay: 'bank', status: 'review', due: '', date: 'اليوم 02:10', addr: 'Nilüfer، Bursa · حي الجمهورية، شارع 12، بناء 4', items: [['سيروم فيتامين سي، 30 مل × 1', 420], ['أوميغا 3، 60 كبسولة × 2', 1080]], history: [['رفع الزبون إشعار الحوالة', 'اليوم 02:10'], ['أُنشئ الطلب', 'اليوم 01:55']] },
+        { no: 'SK-10481', name: 'ريم س.', phone: '+90 545 220 18 40', total: 905, pay: 'wa', status: 'awaiting', due: 'خلال 5 ساعات', soon: true, date: 'أول أمس 07:20', addr: 'Esenyurt، İstanbul · حي الفاتح، شارع 3', items: [['واقي شمس SPF 50 × 1', 365], ['أوميغا 3، 60 كبسولة × 1', 540]], history: [['أُنشئ الطلب عبر واتساب', 'أول أمس 07:20']] },
+        { no: 'SK-10480', name: 'محمد ع.', phone: '+90 505 771 02 93', total: 2340, pay: 'bank', status: 'processing', due: '', date: 'أمس 16:45', addr: 'Şahinbey، Gaziantep · شارع الجامعة 21', items: [['أوميغا 3، 60 كبسولة × 3', 1620], ['شامبو بالأعشاب × 3', 720]], history: [['اعتمد أحمد الدفع', 'أمس 18:02'], ['أُنشئ الطلب', 'أمس 16:45']] },
+        { no: 'SK-10479', name: 'لينا ح.', phone: '+90 537 640 55 12', total: 640, pay: 'bank', status: 'awaiting', due: 'خلال 31 ساعة', date: 'أمس 09:30', addr: 'Mezitli، Mersin · حي الأكاديمية', items: [['سيروم فيتامين سي، 30 مل × 1', 420], ['كريم مرطب لليدين × 1', 150], ['الشحن', 70]], history: [['أُنشئ الطلب', 'أمس 09:30']] },
+        { no: 'SK-10477', name: 'سارة د.', phone: '+90 534 118 67 20', total: 455, pay: 'bank', status: 'shipped', due: '', date: '15 نوفمبر', addr: 'Osmangazi، Bursa', items: [['واقي شمس SPF 50 × 1', 365], ['الشحن', 90]], history: [['شحن أحمد الطلب', '16 نوفمبر 11:00'], ['أُنشئ الطلب', '15 نوفمبر']] },
+        { no: 'SK-10475', name: 'هبة ر.', phone: '+90 553 472 90 15', total: 275, pay: 'wa', status: 'cancelled', due: '', date: '14 نوفمبر', addr: 'Akdeniz، Mersin', items: [['زيت حبة البركة 100 مل × 1', 185], ['الشحن', 90]], history: [['أُلغي تلقائياً بعد انتهاء مهلة الحجز', '16 نوفمبر 07:00'], ['أُنشئ الطلب عبر واتساب', '14 نوفمبر']] }
+      ],
+      prods: [
+        { id: 1, name: 'سيروم فيتامين سي', cat: 'skin', sub: 'سيروم', usd: 840, avail: 12, feat: true, status: 'pub' },
+        { id: 2, name: 'زيت حبة البركة 100 مل', cat: 'herbs', sub: 'زيوت', usd: 370, avail: 0, feat: true, status: 'pub' },
+        { id: 3, name: 'أوميغا 3، 60 كبسولة', cat: 'supp', sub: 'أوميغا', usd: 1080, avail: 3, feat: true, status: 'pub' },
+        { id: 4, name: 'واقي شمس SPF 50، 75 مل', cat: 'skin', sub: 'واقي شمس', usd: 730, avail: 20, feat: true, status: 'pub' },
+        { id: 5, name: 'شامبو بالأعشاب 400 مل', cat: 'hair', sub: 'شامبو', usd: 480, avail: 8, feat: false, status: 'pub' },
+        { id: 6, name: 'كريم مرطب لليدين 75 مل', cat: 'skin', sub: 'مرطبات', usd: 300, avail: 15, feat: false, status: 'draft' }
+      ]
+    };
+  }
+  componentDidMount() { this.applyStart(this.props.start); }
+  componentDidUpdate(prev) { if (prev && prev.start !== this.props.start) this.applyStart(this.props.start); }
+  componentWillUnmount() { clearTimeout(this.t1); (this.pt || []).forEach(clearTimeout); }
+  applyStart(st) {
+    const init = this.initial(), ph = (n, busy) => Array.from({ length: n }, (_, i) => ({ id: i + 1, busy: busy && i === n - 1 }));
+    const filled = { ...this.emptyForm(), photos: ph(3, true), name: 'سيروم نياسيناميد 30 مل', cat: 'skin', sub: 'سيروم', usd: '9.60', old: '11.00', qty: '24' };
+    const map = {
+      home: { tab: 'home' }, order: { open: 'SK-10482', view: 'order' }, reject: { open: 'SK-10482', view: 'order', sheet: 'reject' }, products: { tab: 'products' },
+      add: { tab: 'products', view: 'form' }, addfilled: { tab: 'products', view: 'form', f: filled },
+      adderrors: { tab: 'products', view: 'form', f: { ...this.emptyForm(), name: 'سي' }, ferr: { photos: 'أضف صورة واحدة على الأقل قبل النشر.', name: 'اكتب اسماً من 3 أحرف على الأقل.', cat: 'اختر التصنيف والتصنيف الفرعي.', usd: 'اكتب سعراً أكبر من صفر.' } }
+    };
+    if (!st || st === 'orders') { if (this.started) this.setState(init); return; }
+    this.started = true; this.setState({ ...init, ...(map[st] || {}) });
+  }
+  fT(n) { return Math.round(n).toLocaleString('en-US') + ' ₺'; }
+  toast(text) { clearTimeout(this.t1); this.setState({ toast: text }); this.t1 = setTimeout(() => this.setState({ toast: null }), 4500); }
+  patchOrder(no, patch, hist) { this.setState({ orders: this.state.orders.map((o) => (o.no === no ? { ...o, ...patch, history: hist ? [[hist, 'الآن']].concat(o.history) : o.history } : o)) }); }
+  setF(patch, clear) { const ferr = { ...this.state.ferr }; (clear || []).forEach((k) => delete ferr[k]); this.setState({ f: { ...this.state.f, ...patch }, ferr }); }
+  addPhoto(src) {
+    const f = this.state.f; if (f.photos.length >= 6) return;
+    const id = Date.now(); this.setF({ photos: f.photos.concat([{ id, busy: true }]) }, ['photos']);
+    this.pt = this.pt || []; this.pt.push(setTimeout(() => this.setState((s) => ({ f: { ...s.f, photos: s.f.photos.map((p) => (p.id === id ? { ...p, busy: false } : p)) } })), 1400));
+    if (src === 'camera') this.toast('بتنفتح كاميرا الهاتف. الصورة بتنضغط تلقائياً قبل الرفع.');
+  }
+  validate(f) {
+    const e = {}, num = (x) => parseFloat(String(x).replace(',', '.'));
+    if (!f.photos.length) e.photos = 'أضف صورة واحدة على الأقل قبل النشر.';
+    if (f.name.trim().length < 3) e.name = 'اكتب اسماً من 3 أحرف على الأقل.';
+    if (!f.cat || !f.sub) e.cat = 'اختر التصنيف والتصنيف الفرعي.';
+    if (f.multi) { if (!f.vars.every((v) => v.l.trim() && num(v.usd) > 0)) e.usd = 'اكتب اسم وسعر كل حجم.'; }
+    else if (!(num(f.usd) > 0)) e.usd = 'اكتب سعراً أكبر من صفر.';
+    return e;
+  }
+  saveProduct(status) {
+    const s = this.state, f = s.f, num = (x) => parseFloat(String(x).replace(',', '.'));
+    if (status === 'pub') { const e = this.validate(f); if (Object.keys(e).length) { this.setState({ ferr: e }); const k = ['photos', 'name', 'cat', 'usd'].find((x) => e[x]); const el = document.getElementById({ photos: 'sec-photos', name: 'p-name', cat: 'p-cat', usd: 'p-usd' }[k]); if (el) el.scrollIntoView({ block: 'center' }); return; } }
+    else if (f.name.trim().length < 3) { this.setState({ ferr: { name: 'اكتب اسم المنتج لحفظه كمسودة.' } }); return; }
+    const usd = Math.round((f.multi ? num(f.vars[0].usd) : num(f.usd) || 0) * 100) || 0, avail = f.multi ? f.vars.reduce((a, v) => a + (parseInt(v.qty, 10) || 0), 0) : (parseInt(f.qty, 10) || 0);
+    const rec = { name: f.name.trim(), cat: f.cat || 'skin', sub: f.sub, usd, avail, feat: f.feat, status };
+    const id = s.editId || Date.now();
+    const prods = s.editId ? s.prods.map((p) => (p.id === s.editId ? { ...p, ...rec } : p)) : [{ id, ...rec }].concat(s.prods);
+    this.setState({ prods, view: null, tab: 'products', pstatus: 'all', pq: '', editId: null, f: this.emptyForm(), ferr: {}, hi: id });
+    this.toast(status === 'pub' ? 'نُشر المنتج وصار ظاهراً بالمتجر.' : 'حُفظ المنتج كمسودة.');
+  }
+
+  renderVals() {
+    const s = this.state, brand = '#0F6B5C', tint = '#E3F1EE', f = s.f, num = (x) => parseFloat(String(x).replace(',', '.'));
+    const S = { awaiting: ['بانتظار الدفع', '#FFF4DB', '#5C3F00'], review: ['إشعار للمراجعة', '#EAF2FC', '#0E3F7A'], processing: ['قيد التجهيز', '#E3F1EE', '#0B5246'], shipped: ['تم الشحن', '#ECEFFB', '#303F86'], cancelled: ['ملغى', '#EDEDED', '#3D4247'] };
+    const payL = { bank: 'حوالة', wa: 'واتساب' };
+    const cnt = (st) => s.orders.filter((o) => o.status === st).length;
+    const chip = (on) => ({ on, bd: on ? brand : '#CCCCCC', bg: on ? tint : '#FFFFFF', fw: on ? 700 : 400 });
+    const goOrders = (st) => () => this.setState({ tab: 'orders', view: null, ostatus: st, oq: '' });
+    const low = s.prods.filter((p) => p.avail <= 5 && p.status !== 'arch').length;
+
+    const kpis = [['مبيعات اليوم', this.fT(6860), '+24%', true], ['طلبات اليوم', '9', '+2', true], ['متوسط الطلب', this.fT(762), '-4%', false], ['اكتمل دفعها', '71%', '+5', true]].map((k) => ({ label: k[0], value: k[1], delta: k[2], dBg: k[3] ? '#E3F1EE' : '#FDECE9', dFg: k[3] ? '#0B5246' : '#8E1B0B', dIcon: k[3] ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6' }));
+    const soon = s.orders.filter((o) => o.status === 'awaiting' && o.soon).length;
+    const todo = [[cnt('review'), 'إشعارات حوالة للمراجعة', 'اعتمد الدفع أو ارفضه', goOrders('review'), '#EAF2FC', '#0E3F7A'], [soon, 'حجوزات تنتهي قريباً', 'خلال أقل من 6 ساعات', goOrders('awaiting'), '#FFF4DB', '#5C3F00'], [cnt('processing'), 'طلبات جاهزة للشحن', 'أضف رقم التتبع', goOrders('processing'), '#E3F1EE', '#0B5246'], [low, 'منتجات بمخزون قليل', 'خمس قطع أو أقل', () => this.setState({ tab: 'products', view: null }), '#FDECE9', '#8E1B0B']].map((a) => ({ n: a[0], label: a[1], hint: a[2], go: a[3], bg: a[0] > 0 ? a[4] : '#FFFFFF', bd: a[0] > 0 ? 'transparent' : '#E3E6E4', fg: a[0] > 0 ? a[5] : '#5F6368' }));
+
+    const otabs = [['all', 'الكل', s.orders.length], ['review', 'للمراجعة', cnt('review')], ['awaiting', 'بانتظار الدفع', cnt('awaiting')], ['processing', 'قيد التجهيز', cnt('processing')], ['shipped', 'تم الشحن', cnt('shipped')], ['cancelled', 'ملغى', cnt('cancelled')]].map((t) => ({ label: t[1], n: t[2], ...chip(s.ostatus === t[0]), pick: () => this.setState({ ostatus: t[0] }) }));
+    const q = s.oq.trim().toLowerCase();
+    const fo = s.orders.filter((o) => (s.ostatus === 'all' || o.status === s.ostatus) && (!q || (o.no + o.name + o.phone).toLowerCase().indexOf(q) >= 0));
+    const orderRows = fo.map((o) => ({ no: o.no, name: o.name, pay: payL[o.pay], total: this.fT(o.total), date: o.date, sLabel: S[o.status][0], sBg: S[o.status][1], sFg: S[o.status][2], hasDue: o.status === 'awaiting', due: o.due, dueFg: o.soon ? '#8E1B0B' : '#5C3F00', open: () => this.setState({ open: o.no, view: 'order', carrier: '', track: '' }) }));
+
+    const cur = s.orders.find((o) => o.no === s.open);
+    const d = cur ? { name: cur.name, phone: cur.phone, tel: 'tel:' + cur.phone.replace(/\s/g, ''), addr: cur.addr, date: cur.date, pay: payL[cur.pay], total: this.fT(cur.total), due: cur.due, sLabel: S[cur.status][0], sBg: S[cur.status][1], sFg: S[cur.status][2], isReview: cur.status === 'review', isAwaiting: cur.status === 'awaiting', isProcessing: cur.status === 'processing', hasBar: ['review', 'awaiting', 'processing'].indexOf(cur.status) >= 0, canCancel: ['review', 'awaiting', 'processing'].indexOf(cur.status) >= 0, items: cur.items.map((i) => ({ name: i[0], total: this.fT(i[1]) })), history: cur.history.map((h) => ({ text: h[0], meta: h[1] })) } : { items: [], history: [], tel: '#' };
+    const shipOff = !(s.carrier.trim() && s.track.trim());
+
+    const T = { skin: ['#FBEDE7', '#A8482F', 'العناية بالبشرة', ['سيروم', 'واقي شمس', 'مرطبات']], hair: ['#ECEFFB', '#44549E', 'العناية بالشعر', ['شامبو', 'زيوت الشعر']], supp: ['#FFF1D2', '#86600A', 'مكملات', ['فيتامينات', 'أوميغا']], herbs: ['#E8F3E3', '#38702C', 'أعشاب', ['زيوت', 'أعشاب مجففة']] };
+    const PS = { pub: ['منشور', '#E3F1EE', '#0B5246'], draft: ['مسودة', '#FFF4DB', '#5C3F00'] };
+    const pc = (st) => s.prods.filter((p) => p.status === st).length;
+    const ptabs = [['all', 'الكل', s.prods.length], ['pub', 'منشور', pc('pub')], ['draft', 'مسودة', pc('draft')], ['low', 'مخزون قليل', low]].map((t) => ({ label: t[1], n: t[2], ...chip(s.pstatus === t[0]), pick: () => this.setState({ pstatus: t[0] }) }));
+    const pq = s.pq.trim().toLowerCase();
+    const fp = s.prods.filter((p) => (s.pstatus === 'all' || (s.pstatus === 'low' ? p.avail <= 5 : p.status === s.pstatus)) && (!pq || p.name.toLowerCase().indexOf(pq) >= 0));
+    const prodRows = fp.map((p) => ({ name: p.name, usd: '$' + (p.usd / 100).toFixed(2), tl: '= ' + this.fT(Math.ceil(p.usd * 50 / 100)), tBg: T[p.cat][0], tFg: T[p.cat][1], sLabel: PS[p.status][0], sBg: PS[p.status][1], sFg: PS[p.status][2], avail: p.avail <= 0 ? 'نافد' : p.avail + ' متاح', stFg: p.avail <= 0 ? '#8E1B0B' : (p.avail <= 5 ? '#8A5A00' : '#3D4247'), bd: s.hi === p.id ? brand : '#E3E6E4', feat: p.feat, featAria: (p.feat ? 'إزالة من المميزة: ' : 'إضافة للمميزة: ') + p.name, starFg: p.feat ? '#B8860B' : '#8A8F94', starFill: p.feat ? '#FAC627' : 'none', editAria: 'تعديل ' + p.name,
+      toggleFeat: () => { this.setState({ prods: s.prods.map((x) => (x.id === p.id ? { ...x, feat: !x.feat } : x)) }); this.toast(p.feat ? 'أُزيل من المنتجات المميزة.' : 'أُضيف للمنتجات المميزة.'); },
+      edit: () => { const nf = { ...this.emptyForm(), photos: [{ id: 1 }, { id: 2 }], name: p.name, cat: p.cat, sub: p.sub, usd: (p.usd / 100).toFixed(2), qty: String(p.avail), feat: p.feat }; this.setState({ view: 'form', editId: p.id, f: nf, ferr: {}, xopen: '', snap: JSON.stringify(nf) }); } }));
+
+    const E = s.ferr, nE = Object.keys(E).length, bd = (k) => (E[k] ? '#B3240F' : '#CCCCCC');
+    const fe = { photos: E.photos, name: E.name, cat: E.cat, usd: E.usd, hasPhotos: !!E.photos, hasName: !!E.name, hasCat: !!E.cat, hasUsd: !!E.usd, photosBd: E.photos ? '#B3240F' : '#E3E6E4', nameBd: bd('name'), usdBd: bd('usd'), any: nE > 0, summary: nE === 1 ? 'في حقل واحد ناقص قبل النشر.' : 'في ' + nE + ' حقول ناقصة قبل النشر.' };
+    const pt = ['#FBEDE7', '#ECEFFB', '#E8F3E3', '#FFF1D2', '#E3F2F5', '#F1E9F7'], pf = ['#A8482F', '#44549E', '#38702C', '#86600A', '#1B6878', '#6B3E8C'];
+    const photos = f.photos.map((p, i) => ({ busy: !!p.busy, isMain: i === f.main && !p.busy, bg: pt[i % 6], fg: pf[i % 6], bd: i === f.main ? '2px solid ' + brand : '1px solid #E3E6E4', aria: 'صورة ' + (i + 1) + (i === f.main ? '، الرئيسية' : '، اجعلها الرئيسية'), removeAria: 'حذف الصورة ' + (i + 1), makeMain: () => this.setF({ main: i }), remove: () => this.setF({ photos: f.photos.filter((x) => x.id !== p.id), main: i < f.main ? f.main - 1 : (i === f.main ? 0 : f.main) }) }));
+    const uploading = f.photos.some((p) => p.busy);
+    const priceOk = f.multi ? f.vars.every((v) => v.l.trim() && num(v.usd) > 0) : num(f.usd) > 0;
+    const readyN = (f.photos.length ? 1 : 0) + (f.name.trim().length >= 3 ? 1 : 0) + (f.cat && f.sub ? 1 : 0) + (priceOk ? 1 : 0);
+    const usdN = num(f.usd), oldN = num(f.old);
+    const iso = (x) => '\u2066' + x + '\u2069';
+    const pricePreview = usdN > 0 ? 'سعره للزبون ' + iso(this.fT(Math.ceil(usdN * 50))) + (oldN > usdN ? ' بدل ' + iso(this.fT(Math.ceil(oldN * 50))) + '، يعني خصم ' + iso(Math.round((1 - usdN / oldN) * 100) + '%') : '') + '. سعر الصرف ' + iso('50') + '.' : 'اكتب السعر بالدولار وبنحسبه بالليرة تلقائياً.';
+    const cats = Object.keys(T).map((k) => ({ label: T[k][2], ...chip(f.cat === k), pick: () => this.setF({ cat: k, sub: '' }, ['cat']) }));
+    const subs = f.cat ? T[f.cat][3].map((x) => ({ label: x, ...chip(f.sub === x), pick: () => this.setF({ sub: x }, ['cat']) })) : [];
+    const setV = (i, k) => (ev) => this.setF({ vars: f.vars.map((v, j) => (j === i ? { ...v, [k]: ev.target.value } : v)) }, ['usd']);
+    const vars = f.vars.map((v, i) => ({ ...v, title: 'الحجم ' + (i + 1), aL: 'اسم الحجم ' + (i + 1), aU: 'سعر الحجم ' + (i + 1) + ' بالدولار', aQ: 'كمية الحجم ' + (i + 1), canRemove: f.vars.length > 2, setL: setV(i, 'l'), setU: setV(i, 'usd'), setQ: setV(i, 'qty'), remove: () => this.setF({ vars: f.vars.filter((_, j) => j !== i) }) }));
+    const xd = [['desc', 'الوصف', 'اختياري'], ['stock', 'تنبيه المخزون وتاريخ الانتهاء', 'اختياري'], ['ship', 'الشحن', 'اختياري']];
+    const extras = xd.map((x) => ({ title: x[1], hint: x[2], open: s.xopen === x[0], isDesc: s.xopen === 'desc' && x[0] === 'desc', isStock: s.xopen === 'stock' && x[0] === 'stock', isShip: s.xopen === 'ship' && x[0] === 'ship', rot: s.xopen === x[0] ? 'rotate(180deg)' : 'none', sep: '1px solid #EEF0EF', toggle: () => this.setState({ xopen: s.xopen === x[0] ? '' : x[0] }) }));
+    const qn = parseInt(f.qty, 10) || 0;
+
+    const isForm = s.view === 'form', isOrder = s.view === 'order' && !!cur, showNav = !s.view;
+    const formDirty = isForm && JSON.stringify(f) !== (s.snap || JSON.stringify(this.emptyForm()));
+    const sk = s.sheet; let sh = { title: '', body: '', confirm: '', cancel: 'تراجع', hasReason: false, reasonLabel: '', reasonHint: '' }, sheetOff = false, sheetConfirm = () => {};
+    const closeS = { sheet: null, reason: '' };
+    if (sk === 'reject' && cur) { sh = { ...sh, title: 'رفض إشعار الحوالة؟', body: 'بيرجع الطلب لحالة «بانتظار الدفع» وبيشتغل عدّاد الحجز من جديد.', confirm: 'رفض الإشعار', hasReason: true, reasonLabel: 'سبب الرفض', reasonHint: 'السبب بيظهر للزبون كما هو بصفحة طلبه.' }; sheetOff = s.reason.trim().length < 5; sheetConfirm = () => { this.patchOrder(cur.no, { status: 'awaiting', due: 'خلال 22 ساعة', soon: false }, 'رفض أحمد الإشعار: ' + s.reason.trim()); this.setState(closeS); this.toast('رُفض الإشعار ووصل السبب للزبون.'); }; }
+    if (sk === 'cancel' && cur) { sh = { ...sh, title: 'إلغاء الطلب ' + cur.no + '؟', body: 'بتتحرر الكمية المحجوزة وبترجع للمخزون. الإلغاء ما بينعكس.', confirm: 'إلغاء الطلب', hasReason: true, reasonLabel: 'سبب الإلغاء', reasonHint: 'بينحفظ بسجل الطلب.' }; sheetOff = s.reason.trim().length < 5; sheetConfirm = () => { this.patchOrder(cur.no, { status: 'cancelled' }, 'ألغى أحمد الطلب: ' + s.reason.trim()); this.setState({ ...closeS, view: null, open: null }); this.toast('أُلغي الطلب وتحرّر المخزون.'); }; }
+    if (sk === 'discard') { sh = { ...sh, title: 'الخروج بدون حفظ؟', body: 'اللي كتبته والصور اللي أضفتها راح تنحذف. بتقدر تحفظه كمسودة وتكمل بعدين.', confirm: 'خروج بدون حفظ', cancel: 'متابعة التعديل' }; sheetConfirm = () => this.setState({ ...closeS, view: null, editId: null, f: this.emptyForm(), ferr: {} }); }
+
+    const tabDefs = [['home', 'نظرة عامة', 'M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z', 0], ['orders', 'الطلبات', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', cnt('review') + cnt('awaiting')], ['products', 'المنتجات', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 0]];
+    const tabs = tabDefs.map((t) => { const on = s.tab === t[0]; return { label: t[1], icon: t[2], badge: t[3], hasBadge: t[3] > 0, cur: on ? 'page' : undefined, fg: on ? brand : '#3D4247', fw: on ? 700 : 400, pill: on ? tint : 'transparent', go: () => this.setState({ tab: t[0], view: null }) }; });
+    const titles = { home: 'نظرة عامة', orders: 'الطلبات', products: 'المنتجات' };
+
+    return {
+      title: isForm ? (s.editId ? 'تعديل المنتج' : 'منتج جديد') : (isOrder ? 'طلب ' + cur.no.replace('SK-', '#') : titles[s.tab]), showBack: !!s.view, titlePad: s.view ? '0px' : '10px',
+      back: () => (isForm && formDirty ? this.setState({ sheet: 'discard' }) : this.setState({ view: null, editId: null, f: this.emptyForm(), ferr: {} })),
+      stageBottom: showNav ? '64px' : '0px', showNav, tabs,
+      isHome: showNav && s.tab === 'home', isOrders: showNav && s.tab === 'orders', isProducts: showNav && s.tab === 'products', isOrder, isForm,
+      kpis, todo, otabs, oq: s.oq, setOq: (ev) => this.setState({ oq: ev.target.value }), orderRows, noOrders: fo.length === 0, clearOrders: () => this.setState({ ostatus: 'all', oq: '' }),
+      d, carrier: s.carrier, track: s.track, setCarrier: (ev) => this.setState({ carrier: ev.target.value }), setTrack: (ev) => this.setState({ track: ev.target.value }), shipOff, shipLabel: shipOff ? 'اكتب شركة الشحن ورقم التتبع' : 'تأكيد الشحن',
+      approve: () => { this.patchOrder(cur.no, { status: 'processing' }, 'اعتمد أحمد الدفع'); this.toast('اعتُمد الدفع. الطلب جاهز للتجهيز.'); },
+      extend: () => { this.patchOrder(cur.no, { due: 'خلال 29 ساعة', soon: false }, 'مدّد أحمد الحجز 24 ساعة'); this.toast('تمدّدت مهلة الحجز 24 ساعة.'); },
+      ship: () => { this.patchOrder(cur.no, { status: 'shipped' }, 'شحن أحمد الطلب عبر ' + s.carrier.trim() + ' · ' + s.track.trim()); this.toast('تأكّد الشحن وخرجت الكمية من المخزون.'); },
+      waCustomer: () => this.toast('بتنفتح محادثة واتساب مع الزبون وفيها رقم الطلب.'), askReject: () => this.setState({ sheet: 'reject', reason: '' }), askCancel: () => this.setState({ sheet: 'cancel', reason: '' }),
+      ptabs, pq: s.pq, setPq: (ev) => this.setState({ pq: ev.target.value }), prodRows, noProds: fp.length === 0, newProduct: () => this.setState({ view: 'form', editId: null, f: this.emptyForm(), ferr: {}, xopen: '', snap: '' }),
+      f, fe, photos, noPhotos: f.photos.length === 0, hasPhotos: f.photos.length > 0, photoCount: f.photos.length + ' / 6', photosFull: f.photos.length >= 6, addCamera: () => this.addPhoto('camera'), addGallery: () => this.addPhoto('gallery'), uploading,
+      readyN, readyW: (readyN / 4 * 100) + '%', readyText: readyN === 4 ? 'جاهز للنشر' : readyN + ' من 4 حقول أساسية',
+      setName: (ev) => this.setF({ name: ev.target.value }, ['name']), cats, subs, hasSubs: subs.length > 0, single: !f.multi, toggleMulti: () => this.setF({ multi: !f.multi }, ['usd']),
+      setUsd: (ev) => this.setF({ usd: ev.target.value.replace(/[^\d.,]/g, '') }, ['usd']), setOld: (ev) => this.setF({ old: ev.target.value.replace(/[^\d.,]/g, '') }), pricePreview,
+      setQty: (ev) => this.setF({ qty: ev.target.value.replace(/\D/g, '') }), qtyDec: () => this.setF({ qty: String(Math.max(0, qn - 1)) }), qtyInc: () => this.setF({ qty: String(qn + 1) }),
+      vars, addVar: () => this.setF({ vars: f.vars.concat([{ l: '', usd: '', qty: '' }]) }), extras,
+      setDesc: (ev) => this.setF({ desc: ev.target.value }), setLow: (ev) => this.setF({ low: ev.target.value.replace(/\D/g, '') }), setExp: (ev) => this.setF({ exp: ev.target.value }), setDesi: (ev) => this.setF({ desi: ev.target.value.replace(/[^\d.,]/g, '') }), toggleFeat: () => this.setF({ feat: !f.feat }),
+      saveDraft: () => this.saveProduct('draft'), publish: () => this.saveProduct('pub'), pubLabel: uploading ? 'انتظر انتهاء رفع الصور…' : (s.editId ? 'حفظ ونشر' : 'نشر المنتج'), pubBg: uploading ? '#EDEDED' : brand, pubFg: uploading ? '#5F6368' : '#FFFFFF',
+      toastOn: !!s.toast, toastText: s.toast || '', toastBottom: (isForm ? (nE > 0 ? 136 : 84) : isOrder ? (d.hasBar ? 84 : 16) : (s.tab === 'products' ? 148 : 76)) + 'px', toastClose: () => { clearTimeout(this.t1); this.setState({ toast: null }); },
+      sheetOn: !!sk, sh, sheetOff, sheetConfirm, sheetClose: () => this.setState(closeS), reason: s.reason, setReason: (ev) => this.setState({ reason: ev.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

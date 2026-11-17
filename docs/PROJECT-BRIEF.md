@@ -1,6 +1,6 @@
 # Project brief — Cosmetics Store
 
-Read after `CLAUDE.md`. `CLAUDE.md` holds the rules; this file holds the goal, the status and what is next (`docs/ROADMAP.md`).
+Read after `CLAUDE.md`. `CLAUDE.md` holds the rules; this file holds the goal, the status and what is next (`docs/ROADMAP.md`). The store's design is in `docs/design/` (start with its `README.md`).
 The repo is the source of truth: if this file and the code disagree, trust the code and fix this file.
 
 ## Goal
@@ -22,7 +22,8 @@ Online store (MVP) for a physical cosmetics shop in Turkey: beauty, medical/phar
 - Excel import of products is part of the MVP.
 - The receipts bucket is never made public.
 - Legal texts and real store profile values come from the owner. Never invent them.
-- `DESIGN.md` (untracked today) is an **inspiration reference** extracted from another store's site — desktop only, no mobile, no RTL. It is not the store's identity. The identity is proposed in roadmap session 5.2 and needs the owner's approval; until then keep the neutral tokens.
+- The store is named **SAM Kozmetik**. Its design (storefront on mobile, dashboard on desktop and mobile) is the owner's canvas, copied to `docs/design/canvas/`. Roadmap session 5.1 turns it into `DESIGN.md` and tokens; until then keep the neutral tokens. `docs/design/reference-iherb.md` is only an inspiration reference from another store's site.
+- Where the build differs from the canvas (2026-11-17): checkout keeps the three required address fields; no "replace" button on a receipt under review; tracking by order number + phone is added with an attempt limit; products get `usage` and `ingredients` fields. Details and open points: `docs/design/README.md`.
 
 ## Working rules
 
@@ -46,7 +47,7 @@ Not built:
 - Every storefront page (home and `/login` are placeholders), `sitemap.ts`, `robots.ts`.
 - The admin dashboard (placeholder home only).
 - Currency switch, a shipping quote for checkout (shipping is computed only inside `createOrder`).
-- The visual identity.
+- The visual identity in code (`DESIGN.md`, tokens, the store shell) — the design itself exists.
 
 Nothing is deployed yet.
 
