@@ -90,7 +90,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Manual:** none.
 - **Done when:** nothing renders before `useCartHydrated()`; a reduced or unavailable line updates the store and tells the customer; the checkout button stays reachable at 375px.
 
-### 7.2 Checkout
+### 7.2 Checkout ✅
 - **Goal:** create a real order from the browser.
 - **Screens:** `S-Checkout`, `S-Errors`, `S-Alert`.
 - **Touches:** the form (react-hook-form + `checkoutSchema`) in three steps — contact, address, payment; **address uses the three required fields** (neighbourhood, street, building number), not the single field in the canvas; province and district lists («nameAr — name»); Turnstile; a shipping quote that reuses the logic in `createOrder` (extract, do not copy); consent checkbox with links; error summary with "show the first"; alert dialogs for stock, price and network failures; the idempotency key.
