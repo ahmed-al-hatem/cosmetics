@@ -5,8 +5,15 @@ import { productImages } from "@/db/schema";
 import { CART_MAX_QUANTITY } from "@/features/cart/constants";
 import type { CartItem } from "@/features/cart/schemas";
 import { quoteCartShipping } from "@/features/checkout/shipping";
-import { OrderError } from "@/features/orders/server/create-order";
-import { loadPricedLines, mergeItems, type OutOfStockLine } from "@/features/orders/server/pricing";
+import {
+  desiLines,
+  loadPricedLines,
+  mergeItems,
+  OrderError,
+  provinceZoneId,
+  quoteShipping,
+  type OutOfStockLine,
+} from "@/features/orders/server/pricing";
 import {
   getCurrentRate,
   getSettings,
@@ -39,9 +46,14 @@ export type PricedCartShipping = {
   remainingUsdCents: number | null;
   /** 0–100 لشريط التقدم، null بدون حد */
   progressPercent: number | null;
-  /** الأجرة: 0 مجاني، الثابتة بوضع `flat`، null = حسب الولاية بالـ checkout */
+  /**
+   * الأجرة: 0 مجاني، الثابتة بوضع `flat`، null = حسب الولاية بالـ checkout.
+   * مع `provinceId`: أجرة الولاية بنفس حساب createOrder (quoteShipping)، null لما `unavailable`.
+   */
   feeTry: number | null;
   feeUsdCents: number | null;
+  /** مع `provinceId` بس: ما في توصيل لهالولاية (ما في منطقة أو شريحة) — createOrder بيرفض */
+  unavailable: boolean;
 };
 
 export type PricedCart = {
@@ -104,9 +116,13 @@ function remainingTry(
 /**
  * تسعير السلة بنفس منطق createOrder (loadPricedLines) وبسعر الصرف الحالي، بدون قفل.
  * قراءة فقط: ما بيحجز شي، فالسعر والتوفر ممكن يتغيروا قبل الطلب.
- * الشحن هون تقديري قبل الولاية (quoteCartShipping) — الأجرة النهائية بـ createOrder.
+ * الشحن بدون `provinceId` تقديري قبل الولاية (quoteCartShipping)؛ معها (الـ checkout) أجرة
+ * الولاية بـ quoteShipping — نفس حساب createOrder، فالأجرة الظاهرة = المخزّنة.
  */
-export async function priceCart(items: CartItem[]): Promise<PricedCart> {
+export async function priceCart(
+  items: CartItem[],
+  { provinceId }: { provinceId?: number } = {},
+): Promise<PricedCart> {
   let rate: string;
   try {
     rate = await getCurrentRate();
@@ -125,9 +141,12 @@ export async function priceCart(items: CartItem[]): Promise<PricedCart> {
   );
 
   const priced: PricedCartLine[] = [];
+  /** البنود بالكمية المسعّرة (المخفّضة إذا لزم) — لحساب الشحن */
+  const shipped: { r: (typeof lines)[number]["r"]; quantity: number }[] = [];
   for (const l of lines) {
     const quantity = reducedTo.get(l.r.variantId) ?? l.quantity;
     if (quantity === 0) continue;
+    shipped.push({ r: l.r, quantity });
     const available = l.r.stockOnHand - l.r.stockReserved;
     // سعر القطعة المقرّب من loadPricedLines، مضروب بالكمية (المخفّضة إذا لزم)
     priced.push({
@@ -151,7 +170,33 @@ export async function priceCart(items: CartItem[]): Promise<PricedCart> {
   // نفس تحويل createOrder: 0 بيضل 0، وغيره usdCentsToTry (تقريب للأعلى)
   const toTry = (cents: number | null) =>
     cents == null ? null : cents === 0 ? 0 : usdCentsToTry(cents, rate);
-  const feeTry = toTry(quote.feeUsdCents);
+  let feeUsdCents = quote.feeUsdCents;
+  let feeTry = toTry(feeUsdCents);
+  let unavailableShipping = false;
+
+  if (provinceId !== undefined && priced.length > 0) {
+    // الولاية معروفة (الـ checkout) ← الأجرة النهائية بنفس دالة createOrder
+    try {
+      const zoneId = await provinceZoneId(db, provinceId);
+      if (zoneId === undefined) {
+        throw new OrderError("SHIPPING_UNAVAILABLE", { reason: "NO_ZONE" });
+      }
+      const fee = await quoteShipping(db, {
+        lines: desiLines(shipped),
+        subtotalUsdCents,
+        zoneId,
+        shipping: settings.shipping,
+        rate,
+      });
+      feeUsdCents = fee.shippingUsdCents;
+      feeTry = fee.shippingTry;
+    } catch (e) {
+      if (!(e instanceof OrderError && e.code === "SHIPPING_UNAVAILABLE")) throw e;
+      feeUsdCents = null;
+      feeTry = null;
+      unavailableShipping = true;
+    }
+  }
 
   return {
     lines: priced,
@@ -163,10 +208,11 @@ export async function priceCart(items: CartItem[]): Promise<PricedCart> {
       remainingUsdCents: quote.remainingUsdCents,
       progressPercent: quote.progressPercent,
       feeTry,
-      feeUsdCents: quote.feeUsdCents,
+      feeUsdCents,
+      unavailable: unavailableShipping,
     },
     totalTry: subtotalTry + (feeTry ?? 0),
-    totalUsdCents: subtotalUsdCents + (quote.feeUsdCents ?? 0),
+    totalUsdCents: subtotalUsdCents + (feeUsdCents ?? 0),
     unavailable,
     reduced: outOfStock,
   };

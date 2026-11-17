@@ -9,6 +9,8 @@ export const ORDER_ERROR_CODES = [
   "OUT_OF_STOCK",
   "SHIPPING_UNAVAILABLE",
   "NO_EXCHANGE_RATE",
+  /** الإجمالي تغيّر عن اللي شافه الزبون (`expectedTotalTry`) — details: { expectedTotalTry, totalTry } */
+  "PRICE_CHANGED",
 ] as const;
 export type OrderErrorCode = (typeof ORDER_ERROR_CODES)[number];
 

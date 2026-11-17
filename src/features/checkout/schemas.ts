@@ -40,6 +40,12 @@ export const checkoutSchema = z.object({
   /** العميل يرسل المتغير والكمية فقط — السعر يحسبه السيرفر */
   items: cartItemsSchema,
 
+  /**
+   * الإجمالي بالليرة اللي شافه الزبون بالملخص — للمقارنة بس (مش سعر): مختلف عن حساب السيرفر
+   * ← PRICE_CHANGED وما بينعمل طلب. بدونه ما في مقارنة.
+   */
+  expectedTotalTry: z.number().int().nonnegative().optional(),
+
   paymentMethod: z.enum(paymentMethodEnum.enumValues),
 
   customer: z.object({

@@ -1,8 +1,20 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Executor } from "@/db";
-import { productTranslations, productVariants, products } from "@/db/schema";
+import {
+  productTranslations,
+  productVariants,
+  products,
+  provinces,
+  shippingRates,
+  type StoreSettings,
+} from "@/db/schema";
+import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/features/checkout/shipping";
+import type { OrderErrorCode } from "@/features/orders/errors";
+import { AppError } from "@/utils/app-error";
 import { usdCentsToTry } from "@/utils/money";
+
+export class OrderError extends AppError<OrderErrorCode> {}
 
 /**
  * منطق التسعير المشترك بين createOrder (جوا الـ transaction مع قفل) و priceCart (بدون قفل).
@@ -98,4 +110,77 @@ export async function loadPricedLines(
   }
 
   return { lines, unavailable, outOfStock };
+}
+
+export type ShippingQuote = { totalDesi: number; shippingUsdCents: number; shippingTry: number };
+
+/** منطقة الشحن لولاية: `undefined` = الولاية مش موجودة، `null` = موجودة بدون منطقة */
+export async function provinceZoneId(
+  executor: Executor,
+  provinceId: number,
+): Promise<number | null | undefined> {
+  const [row] = await executor
+    .select({ zoneId: provinces.shippingZoneId })
+    .from(provinces)
+    .where(eq(provinces.id, provinceId));
+  return row ? row.zoneId : undefined;
+}
+
+/**
+ * أجرة الشحن لعنوان معروف — نفس الحساب لـ createOrder (جوا الـ transaction) وتقدير الـ checkout
+ * (priceCart مع الولاية)، فالأجرة الظاهرة = المخزّنة بنفس الإعدادات وسعر الصرف.
+ * بيرمي `OrderError("SHIPPING_UNAVAILABLE", { reason })`.
+ */
+export async function quoteShipping(
+  executor: Executor,
+  input: {
+    lines: { desi: number | null; quantity: number }[];
+    subtotalUsdCents: number;
+    zoneId: number | null;
+    shipping: StoreSettings["shipping"];
+    rate: string;
+  },
+): Promise<ShippingQuote> {
+  const { lines, subtotalUsdCents, zoneId, shipping, rate } = input;
+  const totalDesi = calcTotalDesi(lines, shipping.defaultDesi);
+
+  if (zoneId == null && shipping.mode === "table") {
+    throw new OrderError("SHIPPING_UNAVAILABLE", { reason: "NO_ZONE" });
+  }
+  const zoneRates =
+    zoneId == null
+      ? []
+      : (await executor.select().from(shippingRates).where(eq(shippingRates.zoneId, zoneId))).map(
+          (z) => ({
+            desiMin: Number(z.desiMin),
+            desiMax: z.desiMax == null ? null : Number(z.desiMax),
+            priceUsdCents: z.priceUsdCents,
+          }),
+        );
+
+  let shippingUsdCents: number;
+  try {
+    shippingUsdCents = calcShippingUsdCents({
+      totalDesi,
+      subtotalUsdCents,
+      config: shipping,
+      zoneRates,
+    });
+  } catch (e) {
+    if (e instanceof ShippingError) {
+      throw new OrderError("SHIPPING_UNAVAILABLE", { reason: e.code });
+    }
+    throw e;
+  }
+  // 0 بيضل 0، وغيره usdCentsToTry (تقريب للأعلى)
+  const shippingTry = shippingUsdCents === 0 ? 0 : usdCentsToTry(shippingUsdCents, rate);
+  return { totalDesi, shippingUsdCents, shippingTry };
+}
+
+/** مدخل quoteShipping من البنود المسعّرة (desi المنتج كرقم) */
+export function desiLines(lines: { r: VariantRow; quantity: number }[]) {
+  return lines.map((l) => ({
+    desi: l.r.desi == null ? null : Number(l.r.desi),
+    quantity: l.quantity,
+  }));
 }

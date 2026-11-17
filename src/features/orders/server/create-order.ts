@@ -10,26 +10,21 @@ import {
   orders,
   productImages,
   provinces,
-  shippingRates,
   type AddressSnapshot,
 } from "@/db/schema";
 import type { CheckoutInput } from "@/features/checkout/schemas";
 import { INITIAL_STATUS } from "@/features/orders/status";
-import type { OrderErrorCode } from "@/features/orders/errors";
-import { usdCentsToTry } from "@/utils/money";
-import { AppError } from "@/utils/app-error";
 import {
   getCurrentRate,
   getSettings,
   NoExchangeRateError,
 } from "@/features/settings/server/settings";
-import { calcShippingUsdCents, calcTotalDesi, ShippingError } from "@/features/checkout/shipping";
 import { applyStockMovement } from "@/features/inventory/server/movements";
-import { loadPricedLines, mergeItems } from "./pricing";
+import { desiLines, loadPricedLines, mergeItems, OrderError, quoteShipping } from "./pricing";
 
 /* ───────────────────────── Types ───────────────────────── */
 
-export class OrderError extends AppError<OrderErrorCode> {}
+export { OrderError };
 
 export type CreateOrderContext = { userId: string | null; clientIp: string | null };
 
@@ -107,44 +102,24 @@ export async function createOrder(
       const subtotalTry = lines.reduce((s, l) => s + l.lineTotalTry, 0);
       const subtotalUsdCents = lines.reduce((s, l) => s + l.lineUsdCents, 0);
 
-      // 9) الشحن
-      const totalDesi = calcTotalDesi(
-        lines.map((l) => ({
-          desi: l.r.desi == null ? null : Number(l.r.desi),
-          quantity: l.quantity,
-        })),
-        settings.shipping.defaultDesi,
-      );
-
-      if (address.zoneId == null && settings.shipping.mode === "table") {
-        throw new OrderError("SHIPPING_UNAVAILABLE", { reason: "NO_ZONE" });
-      }
-      const zoneRates =
-        address.zoneId == null
-          ? []
-          : (
-              await tx.select().from(shippingRates).where(eq(shippingRates.zoneId, address.zoneId))
-            ).map((z) => ({
-              desiMin: Number(z.desiMin),
-              desiMax: z.desiMax == null ? null : Number(z.desiMax),
-              priceUsdCents: z.priceUsdCents,
-            }));
-
-      let shippingUsdCents: number;
-      try {
-        shippingUsdCents = calcShippingUsdCents({
-          totalDesi,
-          subtotalUsdCents,
-          config: settings.shipping,
-          zoneRates,
-        });
-      } catch (e) {
-        if (e instanceof ShippingError)
-          throw new OrderError("SHIPPING_UNAVAILABLE", { reason: e.code });
-        throw e;
-      }
-      const shippingTry = shippingUsdCents === 0 ? 0 : usdCentsToTry(shippingUsdCents, rate);
+      // 9) الشحن — نفس حساب تقدير الـ checkout (priceCart مع الولاية)
+      const { totalDesi, shippingUsdCents, shippingTry } = await quoteShipping(tx, {
+        lines: desiLines(lines),
+        subtotalUsdCents,
+        zoneId: address.zoneId,
+        shipping: settings.shipping,
+        rate,
+      });
       const totalTry = subtotalTry + shippingTry;
+
+      // 9b) الإجمالي اللي شافه الزبون — قيمة مقارنة بس، المبالغ كلها من السيرفر. مختلف ←
+      // ولا شي بينكتب (rollback)، والواجهة بتعرض الجديد وبتعيد الإرسال بموافقة الزبون.
+      if (input.expectedTotalTry !== undefined && input.expectedTotalTry !== totalTry) {
+        throw new OrderError("PRICE_CHANGED", {
+          expectedTotalTry: input.expectedTotalTry,
+          totalTry,
+        });
+      }
 
       // 10) الحالة والمهلة
       const method = input.paymentMethod;

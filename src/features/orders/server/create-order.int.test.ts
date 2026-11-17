@@ -77,6 +77,25 @@ describe("createOrder", () => {
     expect(await getStock(b)).toEqual(before);
   });
 
+  it("expectedTotalTry مختلف ← PRICE_CHANGED بالإجمالي الصحيح، وما في طلب ولا حجز", async () => {
+    const [a] = c.variantIds;
+    const before = await getStock(a);
+    const input = await checkoutInput({ items: [{ variantId: a, quantity: 1 }] });
+
+    const err = await createOrder({ ...input, expectedTotalTry: 1 }, ctx).catch((e) => e);
+
+    expect(err).toBeInstanceOf(OrderError);
+    expect(err.code).toBe("PRICE_CHANGED");
+    expect(err.details.expectedTotalTry).toBe(1);
+    expect(err.details.totalTry).toBeGreaterThan(1);
+    expect(await getStock(a)).toEqual(before);
+
+    // الزبون بيأكّد بالإجمالي الجديد ← نفس المفتاح بينشئ الطلب
+    const order = await createOrder({ ...input, expectedTotalTry: err.details.totalTry }, ctx);
+    expect(order.totalTry).toBe(err.details.totalTry);
+    expect(order.duplicate).toBe(false);
+  });
+
   it("duplicate idempotencyKey returns the same order (duplicate=true) without reserving again", async () => {
     const [a] = c.variantIds;
     const input = await checkoutInput({ items: [{ variantId: a, quantity: 1 }] });

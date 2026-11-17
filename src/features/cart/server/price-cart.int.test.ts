@@ -199,18 +199,34 @@ describe("priceCart — السطر والشحن", () => {
     expect(cart.totalTry).toBe(cart.subtotalTry);
   });
 
+  it("مع الولاية (الـ checkout) ← أجرة الشحن والإجمالي = المخزّنين بـ createOrder", async () => {
+    await setShipping({ mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 });
+    const d = await catalog([{ stock: 5, priceUsdCents: 1234 }]);
+    const items = [{ variantId: d.variantIds[0], quantity: 2 }];
+    const input = await checkoutInput({ items });
+    if (input.address.kind !== "new") throw new Error("fixture");
+
+    const cart = await priceCart(items, { provinceId: input.address.fields.provinceId });
+    const order = await createOrder({ ...input, expectedTotalTry: cart.totalTry }, ctx);
+    const saved = await getOrder(order.orderId);
+
+    expect(cart.shipping.unavailable).toBe(false);
+    expect(cart.shipping.feeTry).toBe(saved.shippingTry);
+    expect(cart.totalTry).toBe(saved.totalTry);
+  });
+
   it("وضع الجدول بدون حد ← الأجرة null (حسب الولاية)", async () => {
     await setShipping({ mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 });
     const d = await catalog([{ stock: 5 }]);
     const cart = await priceCart([{ variantId: d.variantIds[0], quantity: 1 }]);
-    expect(cart.shipping).toMatchObject({ feeTry: null, remainingTry: null });
+    expect(cart.shipping).toMatchObject({ feeTry: null, remainingTry: null, unavailable: false });
     expect(cart.totalTry).toBe(cart.subtotalTry);
   });
 });
 
 describe("priceCartAction", () => {
   it("مدخل غلط ← INVALID_INPUT مع fieldErrors", async () => {
-    const res = await priceCartAction([{ variantId: 1, quantity: 21 }]);
+    const res = await priceCartAction({ items: [{ variantId: 1, quantity: 21 }] });
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.code).toBe("INVALID_INPUT");
@@ -219,7 +235,7 @@ describe("priceCartAction", () => {
   });
 
   it("سلة فاضية مرفوضة", async () => {
-    const res = await priceCartAction([]);
+    const res = await priceCartAction({ items: [] });
     expect(res).toMatchObject({ ok: false, code: "INVALID_INPUT" });
   });
 });

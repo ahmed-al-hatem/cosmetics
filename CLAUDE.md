@@ -76,7 +76,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal and cart pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart and checkout pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -112,10 +112,12 @@ src/
 │   └── schemas.ts                   # Zod, shared by the form and the server
 │   # current files:
 │   #   orders/server/{create-order ⭐, pricing, transition, expire, actions, notify}.ts
-│   #                                    — pricing: loadPricedLines/mergeItems (shared with priceCart)
+│   #                                    — pricing: loadPricedLines/mergeItems, quoteShipping, OrderError
+│   #                                      (shared with priceCart)
 │   #   cart/{store, hooks, constants, schemas}.ts — Zustand store (client), CART_MAX_* (pure)
+│   #   cart/use-cart-pricing.ts        — priceCartAction on every change (cart + checkout with provinceId)
 │   #   cart/server/{price-cart, actions}.ts       — priceCart / priceCartAction (read-only, no lock)
-│   #   cart/components/{cart-badge, cart-page, cart-view, use-cart-pricing} — /cart (S-Cart): priceCart on every change,
+│   #   cart/components/{cart-badge, cart-page, cart-view} — /cart (S-Cart): priceCart on every change,
 │   #                                    applyReduced + note, remove confirm + undo toast
 │   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
 │   #   payments/errors.ts              — receipt error codes (pure)
@@ -135,8 +137,11 @@ src/
 │   #   catalog/components/{product-card, product-listing, catalog-page, home-page}.tsx
 │   #   catalog/home.ts, catalog/server/home-page.ts — home banner view + store JSON-LD (pure), loadHomePage
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
+│   #   checkout/server/checkout-page.ts — getCheckoutOptions: provinces + districts, enabled payment methods
+│   #   checkout/components/{checkout-page, checkout-form, consent-text}.tsx — /checkout (S-Checkout/Errors/Alert)
 ├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar); states = banner,
-│                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency
+│                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency;
+│                                    #   security = useTurnstile (explicit render, no library)
 ├── lib/                             # Infrastructure with side effects: auth, auth-client, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn, safe-redirect
@@ -230,6 +235,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Cart
 - The browser stores only `{ variantId, quantity }` (max 20 per line, 50 lines — `features/cart/constants.ts`, same limits as `cartItemsSchema` / `checkoutSchema.items`).
 - Cart prices come from `priceCartAction` → `loadPricedLines` (`features/orders/server/pricing.ts`) — **the same reading and per-unit rounding as `createOrder`**, without `FOR UPDATE`. Never duplicate pricing logic; change it in `pricing.ts`.
+- `priceCart(items, { provinceId })` (checkout) prices shipping with `quoteShipping` — **the same function `createOrder` uses**, so the fee shown is the fee stored; `shipping.unavailable` = no zone/rate for that province.
 - `priceCart` also returns per line `slug`, `image`, `maxQuantity` (available, max 20), and a pre-province shipping quote (`quoteCartShipping` in `checkout/shipping.ts`: free / remaining / flat fee, `null` fee = by province at checkout). The remaining TRY = the strip's TRY threshold − TRY subtotal (what the customer sees); the free decision stays in USD like `createOrder`.
 - `priceCart` returns TRY and USD per line + subtotals (USD for display only — the order is always TRY), `unavailable` (missing/archived/inactive) and `reduced` (line priced at the available quantity). The UI syncs the store with `applyReduced`.
 - Anything that renders cart contents waits for `useCartHydrated()` (no hydration mismatch on static pages).
@@ -260,6 +266,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Anti-spam limit in `createOrder` (from the `orders` table, no Redis): 5 orders per phone per hour, 10 per IP per hour → `RATE_LIMITED`. Plus Turnstile in the action.
 - `idempotencyKey` is generated by the browser per checkout attempt — a duplicate submission returns the original order instead of creating a new one.
 - Prices and amounts are **never accepted from the client** — the client sends only `variantId + quantity`; the server computes everything.
+- **Price-change check** (owner, 2026-11-17): checkout sends `expectedTotalTry` = the TRY total the customer saw. It is a comparison value only: if it differs from the server's `totalTry`, `createOrder` throws `PRICE_CHANGED` (`details: { expectedTotalTry, totalTry }`) inside the transaction (nothing written); the UI shows the new total and resubmits with it when the customer confirms.
 
 ### Bank-transfer receipts
 - Receipt uploads are capped at 4 MB (Vercel's request body limit is ~4.5 MB). The UI compresses images client-side before upload. Server actions accept bodies up to 5 MB (`experimental.serverActions.bodySizeLimit` in `next.config.ts`; Next's default is 1 MB) — any new upload action relies on it.

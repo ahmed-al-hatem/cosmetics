@@ -32,7 +32,7 @@ import type { PricedCart, PricedCartLine } from "@/features/cart/server/price-ca
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 import { formatTry, formatUsdCents } from "@/utils/format";
-import { useCartPricing } from "./use-cart-pricing";
+import { useCartPricing } from "@/features/cart/use-cart-pricing";
 
 /** الاسم مع الحجم — متغيرين من نفس المنتج بالسلة بيتميّزوا بقارئ الشاشة ونافذة الإزالة */
 function fullName(line: PricedCartLine): string {
