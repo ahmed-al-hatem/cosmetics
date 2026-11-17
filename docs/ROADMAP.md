@@ -29,13 +29,13 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 
 ## Phase 6 — catalog storefront
 
-### 6.1 Product list and category page
+### 6.1 Product list and category page ✅
 - **Goal:** browse products by category.
 - **Screens:** `S-List`, `S-Skeleton`, `S-NoResults`.
 - **Touches:** `features/catalog/server` (queries), the product card, the `[category]` page, category chips, sort (newest, price up, price down), "in stock only", result count, skeleton, no-results state, pagination, `RESERVED_SLUGS` and its test.
 - **Skills:** `seo-page`, `rtl-ui`.
 - **Manual:** none.
-- **Ask first:** `nuqs` or manual `searchParams`.
+- **Ask first:** `nuqs` or manual `searchParams`. → `nuqs` (owner, 2026-11-17).
 - **Done when:** the page is ● in `pnpm build`; a missing or inactive category returns a real 404; filter URLs carry a canonical to the base page; `revalidateLocalePath` is proven to refresh a page with an Arabic slug under `next start` (record the result in `src/i18n/revalidate.ts`).
 
 ### 6.2 Product page
