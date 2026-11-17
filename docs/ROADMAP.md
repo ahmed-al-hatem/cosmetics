@@ -38,7 +38,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** `nuqs` or manual `searchParams`. → `nuqs` (owner, 2026-11-17).
 - **Done when:** the page is ● in `pnpm build`; a missing or inactive category returns a real 404; filter URLs carry a canonical to the base page; `revalidateLocalePath` is proven to refresh a page with an Arabic slug under `next start` (record the result in `src/i18n/revalidate.ts`).
 
-### 6.2 Product page
+### 6.2 Product page ✅
 - **Goal:** the page that sells and ranks.
 - **Screens:** `S-Product`, `S-OutOfStock`, `S-Toast`.
 - **Touches:** `products/[slug]`, breadcrumb, gallery with thumbnails, variant picker with per-variant price, quantity stepper with the max-quantity note, low-stock line, out-of-stock state with "ask on WhatsApp", shipping and payment notes, key-info table, accordion (description, how to use, ingredients, warnings), related products, share, sticky add-to-cart bar with the line total, "added" toast with "view cart", both prices (TRY and USD) in the HTML, `components/seo/JsonLd`.

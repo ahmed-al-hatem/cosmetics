@@ -35,7 +35,7 @@ Online store (MVP) for a physical cosmetics shop in Turkey: beauty, medical/phar
 
 Done — phase 4 foundation (`docs/phases/phase-4-foundation.md`) plus a full review:
 
-- Schema and migrations 0000–0003, applied and seeded on both `production` and `test` (checked 2026-11-17: 4 migrations, 81 provinces, one exchange rate, no products or orders yet).
+- Schema and migrations 0000–0004, applied and seeded on both `production` and `test` (checked 2026-11-17: 5 migrations, 81 provinces, one exchange rate, no products or orders yet). 0004 (session 6.2) adds nullable `usage` and `ingredients` to `product_translations`.
 - Order, payment, inventory and settings server logic, with tests.
 - Cart store and server-side pricing.
 - Env validation, security headers and CSP (Report-Only), the cron route, CI.
