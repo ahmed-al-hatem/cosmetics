@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MinusIcon, PlusIcon, Share2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { CurrencyOnly } from "@/components/price/currency-only";
 import { Banner } from "@/components/states/banner";
 import { useToast } from "@/components/states/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -181,31 +182,23 @@ export function ProductView({
           </button>
         </div>
 
-        <div className="flex flex-col gap-0.5">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span
-              dir="ltr"
-              className={cn(
-                "text-2xl leading-[30px] font-bold whitespace-nowrap",
-                variant.compareAtTry !== null ? "text-sale" : "text-foreground",
-              )}
-            >
-              {formatTry(variant.priceTry)}
-            </span>
-            {variant.compareAtTry !== null && (
-              <s
-                dir="ltr"
-                className="text-[15px] whitespace-nowrap text-muted-foreground"
-                aria-label={`${tCard("oldPrice")}: ${formatTry(variant.compareAtTry)}`}
-              >
-                {formatTry(variant.compareAtTry)}
-              </s>
-            )}
-          </div>
-          <p className="text-caption text-muted-foreground">
-            <span dir="ltr">≈ {formatUsdCents(variant.priceUsdCents)}</span> · {t("payInTry")}
-          </p>
-        </div>
+        {/* السعرين بالـ HTML، والظاهر حسب زر العملة (CSS — الصفحة بتضل ●) */}
+        <CurrencyOnly currency="TRY">
+          <MainPrice
+            main={formatTry(variant.priceTry)}
+            old={variant.compareAtTry === null ? null : formatTry(variant.compareAtTry)}
+            alt={formatUsdCents(variant.priceUsdCents)}
+          />
+        </CurrencyOnly>
+        <CurrencyOnly currency="USD">
+          <MainPrice
+            main={formatUsdCents(variant.priceUsdCents)}
+            old={
+              variant.compareAtUsdCents === null ? null : formatUsdCents(variant.compareAtUsdCents)
+            }
+            alt={formatTry(variant.priceTry)}
+          />
+        </CurrencyOnly>
 
         {multi && (
           <div role="group" aria-labelledby="variant-label" className="flex flex-col gap-2">
@@ -230,7 +223,8 @@ export function ProductView({
                   >
                     <span className="text-caption">{v.label ?? product.name}</span>
                     <span dir="ltr" className="text-sm font-bold">
-                      {formatTry(v.priceTry)}
+                      <CurrencyOnly currency="TRY">{formatTry(v.priceTry)}</CurrencyOnly>
+                      <CurrencyOnly currency="USD">{formatUsdCents(v.priceUsdCents)}</CurrencyOnly>
                     </span>
                     {oos && (
                       <span className="text-xs text-muted-foreground">
@@ -328,7 +322,14 @@ export function ProductView({
                 <>
                   {t("add")}
                   <span aria-hidden="true">·</span>
-                  <span dir="ltr">{formatTry(variant.priceTry * quantity)}</span>
+                  <span dir="ltr">
+                    <CurrencyOnly currency="TRY">
+                      {formatTry(variant.priceTry * quantity)}
+                    </CurrencyOnly>
+                    <CurrencyOnly currency="USD">
+                      {formatUsdCents(variant.priceUsdCents * quantity)}
+                    </CurrencyOnly>
+                  </span>
                 </>
               )}
             </Button>
@@ -418,6 +419,39 @@ function BuyBar({ children }: { children: ReactNode }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-buy-bar md:px-4 lg:static lg:z-auto lg:border-0 lg:p-0 lg:shadow-none"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** السعر الكبير + القديم مشطوب + العملة التانية تقريبية مع "الدفع بالليرة" */
+function MainPrice({ main, old, alt }: { main: string; old: string | null; alt: string }) {
+  const t = useTranslations("catalog.product");
+  const tCard = useTranslations("catalog.card");
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span
+          dir="ltr"
+          className={cn(
+            "text-2xl leading-[30px] font-bold whitespace-nowrap",
+            old !== null ? "text-sale" : "text-foreground",
+          )}
+        >
+          {main}
+        </span>
+        {old !== null && (
+          <s
+            dir="ltr"
+            className="text-[15px] whitespace-nowrap text-muted-foreground"
+            aria-label={`${tCard("oldPrice")}: ${old}`}
+          >
+            {old}
+          </s>
+        )}
+      </div>
+      <p className="text-caption text-muted-foreground">
+        <span dir="ltr">≈ {alt}</span> · {t("payInTry")}
+      </p>
     </div>
   );
 }

@@ -75,7 +75,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today only the home and `/login` placeholders, the admin layout/home, the error pages and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog and product pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -103,8 +103,8 @@ src/
 │   │   └── cron/expire-orders/route.ts
 │   ├── global-error.tsx             # Own <html>; text read straight from messages/ar.json
 │   ├── globals.css                  # Tailwind v4 + shadcn tokens
-│   ├── sitemap.ts                   # (planned)
-│   └── robots.ts                    # (planned)
+│   ├── sitemap.ts                   # buildSitemap() (features/catalog/server/sitemap.ts)
+│   └── robots.ts
 ├── features/<domain>/            # catalog, cart, checkout, orders, payments, inventory, settings, auth
 │   ├── server/                      # "server-only" business logic + "use server" actions
 │   ├── components/
@@ -129,10 +129,11 @@ src/
 │   #   catalog/server/queries.ts       — getCategoryTree, findCategory, listProducts (cached: tags.catalog)
 │   #   catalog/server/catalog-pages.ts — data + metadata for /منتجات, /[category], /[category]/[subcategory]
 │   #   catalog/{listing, slugs}.ts     — applyListing (sort/stock/page, pure), RESERVED_SLUGS (pure)
-│   #   catalog/components/{product-card, product-listing, catalog-page}.tsx
+│   #   catalog/components/{product-card, product-listing, catalog-page, home-page}.tsx
+│   #   catalog/home.ts, catalog/server/home-page.ts — home banner view + store JSON-LD (pure), loadHomePage
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 ├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell; states = banner,
-│                                    #   empty state, toast; seo = <JsonLd> (planned)
+│                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency
 ├── lib/                             # Infrastructure with side effects: auth, auth-client, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn, safe-redirect
@@ -191,7 +192,13 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Store profile and legal pages
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Read with `getStoreProfile()`, written by `updateStoreProfileAction` (no UI yet). `store_whatsapp` stays separate until it's merged.
+- `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Written by `updateHomeBannerAction` (no UI yet — settings 8.5).
 - Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). Their pages are generated statically at build time, so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with the server trace (narrow the `"/*"` key once the pages exist).
+
+### Display currency (₺ / $)
+- Display only — payment is always TRY. Logic in `@/utils/currency`. Public pages stay ●: the server renders **both** prices, each wrapped in `<CurrencyOnly currency="TRY|USD">` (`components/price/currency-only.tsx`); `globals.css` shows TRY by default and `<CurrencyScript>` (first thing in the `(store)` layout) adds a `<style>` before first paint when the visitor's choice is USD. Never read the currency on the server.
+- Default without a choice: `proxy.ts` stores the visitor's country in a `country` cookie (from `x-vercel-ip-country` / `cf-ipcountry`); Turkey or unknown → TRY, otherwise `settings.currency.defaultOther`. The toggle (`components/layout/currency-toggle.tsx`) writes the `currency` cookie.
+- Any new price on the storefront (cart, checkout summary) renders both currencies with `<CurrencyOnly>`.
 
 ### Product images
 - `processProductImage(bytes, productId)`: magic bytes (JPEG/PNG/WebP; PDF rejected), max 4 MB (`PRODUCT_IMAGE_MAX_BYTES` — Vercel's body limit), `.rotate()` by EXIF, fit inside 1600×1600 without enlarging, WebP q80, **no metadata** (EXIF/GPS stripped) → `products/<productId>/<uuid>.webp` on the public bucket → `{ storageKey, width, height }` for `product_images`.

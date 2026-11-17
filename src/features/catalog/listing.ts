@@ -19,6 +19,8 @@ export type ListProduct = {
   /** أرخص متغير فعّال — الليرة صحيحة دايماً (`usdCentsToTry`) */
   priceTry: number;
   priceUsdCents: number;
+  /** السعر قبل الخصم بالدولار — للعرض بـ $ (زر العملة) */
+  compareAtUsdCents: number | null;
   compareAtTry: number | null;
   /** خصم مقرّب لأقرب رقم صحيح (من سعر الدولار)، null = ما في خصم */
   discountPercent: number | null;

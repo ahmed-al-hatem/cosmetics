@@ -17,6 +17,7 @@ function variant(over: Partial<ProductVariantView> = {}): ProductVariantView {
     sku: "SKU-1",
     priceTry: 594,
     priceUsdCents: 1188,
+    compareAtUsdCents: null,
     compareAtTry: null,
     discountPercent: null,
     available: 5,

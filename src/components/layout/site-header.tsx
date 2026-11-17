@@ -1,6 +1,7 @@
 import { ShoppingCartIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CartBadge } from "@/features/cart/components/cart-badge";
+import type { Currency } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { HeaderBrand } from "./header-brand";
 import { HeaderNav } from "./header-nav";
@@ -14,15 +15,20 @@ import { ShippingStrip } from "./shipping-strip";
 export function SiteHeader({
   storeName,
   freeShippingThresholdTry,
+  defaultCurrencyOther,
 }: {
   storeName: string;
   freeShippingThresholdTry: number | null;
+  defaultCurrencyOther: Currency;
 }) {
   const t = useTranslations("site.header");
 
   return (
     <header className="sticky top-0 z-30">
-      <ShippingStrip thresholdTry={freeShippingThresholdTry} />
+      <ShippingStrip
+        thresholdTry={freeShippingThresholdTry}
+        defaultCurrencyOther={defaultCurrencyOther}
+      />
       <div className="bg-primary text-primary-foreground shadow-bar">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-2 md:px-4 lg:h-16 lg:px-6">
           <HeaderBrand storeName={storeName} />

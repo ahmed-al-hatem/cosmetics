@@ -5,6 +5,7 @@ import Image from "next/image";
 import { PackageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CurrencyOnly } from "@/components/price/currency-only";
 import { useToast } from "@/components/states/toast";
 import { cartStore } from "@/features/cart/store";
 import { useCartActions } from "@/features/cart/hooks";
@@ -36,7 +37,6 @@ export function ProductCard({
 }) {
   const t = useTranslations("catalog.card");
   const href = { pathname: "/products/[slug]", params: { slug: product.slug } } as const;
-  const onSale = product.compareAtTry !== null;
   const flag = !product.inStock
     ? { label: t("outOfStock"), className: "bg-foreground-soft" }
     : product.discountPercent !== null
@@ -88,6 +88,46 @@ export function ProductCard({
         </Link>
       </h3>
 
+      {/* السعرين بالـ HTML، والظاهر حسب زر العملة (CSS — الصفحة بتضل ●) */}
+      <CurrencyOnly currency="TRY">
+        <CardPrice
+          product={product}
+          main={formatTry(product.priceTry)}
+          old={product.compareAtTry === null ? null : formatTry(product.compareAtTry)}
+          alt={formatUsdCents(product.priceUsdCents)}
+        />
+      </CurrencyOnly>
+      <CurrencyOnly currency="USD">
+        <CardPrice
+          product={product}
+          main={formatUsdCents(product.priceUsdCents)}
+          old={
+            product.compareAtUsdCents === null ? null : formatUsdCents(product.compareAtUsdCents)
+          }
+          alt={formatTry(product.priceTry)}
+        />
+      </CurrencyOnly>
+
+      <CardAction product={product} href={href} variant={action} />
+    </article>
+  );
+}
+
+/** السعر (17px) + القديم مشطوب + العملة التانية تقريبية (12px) — DESIGN.md §6 */
+function CardPrice({
+  product,
+  main,
+  old,
+  alt,
+}: {
+  product: ListProduct;
+  main: string;
+  old: string | null;
+  alt: string;
+}) {
+  const t = useTranslations("catalog.card");
+  return (
+    <>
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         {product.priceFrom && (
           <span className="text-xs text-muted-foreground">{t("priceFrom")}</span>
@@ -96,27 +136,25 @@ export function ProductCard({
           dir="ltr"
           className={cn(
             "text-[17px] leading-6 font-bold whitespace-nowrap",
-            onSale ? "text-sale" : "text-foreground",
+            old !== null ? "text-sale" : "text-foreground",
           )}
         >
-          {formatTry(product.priceTry)}
+          {main}
         </span>
-        {onSale && (
+        {old !== null && (
           <s
             dir="ltr"
             className="text-caption whitespace-nowrap text-muted-foreground"
-            aria-label={`${t("oldPrice")}: ${formatTry(product.compareAtTry!)}`}
+            aria-label={`${t("oldPrice")}: ${old}`}
           >
-            {formatTry(product.compareAtTry!)}
+            {old}
           </s>
         )}
       </div>
       <p dir="ltr" className="text-end text-xs text-muted-foreground">
-        ≈ {formatUsdCents(product.priceUsdCents)}
+        ≈ {alt}
       </p>
-
-      <CardAction product={product} href={href} variant={action} />
-    </article>
+    </>
   );
 }
 

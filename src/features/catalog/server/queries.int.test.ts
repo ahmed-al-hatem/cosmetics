@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -26,8 +26,11 @@ vi.mock("@/lib/storage", () => ({ publicUrl: (key: string) => `https://cdn.test/
 const {
   findCategory,
   getCategoryTree,
+  findListedProduct,
   getProduct,
   listAllProducts,
+  listFeaturedProducts,
+  listSitemapProducts,
   listCategoryProducts,
   listProductSlugs,
   listProducts,
@@ -293,5 +296,42 @@ describe("getProduct (product page)", () => {
     expect(ids).not.toContain(p.sale.id);
     expect(ids).not.toContain(p.archived.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("home and sitemap", () => {
+  const ours = (ids: number[]) => ids.filter((id) => productIds.includes(id));
+
+  it("featured: visible featured products only, by featuredSort", async () => {
+    const mark = (id: number, featuredSort: number) =>
+      db.update(products).set({ isFeatured: true, featuredSort }).where(eq(products.id, id));
+    await mark(p.multi.id, 1);
+    await mark(p.sale.id, 2);
+    await mark(p.archived.id, 0);
+    await mark(p.hidden.id, 0);
+
+    const featured = await listFeaturedProducts("ar");
+    expect(ours(featured.map((x) => x.id))).toEqual([p.multi.id, p.sale.id]);
+  });
+
+  it("banner target: a visible product resolves, a hidden one is null", async () => {
+    expect((await findListedProduct("ar", p.sale.id))?.slug).toBe(`تخفيض-${suffix}`);
+    expect(await findListedProduct("ar", p.archived.id)).toBeNull();
+    expect(await findListedProduct("ar", p.hidden.id)).toBeNull();
+  });
+
+  it("sitemap: exactly the listed products (each once), with updatedAt", async () => {
+    const [rows, listed] = await Promise.all([listSitemapProducts("ar"), listAllProducts("ar")]);
+    const mine = (slugs: string[]) => slugs.filter((s) => s.endsWith(suffix)).sort();
+    expect(mine(rows.map((r) => r.slug))).toEqual(mine(listed.map((x) => x.slug)));
+    expect(mine(rows.map((r) => r.slug))).not.toContain(`مؤرشف-${suffix}`);
+    expect(mine(rows.map((r) => r.slug))).not.toContain(`بلا-متغير-${suffix}`);
+    expect(rows.every((r) => r.updatedAt instanceof Date)).toBe(true);
+  });
+
+  it("category tree carries the category image", async () => {
+    await db.update(categories).set({ imageKey: "cat.webp" }).where(eq(categories.id, root.id));
+    const tree = await getCategoryTree("ar");
+    expect(tree.find((c) => c.id === root.id)?.imageUrl).toBe("https://cdn.test/cat.webp");
   });
 });

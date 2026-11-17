@@ -62,7 +62,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 
 ## Open points — ask the owner at the start of the session that needs them
 
-- **Home promo banner ("عرض الأسبوع"):** proposed as a `home_banner` settings key (JSONB, no migration), edited in settings.
+- **Home promo banner ("عرض الأسبوع"):** decided (2026-11-17): the `home_banner` settings key (JSONB, no migration), edited in settings (8.5).
 - **Price changed between cart and order** (the `price` scenario): the rule today is that no amount is accepted from the browser. Detecting a change needs a comparison value from the client; decide whether that is acceptable as a check only.
 - **Carrier tracking link** on the shipped state: there is no URL field — only `carrierName` and `trackingNumber`. Proposed: a fixed list of carriers with URL templates.
 - **Toast:** `sonner` approved (2026-11-17).

@@ -10,6 +10,7 @@ function product(id: number, priceTry: number, opts: Partial<ListProduct> = {}):
     image: null,
     priceTry,
     priceUsdCents: priceTry * 2,
+    compareAtUsdCents: null,
     compareAtTry: null,
     discountPercent: null,
     priceFrom: false,

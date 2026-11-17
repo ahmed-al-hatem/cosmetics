@@ -39,3 +39,32 @@ export const storeProfileSchema = z.object({
 
 export type StoreProfileFormInput = z.input<typeof storeProfileSchema>;
 export type StoreProfileInput = z.output<typeof storeProfileSchema>;
+
+/** نص اختياري بكل اللغات: العربي الفاضي ← الحقل كله undefined */
+const optionalLocalizedText = (max: number) =>
+  z
+    .object({
+      ar: z.string().trim().max(max),
+      tr: optional(z.string().trim().max(max)),
+      en: optional(z.string().trim().max(max)),
+    })
+    .optional()
+    .transform((v) => (v?.ar ? v : undefined));
+
+/** بانر الرئيسية (settings.home_banner) — من لوحة الإعدادات */
+export const homeBannerSchema = z.object({
+  enabled: z.boolean(),
+  badge: optionalLocalizedText(30),
+  headline: optionalLocalizedText(30),
+  title: localizedText(80),
+  note: optionalLocalizedText(120),
+  cta: localizedText(30),
+  target: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("all") }),
+    z.object({ kind: z.literal("category"), categoryId: z.coerce.number().int().positive() }),
+    z.object({ kind: z.literal("product"), productId: z.coerce.number().int().positive() }),
+  ]),
+});
+
+export type HomeBannerFormInput = z.input<typeof homeBannerSchema>;
+export type HomeBannerInput = z.output<typeof homeBannerSchema>;

@@ -53,7 +53,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Touches:** search box, promo banner, category tiles, featured products, trust strip, `sitemap.ts`, `robots.ts`, `Organization` / `LocalBusiness` JSON-LD, the ₺ / $ toggle (cookie + country default in `proxy.ts`).
 - **Skills:** `seo-page`, `rtl-ui`.
 - **Manual:** none.
-- **Ask first:** the promo banner source (proposed: a `home_banner` settings key).
+- **Ask first:** the promo banner source (proposed: a `home_banner` settings key). → `home_banner` settings key (owner, 2026-11-17).
 - **Done when:** the sitemap lists every active product, category and static page; switching currency does not turn any page ƒ; the UI states that payment is in TRY.
 
 ### 6.4 Search and brand pages
@@ -63,6 +63,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Skills:** `seo-page`, `rtl-ui`.
 - **Manual:** none.
 - **Ask first:** localized or ASCII URLs for search and brands.
+- **Note from 6.3:** the home search box (`HomeSearch` in `home-page.tsx`) submits `?q=` to `/منتجات` for now — point it at the results page.
 - **Done when:** "مرطب للبشره" finds "مُرطِّب للبشرة"; the results page is `noindex`; new first segments are in `RESERVED_SLUGS`.
 
 ### 6.5 Legal pages
@@ -72,6 +73,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Skills:** `seo-page`, `rtl-ui`.
 - **Manual:** the owner supplies the real texts (placeholders stay until then).
 - **Ask first:** approval of a Markdown library.
+- **Note from 6.3:** add the four pages to `features/catalog/server/sitemap.ts`.
 - **Done when:** the four pages are ●; the footer links to them; the checkout consent links to the right ones.
 
 ## Phase 7 — buying
@@ -79,7 +81,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 ### 7.1 Cart
 - **Goal:** a cart priced by the server.
 - **Screens:** `S-Cart`, `S-Confirm`, `S-EmptyCart`.
-- **Touches:** `/cart` with `priceCartAction`, free-shipping progress, line stepper and remove with the confirmation modal, "we updated your cart" note for `reduced` / `unavailable`, totals with the alternate currency, empty state.
+- **Touches:** `/cart` with `priceCartAction` (prices in both currencies with `<CurrencyOnly>`, see CLAUDE.md "Display currency"), free-shipping progress, line stepper and remove with the confirmation modal, "we updated your cart" note for `reduced` / `unavailable`, totals with the alternate currency, empty state.
 - **Skills:** `rtl-ui`, `client-state`.
 - **Manual:** none.
 - **Done when:** nothing renders before `useCartHydrated()`; a reduced or unavailable line updates the store and tells the customer; the checkout button stays reachable at 375px.

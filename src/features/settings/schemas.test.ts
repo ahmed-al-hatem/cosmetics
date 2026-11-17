@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { storeProfileSchema, type StoreProfileFormInput } from "./schemas";
+import {
+  homeBannerSchema,
+  storeProfileSchema,
+  type HomeBannerFormInput,
+  type StoreProfileFormInput,
+} from "./schemas";
 
 const valid: StoreProfileFormInput = {
   name: { ar: " متجر التجربة ", tr: "" },
@@ -42,5 +47,40 @@ describe("storeProfileSchema", () => {
   it("هاتف غلط ← invalid_phone", () => {
     const r = storeProfileSchema.safeParse({ ...valid, whatsapp: "123" });
     expect(r.error?.issues[0]).toMatchObject({ path: ["whatsapp"], message: "invalid_phone" });
+  });
+});
+
+const banner: HomeBannerFormInput = {
+  enabled: true,
+  badge: { ar: "عرض الأسبوع" },
+  headline: { ar: "خصم 15%" },
+  title: { ar: " على سيروم فيتامين سي " },
+  note: { ar: "" },
+  cta: { ar: "تسوّق العرض" },
+  target: { kind: "product", productId: "12" },
+};
+
+describe("homeBannerSchema", () => {
+  it("بيقصّ النصوص، والاختياري الفاضي ← undefined، والـ id رقم", () => {
+    const out = homeBannerSchema.parse(banner);
+    expect(out.title).toEqual({ ar: "على سيروم فيتامين سي" });
+    expect(out.note).toBeUndefined();
+    expect(out.badge).toEqual({ ar: "عرض الأسبوع" });
+    expect(out.target).toEqual({ kind: "product", productId: 12 });
+  });
+
+  it("العنوان والزر إلزاميين", () => {
+    const r = homeBannerSchema.safeParse({ ...banner, cta: { ar: " " } });
+    expect(r.error?.issues[0]?.path).toEqual(["cta", "ar"]);
+  });
+
+  it("هدف غلط مرفوض", () => {
+    expect(homeBannerSchema.safeParse({ ...banner, target: { kind: "brand" } }).success).toBe(
+      false,
+    );
+    expect(
+      homeBannerSchema.safeParse({ ...banner, target: { kind: "category", categoryId: 0 } })
+        .success,
+    ).toBe(false);
   });
 });

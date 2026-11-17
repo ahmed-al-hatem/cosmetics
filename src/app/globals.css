@@ -199,6 +199,13 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* عملة العرض (`@/utils/currency`): الافتراضي ₺. اختيار $ بيضيف <style> (USD_CSS) بيقلبها */
+  [data-currency-only] {
+    display: contents;
+  }
+  [data-currency-only="USD"] {
+    display: none;
+  }
 }
 
 /* DESIGN.md §9 — كل الحركة بتوقف، والـ spinners بتبطّأ */

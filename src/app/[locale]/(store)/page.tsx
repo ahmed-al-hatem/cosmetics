@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { HomePage } from "@/features/catalog/components/home-page";
+import { homeMetadata, loadHomePage } from "@/features/catalog/server/home-page";
 import { initLocale } from "@/i18n/locale";
+
+// ISR — seo-page §1. والتحديث الفوري من الـ tags (`settings`، `catalog`، `exchange-rate`)
+export const revalidate = 600;
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await initLocale(params);
-  const t = await getTranslations({ locale, namespace: "home" });
-  return { title: t("title") };
+  return homeMetadata(locale);
 }
 
-// placeholder — المحتوى (مميز، الأكثر مبيعاً، التصنيفات) بجلسة الكتالوج
-export default async function HomePage({ params }: Props) {
-  await initLocale(params);
-  const t = await getTranslations("home");
-
-  return (
-    <main className="p-4">
-      <h1 className="text-2xl leading-snug font-bold">{t("title")}</h1>
-    </main>
-  );
+export default async function Page({ params }: Props) {
+  const locale = await initLocale(params);
+  return <HomePage locale={locale} data={await loadHomePage(locale)} />;
 }

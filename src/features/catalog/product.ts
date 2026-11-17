@@ -15,6 +15,7 @@ export type ProductVariantView = {
   sku: string | null;
   priceTry: number;
   priceUsdCents: number;
+  compareAtUsdCents: number | null;
   compareAtTry: number | null;
   discountPercent: number | null;
   /** onHand − reserved، وقت توليد الصفحة (ISR) — السلة والطلب بيتحققوا من جديد */

@@ -741,6 +741,25 @@ export type StoreSettings = {
   currency: { defaultForTurkey: "TRY"; defaultOther: "USD" | "TRY" };
   /** بيانات المتجر للواجهة (الفوتر، صفحة التواصل، JSON-LD LocalBusiness). store_whatsapp لسا منفصل */
   store_profile: StoreProfile;
+  /** بانر العرض بالرئيسية («عرض الأسبوع») — من لوحة الإعدادات */
+  home_banner: HomeBanner;
+};
+
+/**
+ * بانر الرئيسية. `enabled: false` ← ما بينعرض. الهدف بالـ id (مش slug) حتى يضل صحيح بكل
+ * اللغات ولو تغيّر الـ slug؛ هدف مش فعّال ← البانر بدون زر.
+ */
+export type HomeBanner = {
+  enabled: boolean;
+  badge?: LocalizedText; //               «عرض الأسبوع»
+  headline?: LocalizedText; //            السطر الكبير: «خصم 15%»
+  title: LocalizedText; //                «على سيروم فيتامين سي»
+  note?: LocalizedText; //                «العرض ساري حتى نفاد الكمية.»
+  cta: LocalizedText; //                  «تسوّق العرض»
+  target:
+    | { kind: "all" }
+    | { kind: "category"; categoryId: number }
+    | { kind: "product"; productId: number };
 };
 
 export type StoreProfile = {

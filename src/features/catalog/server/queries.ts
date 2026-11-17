@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import {
@@ -40,6 +40,8 @@ export type CategoryNode = {
   description: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
+  /** صورة التصنيف (R2 العام) — مربعات الرئيسية. null ← أيقونة */
+  imageUrl: string | null;
   children: CategoryNode[];
 };
 
@@ -58,6 +60,7 @@ export const getCategoryTree = unstable_cache(
         description: categoryTranslations.description,
         metaTitle: categoryTranslations.metaTitle,
         metaDescription: categoryTranslations.metaDescription,
+        imageKey: categories.imageKey,
       })
       .from(categories)
       .innerJoin(
@@ -70,7 +73,12 @@ export const getCategoryTree = unstable_cache(
       .where(eq(categories.isActive, true))
       .orderBy(asc(categories.sortOrder), asc(categories.id));
 
-    const nodes = new Map(rows.map((r) => [r.id, { ...r, children: [] as CategoryNode[] }]));
+    const nodes = new Map(
+      rows.map(({ imageKey, ...r }) => [
+        r.id,
+        { ...r, imageUrl: imageKey ? publicUrl(imageKey) : null, children: [] as CategoryNode[] },
+      ]),
+    );
     const roots: CategoryNode[] = [];
     for (const node of nodes.values()) {
       if (node.parentId === null) roots.push(node);
@@ -191,6 +199,7 @@ export const listProducts = unstable_cache(
             : null,
           priceTry: usdCentsToTry(cheapest.priceUsdCents, rate),
           priceUsdCents: cheapest.priceUsdCents,
+          compareAtUsdCents: cheapest.compareAtPriceUsdCents ?? null,
           compareAtTry:
             cheapest.compareAtPriceUsdCents == null
               ? null
@@ -327,6 +336,7 @@ export const getProduct = unstable_cache(
           sku: v.sku,
           priceTry: usdCentsToTry(v.priceUsdCents, rate),
           priceUsdCents: v.priceUsdCents,
+          compareAtUsdCents: v.compareAtPriceUsdCents ?? null,
           compareAtTry:
             v.compareAtPriceUsdCents == null ? null : usdCentsToTry(v.compareAtPriceUsdCents, rate),
           discountPercent: discountPercent(v.priceUsdCents, v.compareAtPriceUsdCents),
@@ -410,5 +420,73 @@ const getRelatedIds = unstable_cache(
     return [...new Set(rows.map((r) => r.id))];
   },
   ["catalog:related-ids"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
+
+export const FEATURED_LIMIT = 8;
+
+/**
+ * "منتجات مميزة" بالرئيسية: `isFeatured` بترتيب `featuredSort`، الفعّالة بس (نفس `listProducts`).
+ */
+export async function listFeaturedProducts(locale: Locale): Promise<ListProduct[]> {
+  const ids = await getFeaturedIds();
+  if (ids.length === 0) return [];
+  const listed = await listProducts(locale, await activeCategoryIds(locale), ids);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return listed.sort((a, b) => order.get(a.id)! - order.get(b.id)!).slice(0, FEATURED_LIMIT);
+}
+
+const getFeaturedIds = unstable_cache(
+  async (): Promise<number[]> => {
+    const rows = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.isFeatured, true), eq(products.status, "active")))
+      .orderBy(asc(products.featuredSort), desc(products.createdAt), desc(products.id))
+      // هامش لمنتجات بتصنيف معطّل أو بدون متغير فعّال (بتنفلتر بـ listProducts)
+      .limit(FEATURED_LIMIT * 3);
+    return rows.map((r) => r.id);
+  },
+  ["catalog:featured-ids"],
+  { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
+);
+
+/** منتج واحد فعّال بالـ id (هدف بانر الرئيسية) — null إذا مش ظاهر بالمتجر */
+export async function findListedProduct(
+  locale: Locale,
+  productId: number,
+): Promise<ListProduct | null> {
+  const [product] = await listProducts(locale, await activeCategoryIds(locale), [productId]);
+  return product ?? null;
+}
+
+export type SitemapProduct = { slug: string; updatedAt: Date };
+
+/** المنتجات الظاهرة بالمتجر مع آخر تعديل — `sitemap.ts`. نفس شروط `listProductSlugs` */
+export const listSitemapProducts = unstable_cache(
+  async (locale: Locale): Promise<SitemapProduct[]> => {
+    const rows = await db
+      .selectDistinct({
+        slug: productTranslations.slug,
+        updatedAt: products.updatedAt,
+      })
+      .from(products)
+      .innerJoin(
+        productTranslations,
+        and(eq(productTranslations.productId, products.id), eq(productTranslations.locale, locale)),
+      )
+      .innerJoin(
+        productVariants,
+        and(eq(productVariants.productId, products.id), eq(productVariants.isActive, true)),
+      )
+      .where(
+        and(
+          eq(products.status, "active"),
+          inArray(products.categoryId, await activeCategoryIds(locale)),
+        ),
+      );
+    return rows;
+  },
+  ["catalog:sitemap-products"],
   { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },
 );

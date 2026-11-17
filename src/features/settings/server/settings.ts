@@ -2,7 +2,14 @@ import "server-only";
 import { desc } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db, type Executor } from "@/db";
-import { exchangeRates, settings, type StoreProfile, type StoreSettings } from "@/db/schema";
+import {
+  exchangeRates,
+  settings,
+  type HomeBanner,
+  type StoreProfile,
+  type StoreSettings,
+} from "@/db/schema";
+import type { Currency } from "@/config/site";
 import { tags } from "@/config/cache-tags";
 import { usdCentsToTry } from "@/utils/money";
 
@@ -25,6 +32,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     social: {},
     footerText: { ar: "" },
   },
+  // مخفي لحد ما الأدمن يعبّيه (updateHomeBannerAction)
+  home_banner: { enabled: false, title: { ar: "" }, cta: { ar: "" }, target: { kind: "all" } },
 };
 
 /** يدمج القيم المحفوظة فوق الافتراضية (دمج سطحي للكائنات) */
@@ -49,6 +58,20 @@ export async function getSettings(executor: Executor = db): Promise<StoreSetting
 export const getStoreProfile = unstable_cache(
   async (): Promise<StoreProfile> => (await getSettings()).store_profile,
   ["store-profile"],
+  { tags: [tags.settings] },
+);
+
+/** بانر الرئيسية كما هو محفوظ — الهدف بيتحوّل لرابط بـ `loadHomePage`. مكاش بـ tag `settings` */
+export const getHomeBannerSetting = unstable_cache(
+  async (): Promise<HomeBanner> => (await getSettings()).home_banner,
+  ["home-banner"],
+  { tags: [tags.settings] },
+);
+
+/** عملة العرض الافتراضية لزائر من برا تركيا (زر ₺ / $). مكاش بـ tag `settings` */
+export const getCurrencyDefaultOther = unstable_cache(
+  async (): Promise<Currency> => (await getSettings()).currency.defaultOther,
+  ["currency-default-other"],
   { tags: [tags.settings] },
 );
 
