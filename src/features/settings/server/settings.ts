@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { db, type Executor } from "@/db";
 import { exchangeRates, settings, type StoreProfile, type StoreSettings } from "@/db/schema";
 import { tags } from "@/config/cache-tags";
+import { usdCentsToTry } from "@/utils/money";
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   payment_methods: { bank_transfer: true, whatsapp: true, cod: false },
@@ -49,6 +50,25 @@ export const getStoreProfile = unstable_cache(
   async (): Promise<StoreProfile> => (await getSettings()).store_profile,
   ["store-profile"],
   { tags: [tags.settings] },
+);
+
+/**
+ * حد الشحن المجاني بالليرة لشريط الشحن (أعلى كل صفحة بالمتجر) — بسعر الصرف الساري.
+ * null = ما في حد (أو ما في سعر صرف بعد). مكاش بـ tags `settings` + `exchange-rate`.
+ */
+export const getFreeShippingThresholdTry = unstable_cache(
+  async (): Promise<number | null> => {
+    const threshold = (await getSettings()).shipping.freeShippingThresholdUsdCents;
+    if (threshold == null) return null;
+    try {
+      return usdCentsToTry(threshold, await getCurrentRate());
+    } catch (e) {
+      if (e instanceof NoExchangeRateError) return null;
+      throw e;
+    }
+  },
+  ["free-shipping-threshold-try"],
+  { tags: [tags.settings, tags.exchangeRate] },
 );
 
 export class NoExchangeRateError extends Error {

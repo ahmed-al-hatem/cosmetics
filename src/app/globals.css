@@ -1,86 +1,205 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* لا يوجد وضع ليلي بالتصميم — صفوف dark: تبع shadcn ما بتتفعل أبداً */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * tokens محايدة مؤقتاً (neutral من shadcn) — الهوية البصرية بجلسة التصميم (DESIGN.md).
- * --font-arabic بيتعرّف هناك عبر next/font؛ لهلق system-ui.
+ * هوية SAM Kozmetik — المرجع DESIGN.md (من docs/design/canvas). ممنوع hex بالمكونات؛ استعمل هالأسماء.
+ * --font-arabic من next/font بـ [locale]/layout.tsx.
  */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-}
+  --radius: 0.75rem; /* 12px */
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #ffffff;
+  --foreground: #181b1f;
+  --foreground-soft: #3d4247;
+  --faint: #8a8f94;
+
+  --card: #ffffff;
+  --card-foreground: #181b1f;
+  --popover: #ffffff;
+  --popover-foreground: #181b1f;
+
+  --primary: #0f6b5c;
+  --primary-hover: #0b5246;
+  --primary-foreground: #ffffff;
+
+  --accent: #e3f1ee;
+  --accent-foreground: #0f6b5c;
+
+  --secondary: #f4f6f5;
+  --secondary-foreground: #181b1f;
+
+  --muted: #f4f6f5;
+  --muted-foreground: #5f6368;
+  --surface: #eef3f1;
+  --admin-canvas: #eef0ef;
+
+  --buy: #f5a000;
+  --buy-hover: #db8f00;
+  --buy-foreground: #2b1700;
+
+  --destructive: #b3240f;
+  --sale: #b3240f;
+  --sale-flag: #c62a12;
+
+  --link: #1558a6;
+  --link-hover: #004588;
+
+  --border: #e0e0e0;
+  --input: #cccccc;
+  --ring: #1558a6;
+
+  --disabled: #ededed;
+  --disabled-foreground: #5f6368;
+  --disabled-field: #f5f5f5;
+
+  --toast: #1f2328;
+
+  --error: #fdece9;
+  --error-foreground: #8e1b0b;
+  --warning: #fff4db;
+  --warning-foreground: #5c3f00;
+  --info: #eaf2fc;
+  --info-foreground: #0e3f7a;
+  --success: #e3f1ee;
+  --success-foreground: #181b1f;
+
+  --skeleton: #e9eceb;
+  --skeleton-shine: #f6f8f7;
 }
 
 @theme inline {
-  --font-sans: var(--font-arabic, system-ui), sans-serif;
+  --font-sans: var(--font-arabic, system-ui), system-ui, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-faint: var(--faint);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
+  --color-admin-canvas: var(--admin-canvas);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-buy: var(--buy);
+  --color-buy-hover: var(--buy-hover);
+  --color-buy-foreground: var(--buy-foreground);
   --color-destructive: var(--destructive);
+  --color-sale: var(--sale);
+  --color-sale-flag: var(--sale-flag);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-disabled-field: var(--disabled-field);
+  --color-toast: var(--toast);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-shine: var(--skeleton-shine);
+
+  /* 4 / 12 / 16 / 20 — DESIGN.md §5 */
+  --radius-sm: 4px;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* سلّم الخطوط — DESIGN.md §3 (الباقي من Tailwind: xs/sm/base/lg/xl/2xl/4xl) */
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-title: 22px;
+  --text-title--line-height: 30px;
+  --text-lg--line-height: 24px;
+  --text-4xl: 40px;
+  --text-4xl--line-height: 46px;
+
+  --shadow-bar: 0 2px 8px rgb(106 115 129 / 0.12);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.2, 0.9, 0.3, 1.4);
+
+  --animate-shimmer: shimmer 1.3s linear infinite;
+  --animate-bump: bump 0.35s var(--ease-bounce);
+  --animate-rise: rise 0.26s var(--ease-out-soft) both;
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes bump {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.35);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-background font-sans text-foreground;
+    @apply bg-background font-sans text-sm leading-relaxed text-foreground;
+  }
+  /* حلقة التركيز: 2px أزرق بإزاحة 2px على كل عنصر قابل للتركيز (DESIGN.md §11) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* DESIGN.md §9 — كل الحركة بتوقف، والـ spinners بتبطّأ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .animate-spin {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
   }
 }

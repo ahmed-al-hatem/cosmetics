@@ -5,7 +5,7 @@ The owner's design for the storefront and the admin dashboard. Every UI session 
 - **Live canvas:** https://claude.ai/code/artifact/4c94bcd5-315b-4ad1-a071-b4d65ac1ccf0 (private to the owner; read it with the Artifact tool, never WebFetch).
 - **Copy in the repo:** `docs/design/canvas/` — taken on 2026-11-17. If the canvas changes, copy the files again and note it here.
 - **`docs/design/reference-iherb.md`:** an inspiration reference extracted from another store's site (desktop only). It is **not** the store's identity. Do not copy its colours, fonts or icon names.
-- **`DESIGN.md` (repo root):** does not exist yet. Session 5.1 writes it from this canvas; after that, follow `DESIGN.md`.
+- **`DESIGN.md` (repo root):** written in session 5.1 from this canvas. Follow it for tokens, components and states; the canvas stays the reference for layout and copy.
 
 The canvas files are HTML with inline styles. Read them for layout, spacing, copy and states — do not copy the markup: the real UI is Tailwind + shadcn with logical properties (`rtl-ui` skill), and all text goes through `messages/ar.json`.
 
@@ -22,7 +22,7 @@ The canvas files are HTML with inline styles. Read them for layout, spacing, cop
 
 The canvas also has thin wrapper artboards (`S-*.dc.html`, `A-*.dc.html`, `M-*.dc.html`) that only import one of the files above with a `start` value. They are not copied; the roadmap names screens by those wrapper names (`S-Cart` = `Main` with `start="cart"`, `A-Orders` = `Admin` with `start="orders"`, `M-Add` = `AdminMobile` with `start="add"`).
 
-## Identity (read from the canvas — session 5.1 turns this into tokens)
+## Identity (read from the canvas — now tokens in `globals.css`, see `DESIGN.md`)
 
 | Role | Value |
 |---|---|
@@ -45,7 +45,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 
 ## Not designed — derive from the same language
 
-- The storefront on desktop (the canvas is mobile only).
+- The storefront on desktop (the canvas is mobile only) — owner chose a wide responsive layout; rules in `DESIGN.md` §4.
 - Sign-in, sign-up and the customer account.
 - Legal pages.
 - Categories and brands in the dashboard.
@@ -65,9 +65,10 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 - **Home promo banner ("عرض الأسبوع"):** proposed as a `home_banner` settings key (JSONB, no migration), edited in settings.
 - **Price changed between cart and order** (the `price` scenario): the rule today is that no amount is accepted from the browser. Detecting a change needs a comparison value from the client; decide whether that is acceptable as a check only.
 - **Carrier tracking link** on the shipped state: there is no URL field — only `carrierName` and `trackingNumber`. Proposed: a fixed list of carriers with URL templates.
+- **Toast:** `sonner` approved (2026-11-17).
 - **Free-shipping threshold:** the canvas edits it in TRY; the code stores USD cents (`freeShippingThresholdUsdCents`).
 - **Bank account:** the canvas shows one account in settings; the `bank_accounts` table allows several.
 - **"آخر طلب من هذا الجهاز":** needs a small local store outside the "Zustand is for the cart only" rule.
 - **Order number format:** the canvas shows `SK-10482`; the database holds the integer (`10482`). The prefix is display only.
-- **New libraries need approval:** toast (`sonner`, through shadcn), Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.
+- **New libraries need approval:** Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.
 - **Placeholders in the canvas** (`[IBAN المتجر]`, `[اسم صاحب الحساب]`, `[اسم شركة الشحن]`) are real values the owner supplies — never invent them.

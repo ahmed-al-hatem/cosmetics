@@ -46,6 +46,51 @@
   "home": {
     "title": "الصفحة الرئيسية"
   },
+  "site": {
+    "name": "SAM Kozmetik",
+    "skipToContent": "تخطَّ إلى المحتوى",
+    "shippingStrip": {
+      "freeAbove": "شحن مجاني فوق <ltr>{amount}</ltr>",
+      "allProvinces": "شحن لكل ولايات تركيا"
+    },
+    "header": {
+      "cart": "السلة"
+    },
+    "nav": {
+      "label": "التنقل الرئيسي",
+      "home": "الرئيسية",
+      "categories": "التصنيفات",
+      "cart": "السلة",
+      "orders": "طلباتي"
+    },
+    "footer": {
+      "contact": "تواصل معنا",
+      "phone": "الهاتف",
+      "whatsapp": "واتساب",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان",
+      "map": "الموقع على الخريطة",
+      "hours": "ساعات العمل",
+      "follow": "تابعنا",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "policies": "السياسات",
+      "privacy": "سياسة الخصوصية",
+      "returns": "الإرجاع والاستبدال",
+      "distanceSales": "عقد البيع عن بعد",
+      "kvkk": "حماية البيانات الشخصية (KVKK)",
+      "paymentNote": "الدفع بالليرة التركية."
+    }
+  },
+  "states": {
+    "toast": {
+      "close": "إغلاق الإشعار"
+    },
+    "banner": {
+      "close": "إغلاق التنبيه"
+    }
+  },
   "cart": {
     "badgeLabel": "{count, plural, =0 {السلة فارغة} one {منتج واحد في السلة} two {منتجان في السلة} few {# منتجات في السلة} many {# منتجاً في السلة} other {# منتج في السلة}}"
   },

@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { timeZone } from "@/config/site";
 
 /**
@@ -61,4 +62,12 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
   const seconds = (date.getTime() - now.getTime()) / 1000;
   const [unit, size] = UNITS.find(([, s]) => Math.abs(seconds) >= s) ?? ["second", 1];
   return relativeFormatter.format(Math.round(seconds / size), unit);
+}
+
+/**
+ * هاتف E.164 للعرض: "+905321234567" ← "+90 532 123 45 67". قيمة غير صالحة بترجع كما هي.
+ * بالواجهة دايماً داخل `dir="ltr"` (rtl-ui §3).
+ */
+export function formatPhone(e164: string): string {
+  return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }

@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
+import { BottomTabs } from "@/components/layout/bottom-tabs";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { Toaster } from "@/components/ui/sonner";
+import { getFreeShippingThresholdTry, getStoreProfile } from "@/features/settings/server/settings";
+import { initLocale } from "@/i18n/locale";
+
+/**
+ * هيكل المتجر — DESIGN.md §4. البيانات مكاشة بـ tags (`settings`، `exchange-rate`)،
+ * فالصفحات بتضل ● (ISR) وبتتحدّث لما الأدمن يعدّل الإعدادات أو سعر الصرف.
+ */
+export default async function StoreLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const locale = await initLocale(params);
+  const [t, profile, freeShippingThresholdTry] = await Promise.all([
+    getTranslations("site"),
+    getStoreProfile(),
+    getFreeShippingThresholdTry(),
+  ]);
+  const storeName = profile.name[locale] || profile.name.ar || t("name");
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:font-bold"
+      >
+        {t("skipToContent")}
+      </a>
+      <SiteHeader storeName={storeName} freeShippingThresholdTry={freeShippingThresholdTry} />
+      <div id="main" className="flex flex-1 flex-col">
+        {children}
+      </div>
+      <SiteFooter profile={profile} locale={locale} />
+      <BottomTabs />
+      <Toaster />
+    </div>
+  );
+}

@@ -1,0 +1,154 @@
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import type { StoreProfile } from "@/db/schema";
+import { Link } from "@/i18n/navigation";
+import type { AppPathname } from "@/i18n/routing";
+import { cn } from "@/utils/cn";
+import { formatPhone } from "@/utils/format";
+import { waLink } from "@/utils/whatsapp";
+
+const LEGAL_LINKS = [
+  { key: "privacy", href: "/privacy" },
+  { key: "returns", href: "/returns" },
+  { key: "distanceSales", href: "/distance-sales" },
+  { key: "kvkk", href: "/kvkk" },
+] as const satisfies readonly { key: string; href: AppPathname }[];
+
+const LINK = "text-link underline underline-offset-4 hover:text-link-hover";
+
+const SOCIAL = ["instagram", "facebook", "tiktok"] as const;
+
+/**
+ * فوتر المتجر من `store_profile` (getStoreProfile) — DESIGN.md §4.
+ * كل حقل فاضي ما بينعرض: القيم الحقيقية بيدخلها المالك من الإعدادات، ما في قيم مخترعة.
+ */
+export function SiteFooter({ profile, locale }: { profile: StoreProfile; locale: string }) {
+  const t = useTranslations("site.footer");
+  const local = (text: { ar: string; tr?: string; en?: string }) =>
+    text[locale as keyof typeof text] || text.ar;
+
+  const address = local(profile.address);
+  const hours = local(profile.workingHours);
+  const footerText = local(profile.footerText);
+  const socials = SOCIAL.filter((key) => profile.social[key]);
+  const hasContact = Boolean(
+    profile.phone || profile.whatsapp || profile.email || address || hours,
+  );
+
+  return (
+    <footer className="mt-10 border-t border-border bg-muted">
+      <div className="mx-auto grid max-w-6xl gap-8 px-3 py-8 md:grid-cols-3 md:px-4 lg:px-6">
+        {hasContact && (
+          <FooterSection title={t("contact")}>
+            <dl className="flex flex-col gap-2">
+              {profile.phone && (
+                <FooterItem label={t("phone")}>
+                  <a href={`tel:${profile.phone}`} dir="ltr" className={LINK}>
+                    {formatPhone(profile.phone)}
+                  </a>
+                </FooterItem>
+              )}
+              {profile.whatsapp && (
+                <FooterItem label={t("whatsapp")}>
+                  <a
+                    href={waLink(profile.whatsapp)}
+                    dir="ltr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={LINK}
+                  >
+                    {formatPhone(profile.whatsapp)}
+                  </a>
+                </FooterItem>
+              )}
+              {profile.email && (
+                <FooterItem label={t("email")}>
+                  <a href={`mailto:${profile.email}`} dir="ltr" className={LINK}>
+                    {profile.email}
+                  </a>
+                </FooterItem>
+              )}
+              {address && (
+                <FooterItem label={t("address")}>
+                  {/* عنوان تركي (Mahalle, Sokak) داخل نص عربي */}
+                  <span dir="auto">{address}</span>
+                  {profile.mapUrl && (
+                    <>
+                      {" "}
+                      <a
+                        href={profile.mapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={LINK}
+                      >
+                        {t("map")}
+                      </a>
+                    </>
+                  )}
+                </FooterItem>
+              )}
+              {hours && <FooterItem label={t("hours")}>{hours}</FooterItem>}
+            </dl>
+          </FooterSection>
+        )}
+
+        <FooterSection title={t("policies")}>
+          <ul className="flex flex-col">
+            {LEGAL_LINKS.map((link) => (
+              <li key={link.key}>
+                <Link href={link.href} className={cn(LINK, "inline-flex min-h-11 items-center")}>
+                  {t(link.key)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </FooterSection>
+
+        {socials.length > 0 && (
+          <FooterSection title={t("follow")}>
+            <ul className="flex flex-wrap gap-x-4">
+              {socials.map((key) => (
+                <li key={key}>
+                  <a
+                    href={profile.social[key]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    className={cn(LINK, "inline-flex min-h-11 items-center")}
+                  >
+                    {t(key)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </FooterSection>
+        )}
+      </div>
+
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-3 py-4 text-caption text-muted-foreground md:px-4 lg:px-6">
+          {footerText && <p className="leading-relaxed">{footerText}</p>}
+          <p>{t("paymentNote")}</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function FooterSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base leading-snug font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function FooterItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className="leading-relaxed">{children}</dd>
+    </div>
+  );
+}

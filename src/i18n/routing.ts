@@ -19,11 +19,15 @@ export const routing = defineRouting({
   pathnames: {
     "/": "/",
     "/[category]": "/[category]",
+    // كل المنتجات (تبويب "التصنيفات") — الصفحة بجلسة 6.1
+    "/products": { ar: "/منتجات", tr: "/urunler" },
     "/products/[slug]": { ar: "/منتجات/[slug]", tr: "/urunler/[slug]" },
 
     "/cart": "/cart",
     "/checkout": "/checkout",
     "/order/[token]": "/order/[token]",
+    // تتبّع طلب برقمه + الهاتف (تبويب "طلباتي") — الصفحة بجلسة 7.4
+    "/track": "/track",
     "/account": "/account",
     "/login": "/login",
 

@@ -22,7 +22,7 @@ Online store (MVP) for a physical cosmetics shop in Turkey: beauty, medical/phar
 - Excel import of products is part of the MVP.
 - The receipts bucket is never made public.
 - Legal texts and real store profile values come from the owner. Never invent them.
-- The store is named **SAM Kozmetik**. Its design (storefront on mobile, dashboard on desktop and mobile) is the owner's canvas, copied to `docs/design/canvas/`. Roadmap session 5.1 turns it into `DESIGN.md` and tokens; until then keep the neutral tokens. `docs/design/reference-iherb.md` is only an inspiration reference from another store's site.
+- The store is named **SAM Kozmetik**. Its design (storefront on mobile, dashboard on desktop and mobile) is the owner's canvas, copied to `docs/design/canvas/`. Session 5.1 turned it into `DESIGN.md` (repo root) and the tokens in `globals.css`; the storefront on desktop is a wide responsive layout (owner, 2026-11-17). `docs/design/reference-iherb.md` is only an inspiration reference from another store's site.
 - Where the build differs from the canvas (2026-11-17): checkout keeps the three required address fields; no "replace" button on a receipt under review; tracking by order number + phone is added with an attempt limit; products get `usage` and `ingredients` fields. Details and open points: `docs/design/README.md`.
 
 ## Working rules
@@ -40,6 +40,7 @@ Done — phase 4 foundation (`docs/phases/phase-4-foundation.md`) plus a full re
 - Cart store and server-side pricing.
 - Env validation, security headers and CSP (Report-Only), the cron route, CI.
 - `revalidateLocalePath`, `next` 16.4.6, `zod` 4.6.7.
+- Session 5.1: `DESIGN.md`, tokens and IBM Plex Sans Arabic (`next/font`), shadcn components, the store shell (shipping strip, header, bottom tabs, footer) and shared states (banner, empty state, toast via `sonner`).
 
 Not built:
 
@@ -47,7 +48,6 @@ Not built:
 - Every storefront page (home and `/login` are placeholders), `sitemap.ts`, `robots.ts`.
 - The admin dashboard (placeholder home only).
 - Currency switch, a shipping quote for checkout (shipping is computed only inside `createOrder`).
-- The visual identity in code (`DESIGN.md`, tokens, the store shell) — the design itself exists.
 
 Nothing is deployed yet.
 

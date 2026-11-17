@@ -13,7 +13,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Layer | Tool | Notes |
 |---|---|---|
 | Framework | Next.js (App Router) + TypeScript strict | Server Components by default, Server Actions for mutations |
-| UI | Tailwind CSS v4 + shadcn/ui | **Logical properties only**: `ms-` `me-` `ps-` `pe-` `start-` `end-` — `ml-` `mr-` `pl-` `pr-` `left-` `right-` are forbidden. `components.json` is hand-written (`rtl: true`, `utils` alias = `@/utils/cn`) — never run `shadcn init` (it writes `lib/utils.ts`); `shadcn add` is fine. Neutral tokens in `globals.css` until `DESIGN.md` |
+| UI | Tailwind CSS v4 + shadcn/ui | **Logical properties only**: `ms-` `me-` `ps-` `pe-` `start-` `end-` — `ml-` `mr-` `pl-` `pr-` `left-` `right-` are forbidden. `components.json` is hand-written (`rtl: true`, `utils` alias = `@/utils/cn`) — never run `shadcn init` (it writes `lib/utils.ts`); `shadcn add` is fine (check it imports `cn` from `@/utils/cn`, not the npm package `cn`). Tokens in `globals.css` follow **`DESIGN.md`** (repo root) — read it before any UI work |
 | i18n | next-intl | `ar` is the default with no prefix; `tr` and `en` later. Routes and localized pathnames in `src/i18n/routing.ts` |
 | DB | Neon Postgres (eu-central-1) | See **Database & Neon** below |
 | ORM | Drizzle | Schema in `src/db/schema.ts` |
@@ -26,6 +26,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
+| Toasts | `sonner` (via `shadcn add sonner`, approved 2026-11-17) | Only through `useToast()` in `components/states/toast.tsx`; `<Toaster>` lives in the `(store)` layout |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
@@ -124,7 +125,8 @@ src/
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
-├── components/{ui,layout,seo}       # ui = shadcn (created by the first `shadcn add`); seo = <JsonLd> (planned)
+├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell; states = banner,
+│                                    #   empty state, toast; seo = <JsonLd> (planned)
 ├── lib/                             # Infrastructure with side effects: auth, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
 │                                    #   action-result, app-error, file-type, whatsapp, cn
@@ -293,7 +295,7 @@ pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete)
 - The pre-commit hook runs lint-staged only (`eslint --fix` + `prettier --write` on staged files) — never tests or typecheck.
 - During development run `pnpm test:unit` plus only the integration file you touched (`pnpm vitest run --project int <file>`) — the local connection to Neon is slow. Commit when that is green locally; the full suite must be green in CI.
 - No auto mode for anything that touches production or git history.
-- CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → build (dummy `DATABASE_URL` + `BETTER_AUTH_*`, no DB connection — modules that read env at import need a dummy here) → test:unit → db:test:reset → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
+- CI (`.github/workflows/ci.yml`) runs on every push to `main` except docs-only pushes (`paths-ignore: docs/**`; `CLAUDE.md` and `.claude/**` still trigger it): typecheck → lint → test:unit → db:test:reset → build (`DATABASE_URL` = the `test` branch: the `(store)` layout reads settings and the exchange rate while prerendering) → test:int. Needs the GitHub secret `DATABASE_URL_TEST` (the Neon `test` branch). A new push cancels the running one — both would share the `test` branch. Don't run `pnpm test:int` locally while CI is running for the same reason.
 - Integration tests import `@/db` directly — `src/db/test-setup.int.ts` points it at the `test` branch and closes the pool; never set `DB_TARGET` inside a test file.
 - Library docs: use `llms.txt` (better-auth.com, neon.com, orm.drizzle.team) instead of browsing the docs. Next 16 ships its docs at `node_modules/next/dist/docs/` — read them before using an API you're unsure about (`agentRules: false` stops `next dev` from writing `AGENTS.md`).
 - UI text goes through `next-intl` (`messages/ar.json`) — no hardcoded Arabic text in components.

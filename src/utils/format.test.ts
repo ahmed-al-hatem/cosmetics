@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatRelative, formatTry, formatUsdCents } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  formatPhone,
+  formatRelative,
+  formatTry,
+  formatUsdCents,
+} from "./format";
 
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
@@ -47,5 +54,15 @@ describe("formatTry / formatUsdCents", () => {
     expect(formatTry(1234)).not.toMatch(/[.٫]\d/);
     expect(formatUsdCents(1999)).toContain("19.99");
     expect(formatTry(1234)).not.toMatch(ARABIC_INDIC_DIGITS);
+  });
+});
+
+describe("formatPhone", () => {
+  it("بيقسّم الرقم التركي بمسافات", () => {
+    expect(formatPhone("+905321234567")).toBe("+90 532 123 45 67");
+  });
+
+  it("قيمة مش رقم بترجع كما هي", () => {
+    expect(formatPhone("abc")).toBe("abc");
   });
 });

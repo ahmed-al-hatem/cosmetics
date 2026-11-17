@@ -38,15 +38,6 @@ jobs:
 
       - run: pnpm lint
 
-      # الـ build ما بيتصل بالـ DB، بس modules بتقرأ متغيرات وقت التحميل بجمع بيانات الصفحات:
-      # db/index.ts (DATABASE_URL — /api/cron) و lib/auth.ts (BETTER_AUTH_* — layout /admin).
-      # قيم وهمية غير سرية — مش secrets
-      - run: pnpm build
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          BETTER_AUTH_SECRET: ci-build-dummy-secret-not-used-at-runtime
-          BETTER_AUTH_URL: http://localhost:3000
-
       - run: pnpm test:unit
 
       # الـ seed بيحتاج أدمن و Better Auth secret — قيم مؤقتة لكل run، مخفية بالـ logs
@@ -62,6 +53,13 @@ jobs:
         run: pnpm db:test:reset
         env:
           ADMIN_EMAIL: ci-admin@test.local
+          BETTER_AUTH_URL: http://localhost:3000
+
+      # هيكل المتجر (layout الـ (store)) بيقرأ الإعدادات وسعر الصرف وقت توليد الصفحات الثابتة،
+      # فالـ build بيتصل بـ branch الـ test بعد الـ reset (قراءة بس). BETTER_AUTH_SECRET من GITHUB_ENV
+      - run: pnpm build
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_TEST }}
           BETTER_AUTH_URL: http://localhost:3000
 
       # lib/auth.int.test.ts بيبني Better Auth (الـ secret من GITHUB_ENV فوق)
