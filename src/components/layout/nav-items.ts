@@ -25,7 +25,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "categories",
     href: "/products",
     icon: LayoutGridIcon,
-    activeOn: ["/products", "/[category]"],
+    activeOn: ["/products", "/[category]", "/[category]/[subcategory]"],
   },
   { key: "cart", href: "/cart", icon: ShoppingCartIcon, activeOn: ["/cart"] },
   { key: "orders", href: "/track", icon: PackageIcon, activeOn: ["/track", "/order/[token]"] },

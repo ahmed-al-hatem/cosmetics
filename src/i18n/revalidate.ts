@@ -13,6 +13,11 @@ import { routing } from "./routing";
  * إعادة توليد صفحة محددة بكل اللغات المفعّلة.
  * `path` = المسار الداخلي (أسماء المجلدات بـ app/ بدون `[locale]` والـ route groups) بقيم حقيقية:
  * `/products/${slug}`، `/${categorySlug}`، `/order/${token}`، `/` — مش الرابط المترجم.
+ *
+ * slug عربي: مرّره كما هو (غير مشفّر). مثبت بجلسة 6.1 تحت `next build && next start` (Next 16.4.6):
+ * تغيير اسم تصنيف بالـ DB ← `/عناية-بالبشرة` بتضل HIT بالقديم؛ `revalidateLocalePath("/عناية-بالبشرة")`
+ * ← الطلب الجاي MISS بالاسم الجديد (والـ `unstable_cache` تبع الصفحة كمان، عبر الـ tags الضمنية للمسار).
+ * بيجدّد هالمسار بس: `/عناية-بالبشرة/سيروم` بقيت HIT بالقديم — الـ action بيجدّد كل صفحة بتعرض التغيير.
  */
 export function revalidateLocalePath(path: `/${string}`): void {
   for (const locale of routing.locales) {

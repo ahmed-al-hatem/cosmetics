@@ -22,6 +22,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Lint / format | ESLint (flat, `eslint-config-next`) + Prettier + Husky/lint-staged | ESLint enforces the layering and RTL rules (`eslint.config.mjs`). TS 7 has no JS API, so `typescript` is aliased to `@typescript/typescript6` (for typescript-eslint) and `@typescript/native` is TS 7 (provides `tsc`). Prettier skips `*.md` |
 | Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
 | Client state | Zustand | **The cart only** (`features/cart/store.ts`): `{ variantId, quantity }`, `persist` + `skipHydration`. No auth store (Better Auth session), filters live in the URL |
+| URL state | `nuqs` (approved 2026-11-17, session 6.1) | List filters/sort/page: parsers in `features/catalog/search-params.ts`, `<NuqsAdapter>` in the `(store)` layout. Client-only (shallow) — pages never read `searchParams` on the server (they stay ●). `useQueryStates` needs a `<Suspense>` whose fallback renders the default state (the HTML Google sees) |
 | Forms | react-hook-form + `@hookform/resolvers` | `zodResolver` with the action's own schema (`z.input` / `z.output`) — see the `client-state` skill |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
@@ -125,6 +126,10 @@ src/
 #   auth/components/{login-form, sign-out-button}.tsx — via lib/auth-client (browser → /api/auth/*)
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
+│   #   catalog/server/queries.ts       — getCategoryTree, findCategory, listProducts (cached: tags.catalog)
+│   #   catalog/server/catalog-pages.ts — data + metadata for /منتجات, /[category], /[category]/[subcategory]
+│   #   catalog/{listing, slugs}.ts     — applyListing (sort/stock/page, pure), RESERVED_SLUGS (pure)
+│   #   catalog/components/{product-card, product-listing, catalog-page}.tsx
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 ├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell; states = banner,
 │                                    #   empty state, toast; seo = <JsonLd> (planned)

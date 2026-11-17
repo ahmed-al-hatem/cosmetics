@@ -19,7 +19,8 @@ export const routing = defineRouting({
   pathnames: {
     "/": "/",
     "/[category]": "/[category]",
-    // كل المنتجات (تبويب "التصنيفات") — الصفحة بجلسة 6.1
+    "/[category]/[subcategory]": "/[category]/[subcategory]",
+    // كل المنتجات (تبويب "التصنيفات")
     "/products": { ar: "/منتجات", tr: "/urunler" },
     "/products/[slug]": { ar: "/منتجات/[slug]", tr: "/urunler/[slug]" },
 

@@ -142,6 +142,8 @@
   --animate-shimmer: shimmer 1.3s linear infinite;
   --animate-bump: bump 0.35s var(--ease-bounce);
   --animate-rise: rise 0.26s var(--ease-out-soft) both;
+  /* الـ skeleton ما بيبيّن إلا إذا التحميل طوّل أكتر من 300ms (DESIGN.md §6) */
+  --animate-appear-late: appear 0s linear 0.3s both;
 
   @keyframes shimmer {
     from {
@@ -168,6 +170,14 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes appear {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
     }
   }
 }

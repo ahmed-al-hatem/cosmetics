@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { BottomTabs } from "@/components/layout/bottom-tabs";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -36,7 +37,8 @@ export default async function StoreLayout({
       </a>
       <SiteHeader storeName={storeName} freeShippingThresholdTry={freeShippingThresholdTry} />
       <div id="main" className="flex flex-1 flex-col">
-        {children}
+        {/* حالة الفلاتر بالرابط (القوائم). الـ adapter ما بيقرأ الرابط بنفسه، فالصفحات بتضل ● */}
+        <NuqsAdapter>{children}</NuqsAdapter>
       </div>
       <SiteFooter profile={profile} locale={locale} />
       <BottomTabs />

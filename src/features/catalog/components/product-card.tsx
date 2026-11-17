@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { PackageIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useToast } from "@/components/states/toast";
+import { cartStore } from "@/features/cart/store";
+import { useCartActions } from "@/features/cart/hooks";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/utils/cn";
+import { formatTry, formatUsdCents } from "@/utils/format";
+import type { ListProduct } from "../listing";
+
+/** مدة حالة "تمت الإضافة" على الزر */
+const ADDED_MS = 2000;
+
+/** شبكة المنتجات: 2 → 3 (md) → 4 (lg) → 5 (xl) — DESIGN.md §4 */
+export const PRODUCT_IMAGE_SIZES =
+  "(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 230px";
+
+/** كرت المنتج — DESIGN.md §6 "Product card"، الشاشة S-List */
+export function ProductCard({ product, priority }: { product: ListProduct; priority?: boolean }) {
+  const t = useTranslations("catalog.card");
+  const href = { pathname: "/products/[slug]", params: { slug: product.slug } } as const;
+  const onSale = product.compareAtTry !== null;
+  const flag = !product.inStock
+    ? { label: t("outOfStock"), className: "bg-foreground-soft" }
+    : product.discountPercent !== null
+      ? { label: t("discount", { percent: product.discountPercent }), className: "bg-sale-flag" }
+      : null;
+
+  return (
+    <article className="flex w-full flex-col gap-1.5">
+      <Link
+        href={href}
+        className={cn(
+          "relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-lg",
+          product.inStock ? "bg-surface" : "bg-disabled",
+        )}
+        aria-label={product.name}
+      >
+        {product.image ? (
+          <Image
+            src={product.image.url}
+            alt={product.image.alt}
+            fill
+            sizes={PRODUCT_IMAGE_SIZES}
+            priority={priority}
+            className={cn("object-contain p-2", !product.inStock && "opacity-60")}
+          />
+        ) : (
+          <PackageIcon
+            className="size-12 text-muted-foreground"
+            strokeWidth={1.2}
+            aria-hidden="true"
+          />
+        )}
+        {flag && (
+          <span
+            className={cn(
+              "absolute start-0 top-0 rounded-ss-lg rounded-ee-lg px-2 py-0.5 text-xs font-bold text-white",
+              flag.className,
+            )}
+          >
+            {flag.label}
+          </span>
+        )}
+      </Link>
+
+      <p className="text-xs text-muted-foreground">{product.categoryName}</p>
+      <h3 className="line-clamp-2 h-10 text-sm leading-5 font-normal text-foreground-soft">
+        <Link href={href} className="hover:underline">
+          {product.name}
+        </Link>
+      </h3>
+
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        {product.priceFrom && (
+          <span className="text-xs text-muted-foreground">{t("priceFrom")}</span>
+        )}
+        <span
+          dir="ltr"
+          className={cn(
+            "text-[17px] leading-6 font-bold whitespace-nowrap",
+            onSale ? "text-sale" : "text-foreground",
+          )}
+        >
+          {formatTry(product.priceTry)}
+        </span>
+        {onSale && (
+          <s
+            dir="ltr"
+            className="text-caption whitespace-nowrap text-muted-foreground"
+            aria-label={`${t("oldPrice")}: ${formatTry(product.compareAtTry!)}`}
+          >
+            {formatTry(product.compareAtTry!)}
+          </s>
+        )}
+      </div>
+      <p dir="ltr" className="text-end text-xs text-muted-foreground">
+        ≈ {formatUsdCents(product.priceUsdCents)}
+      </p>
+
+      <CardAction product={product} href={href} />
+    </article>
+  );
+}
+
+function CardAction({
+  product,
+  href,
+}: {
+  product: ListProduct;
+  href: { pathname: "/products/[slug]"; params: { slug: string } };
+}) {
+  const t = useTranslations("catalog.card");
+  const toast = useToast();
+  const { add } = useCartActions();
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return;
+    const id = setTimeout(() => setAdded(false), ADDED_MS);
+    return () => clearTimeout(id);
+  }, [added]);
+
+  if (!product.inStock) {
+    return (
+      <Button variant="buy" size="default" disabled className="mt-auto w-full">
+        {t("outOfStock")}
+      </Button>
+    );
+  }
+
+  // أكتر من متغير ← الاختيار بصفحة المنتج
+  if (product.variantId === null) {
+    return (
+      <Link
+        href={href}
+        className={cn(buttonVariants({ variant: "buy", size: "default" }), "mt-auto w-full")}
+      >
+        {t("chooseOption")}
+      </Link>
+    );
+  }
+
+  const variantId = product.variantId;
+  async function onAdd() {
+    // نقرة قبل ما السلة تنقرا من localStorage كانت رح تنمسح بالـ rehydrate
+    if (!cartStore.persist.hasHydrated()) await cartStore.persist.rehydrate();
+    if (add(variantId)) setAdded(true);
+    else toast.error(t("cartFull"));
+  }
+
+  return (
+    <>
+      <Button
+        variant={added ? "default" : "buy"}
+        size="default"
+        className="mt-auto w-full"
+        onClick={onAdd}
+      >
+        {added ? t("added") : t("add")}
+      </Button>
+      <span role="status" className="sr-only">
+        {added ? t("addedStatus", { name: product.name }) : ""}
+      </span>
+    </>
+  );
+}
