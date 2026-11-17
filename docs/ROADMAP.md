@@ -70,7 +70,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Note from 6.3:** the home search box (`HomeSearch` in `home-page.tsx`) submits `?q=` to `/منتجات` for now — point it at the results page.
 - **Done when:** "مرطب للبشره" finds "مُرطِّب للبشرة"; a brand's Arabic name finds its products; the results page is `noindex`; the brand page is ● with a canonical; `search` and `ماركات` / `markalar` are in `RESERVED_SLUGS` (automatic from `routing.ts`).
 
-### 6.5 Legal pages
+### 6.5 Legal pages ✅
 - **Goal:** the four legal pages, statically generated.
 - **Screens:** derived.
 - **Touches:** `/privacy`, `/returns`, `/distance-sales`, `/kvkk`, Markdown rendering, narrowing `outputFileTracingIncludes`.
