@@ -27,6 +27,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
+| Markdown | `react-markdown` (approved 2026-11-17, session 6.5) | Legal pages only (`features/settings/components/legal-document.tsx`), server-rendered, raw HTML skipped |
 | Toasts | `sonner` (via `shadcn add sonner`, approved 2026-11-17) | Only through `useToast()` in `components/states/toast.tsx`; `<Toaster>` lives in the `(store)` layout |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
@@ -75,7 +76,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog and product pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search and legal pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -120,7 +121,7 @@ src/
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
-│   #   settings/server/{store-profile, actions, legal}.ts, settings/schemas.ts
+│   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal}.ts
 │   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage (the DAL)
 │   #   auth/{roles, errors, schemas}.ts — isActiveAdmin, AuthError, signInSchema (pure)
 #   auth/components/{login-form, sign-out-button}.tsx — via lib/auth-client (browser → /api/auth/*)
@@ -194,7 +195,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Store profile and legal pages
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Read with `getStoreProfile()`, written by `updateStoreProfileAction` (no UI yet). `store_whatsapp` stays separate until it's merged.
 - `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Written by `updateHomeBannerAction` (no UI yet — settings 8.5).
-- Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). Their pages are generated statically at build time, so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with the server trace (narrow the `"/*"` key once the pages exist).
+- Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). The page title (h1 + `<title>`) is the file's first `# ` heading and the meta description its first paragraph (`parseLegalDoc`, `features/settings/legal.ts`); `LEGAL_PATHNAMES` maps each doc to its route (footer, sitemap, checkout `<ConsentText>`). The four pages (`/privacy`, `/returns`, `/distance-sales`, `/kvkk`) are static (●), so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with those four routes' server trace only.
 
 ### Display currency (₺ / $)
 - Display only — payment is always TRY. Logic in `@/utils/currency`. Public pages stay ●: the server renders **both** prices, each wrapped in `<CurrencyOnly currency="TRY|USD">` (`components/price/currency-only.tsx`); `globals.css` shows TRY by default and `<CurrencyScript>` (first thing in the `(store)` layout) adds a `<style>` before first paint when the visitor's choice is USD. Never read the currency on the server.

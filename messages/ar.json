@@ -255,6 +255,19 @@
       "browseAll": "تصفّح كل المنتجات"
     }
   },
+  "legal": {
+    "metaTitle": "{title} | {store}",
+    "metaDescription": "{title} لدى {store}.",
+    "titles": {
+      "privacy": "سياسة الخصوصية",
+      "returns": "سياسة الإرجاع والاستبدال",
+      "distance-sales": "عقد البيع عن بعد ونموذج المعلومات المسبقة",
+      "kvkk": "حماية البيانات الشخصية (KVKK)"
+    }
+  },
+  "checkout": {
+    "consent": "قرأت <distanceSales>عقد البيع عن بعد ونموذج المعلومات المسبقة</distanceSales> وأوافق عليهما، واطّلعت على <kvkk>نص حماية البيانات الشخصية (KVKK)</kvkk>."
+  },
   "cart": {
     "badgeLabel": "{count, plural, =0 {السلة فارغة} one {منتج واحد في السلة} two {منتجان في السلة} few {# منتجات في السلة} many {# منتجاً في السلة} other {# منتج في السلة}}"
   },
