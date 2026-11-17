@@ -47,7 +47,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Manual:** approve the production migration.
 - **Done when:** `Product` JSON-LD validates; an archived product returns 404 and an out-of-stock one returns 200 with `OutOfStock`; the price equals the cart price at the same rate; no medical claims in the copy; the page is ●.
 
-### 6.3 Home, sitemap and currency switch
+### 6.3 Home, sitemap and currency switch ✅
 - **Goal:** the entry page and what search engines need.
 - **Screens:** `Main` (`start="home"`).
 - **Touches:** search box, promo banner, category tiles, featured products, trust strip, `sitemap.ts`, `robots.ts`, `Organization` / `LocalBusiness` JSON-LD, the ₺ / $ toggle (cookie + country default in `proxy.ts`).
