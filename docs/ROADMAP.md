@@ -19,7 +19,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** approval of `sonner` for toasts; how the storefront should look on desktop (not designed).
 - **Done when:** `DESIGN.md` approved; the shell matches the canvas at 390px in RTL and survives a temporary LTR check; public pages are still ●; no physical-direction classes; fonts are self-hosted (no CSP change needed).
 
-### 5.2 Sign-in
+### 5.2 Sign-in ✅
 - **Goal:** browser login works; the Better Auth rate limit becomes active.
 - **Screens:** derived.
 - **Touches:** `app/api/auth/[...all]/route.ts`, the `/login` form, sign-out, validation of `?next=` against open redirects, `features/auth/components`.
