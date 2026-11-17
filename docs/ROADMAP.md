@@ -108,7 +108,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** the carrier tracking link (proposed: a fixed carrier list with URL templates).
 - **Done when:** a phone photo over 4 MB is compressed and uploaded; a second upload while one is under review is refused with the Arabic message; re-adding an expired order prices the cart at today's prices; the page is `noindex`.
 
-### 7.4 Track an order ("طلباتي")
+### 7.4 Track an order ("طلباتي") ✅
 - **Goal:** find an order by its number and phone, as designed.
 - **Screens:** `S-Track`.
 - **Touches:** a lookup by order number + phone (server, E.164 normalised) that redirects to `/order/<token>`, an attempt limit per IP, the "last order from this device" card, the route in `routing.ts`, the bottom tab.
