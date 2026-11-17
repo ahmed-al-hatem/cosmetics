@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { bankAccounts, orderItems, orderStatusHistory, orders, paymentReceipts } from "@/db/schema";
 import { getPurchaseInfo } from "@/features/settings/server/settings";
 import { carrierTrackingUrl } from "@/features/orders/carriers";
+import { isTrackingToken } from "@/features/orders/track";
 import { buildTimeline, isExpiredCancellation, type OrderStep } from "@/features/orders/order-view";
 
 type Order = typeof orders.$inferSelect;
@@ -53,16 +54,13 @@ export type OrderPageData = {
   storeWhatsapp: string;
 };
 
-/** نفس شكل `randomBytes(24).toString("base64url")` بـ createOrder — غيره ما بيوصل للـ DB */
-const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
-
 /**
  * صفحة الطلب `/order/[token]` — التوكن هو الصلاحية (بدون تسجيل دخول). بيرجّع بس اللي الصفحة
  * بتعرضه: ما في هاتف ولا عنوان ولا ملاحظات الأدمن، لأن الرابط بينبعت بالواتساب.
  * `cache` (React): generateMetadata والصفحة بيشاركوا نفس القراءة بالطلب الواحد.
  */
 export const loadOrderPage = cache(async (token: string): Promise<OrderPageData | null> => {
-  if (!TOKEN_RE.test(token)) return null;
+  if (!isTrackingToken(token)) return null;
 
   const [order] = await db.select().from(orders).where(eq(orders.trackingToken, token));
   if (!order) return null;

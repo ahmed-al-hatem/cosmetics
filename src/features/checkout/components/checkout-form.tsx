@@ -40,6 +40,7 @@ import {
 } from "@/features/checkout/schemas";
 import type { CheckoutOptions } from "@/features/checkout/server/checkout-page";
 import type { OutOfStockLine } from "@/features/orders/server/pricing";
+import { saveLastOrderToken } from "@/features/orders/last-order";
 import { createOrderAction } from "@/features/orders/server/actions";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
@@ -232,6 +233,7 @@ export function CheckoutForm({
 
     if (result.ok) {
       setDone(true);
+      saveLastOrderToken(result.data.trackingToken);
       router.replace({
         pathname: "/order/[token]",
         params: { token: result.data.trackingToken },

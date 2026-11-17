@@ -2,7 +2,11 @@ import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import { COMMON_ERROR_CODES } from "@/utils/action-result";
-import { ORDER_ERROR_CODES, TRANSITION_ERROR_CODES } from "@/features/orders/errors";
+import {
+  ORDER_ERROR_CODES,
+  TRACK_ERROR_CODES,
+  TRANSITION_ERROR_CODES,
+} from "@/features/orders/errors";
 import { RECEIPT_ERROR_CODES } from "@/features/payments/errors";
 import { AUTH_ERROR_CODES } from "@/features/auth/errors";
 import { IMAGE_ERROR_CODES } from "@/features/catalog/errors";
@@ -12,6 +16,7 @@ const ALL_CODES = [
   ...COMMON_ERROR_CODES,
   ...ORDER_ERROR_CODES,
   ...TRANSITION_ERROR_CODES,
+  ...TRACK_ERROR_CODES,
   ...RECEIPT_ERROR_CODES,
   ...AUTH_ERROR_CODES,
   ...IMAGE_ERROR_CODES,

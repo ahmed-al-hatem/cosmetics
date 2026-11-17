@@ -31,7 +31,7 @@ export const routing = defineRouting({
     "/cart": "/cart",
     "/checkout": "/checkout",
     "/order/[token]": "/order/[token]",
-    // تتبّع طلب برقمه + الهاتف (تبويب "طلباتي") — الصفحة بجلسة 7.4
+    // تتبّع طلب برقمه + الهاتف (تبويب "طلباتي")
     "/track": "/track",
     "/account": "/account",
     "/login": "/login",

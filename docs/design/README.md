@@ -68,7 +68,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 - **Toast:** `sonner` approved (2026-11-17).
 - **Free-shipping threshold:** the canvas edits it in TRY; the code stores USD cents (`freeShippingThresholdUsdCents`).
 - **Bank account:** the canvas shows one account in settings; the `bank_accounts` table allows several.
-- **"آخر طلب من هذا الجهاز":** needs a small local store outside the "Zustand is for the cart only" rule.
+- **"آخر طلب من هذا الجهاز":** decided (2026-11-17): the tracking token in plain `localStorage` (`features/orders/last-order.ts`), written after checkout or a successful lookup; number, total and status come from the server.
 - **Order number format:** the canvas shows `SK-10482`; the database holds the integer (`10482`). The prefix is display only.
 - **New libraries need approval:** Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.
 - **Placeholders in the canvas** (`[IBAN المتجر]`, `[اسم صاحب الحساب]`, `[اسم شركة الشحن]`) are real values the owner supplies — never invent them.

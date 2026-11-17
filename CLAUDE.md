@@ -21,7 +21,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Auth | Better Auth + Admin plugin | Users live in the `user` table in our DB. No Clerk / NextAuth / supabase-js / Neon Auth |
 | Lint / format | ESLint (flat, `eslint-config-next`) + Prettier + Husky/lint-staged | ESLint enforces the layering and RTL rules (`eslint.config.mjs`). TS 7 has no JS API, so `typescript` is aliased to `@typescript/typescript6` (for typescript-eslint) and `@typescript/native` is TS 7 (provides `tsc`). Prettier skips `*.md` |
 | Validation | Zod | All client input goes through a schema in `src/features/<domain>/schemas.ts` |
-| Client state | Zustand | **The cart only** (`features/cart/store.ts`): `{ variantId, quantity }`, `persist` + `skipHydration`. No auth store (Better Auth session), filters live in the URL |
+| Client state | Zustand | **The cart only** (`features/cart/store.ts`): `{ variantId, quantity }`, `persist` + `skipHydration`. No auth store (Better Auth session), filters live in the URL. One exception (owner, 2026-11-17, session 7.4): the last order's tracking token in plain `localStorage` (`features/orders/last-order.ts`, no store) |
 | URL state | `nuqs` (approved 2026-11-17, session 6.1) | List filters/sort/page: parsers in `features/catalog/search-params.ts`, `<NuqsAdapter>` in the `(store)` layout. Client-only (shallow) — pages never read `searchParams` on the server (they stay ●). `useQueryStates` needs a `<Suspense>` whose fallback renders the default state (the HTML Google sees) |
 | Forms | react-hook-form + `@hookform/resolvers` | `zodResolver` with the action's own schema (`z.input` / `z.output`) — see the `client-state` skill |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
@@ -76,7 +76,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout and order pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order and track pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -91,6 +91,7 @@ src/
 │   │   │   ├── cart/                # /cart
 │   │   │   ├── checkout/            # /checkout
 │   │   │   ├── order/[token]/       # /order/<token> — Confirmation + tracking + receipt upload (no login)
+│   │   ├── track/               # /track — find an order by number + phone ("طلباتي" tab)
 │   │   │   ├── account/             # /account — Orders and addresses (signed-in users)
 │   │   │   └── login/               # /login — target of the /admin redirect in proxy.ts
 │   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
@@ -124,7 +125,11 @@ src/
 │   #                                    tracking page URL by carrierName (owner, 2026-11-17)
 │   #   orders/server/order-page.ts     — loadOrderPage(token): what /order/[token] shows (no phone/address)
 │   #   orders/components/              — /order/[token] (S-Order + OrderStates): copy, countdown, receipt upload,
-│   #                                    re-add to cart
+│   #                                    re-add to cart; /track (S-Track): track-form, last-order-card
+│   #   orders/{track, last-order, schemas}.ts — parseOrderNumber, TRACK_LIMIT (pure); last order token in
+│   #                                    localStorage; trackOrderSchema
+│   #   orders/server/{track, track-actions}.ts — trackOrder (number + phone → token, per-IP limit),
+│   #                                    loadLastOrderSummary
 │   #   payments/compress-image.ts      — client-side receipt compression (canvas → JPEG ≤ 4MB, EXIF dropped)
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
@@ -270,6 +275,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - `shipped` requires `carrierName` + `trackingNumber` (also enforced by a CHECK constraint). `cancelled` requires a `cancelReason`. Confirming a WhatsApp order (`awaiting_payment → new`) requires the admin to pick `paymentStatus`: `verified` or `collect_on_delivery`; a bank-transfer order becomes `verified` automatically.
 - Order statuses change only through `transitionOrder()` / `transitionOrderTx()` (the cron's expiry in `expire.ts` is the one other writer).
 - Anti-spam limit in `createOrder` (from the `orders` table, no Redis): 5 orders per phone per hour, 10 per IP per hour → `RATE_LIMITED`. Plus Turnstile in the action.
+- **Tracking** (`/track`, session 7.4): order number (`#10482`, `SK-10482` or `10482`) + phone (E.164) → redirect to `/order/<token>`. A wrong number **or** phone → the same `TRACK_NOT_FOUND`, never a hint which. `TRACK_LIMIT` = 10 attempts (all of them) per IP per 15 min → `RATE_LIMITED`, counted in Better Auth's `rate_limit` table under `track:<ip>` keys (atomic upsert; `last_request` = window start there) — no migration, shared across instances. A successful checkout or lookup saves the token as "last order from this device".
 - `idempotencyKey` is generated by the browser per checkout attempt — a duplicate submission returns the original order instead of creating a new one.
 - Prices and amounts are **never accepted from the client** — the client sends only `variantId + quantity`; the server computes everything.
 - **Price-change check** (owner, 2026-11-17): checkout sends `expectedTotalTry` = the TRY total the customer saw. It is a comparison value only: if it differs from the server's `totalTry`, `createOrder` throws `PRICE_CHANGED` (`details: { expectedTotalTry, totalTry }`) inside the transaction (nothing written); the UI shows the new total and resubmits with it when the customer confirms.

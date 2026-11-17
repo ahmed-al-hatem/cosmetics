@@ -32,13 +32,15 @@
     "IMAGE_EMPTY": "الصورة فارغة.",
     "IMAGE_TOO_LARGE": "حجم الصورة أكبر من 4 ميغابايت.",
     "IMAGE_TYPE_NOT_ALLOWED": "نوع الصورة غير مسموح. ارفع صورة JPG أو PNG أو WebP.",
-    "IMAGE_INVALID": "تعذّرت قراءة الصورة. جرّب ملفاً آخر."
+    "IMAGE_INVALID": "تعذّرت قراءة الصورة. جرّب ملفاً آخر.",
+    "TRACK_NOT_FOUND": "ما لقينا طلباً بهذا الرقم والهاتف. تأكد منهما أو تواصل معنا عبر واتساب."
   },
   "validation": {
     "required": "هذا الحقل مطلوب.",
     "invalid_phone": "رقم الهاتف غير صحيح.",
     "invalid_postal_code": "الرمز البريدي يجب أن يتكون من 5 أرقام.",
-    "invalid_https_url": "أدخل رابطاً صحيحاً يبدأ بـ https://"
+    "invalid_https_url": "أدخل رابطاً صحيحاً يبدأ بـ https://",
+    "invalid_order_number": "اكتب رقم الطلب كما ظهر بصفحة التأكيد، مثلاً #10482."
   },
   "home": {
     "heading": "{store} — مستحضرات تجميل وعناية ومكملات بتركيا",
@@ -572,6 +574,37 @@
       "total": "الإجمالي"
     },
     "continue": "متابعة التسوق"
+  },
+  "track": {
+    "metaTitle": "تتبّع طلبك",
+    "headerTitle": "طلباتي",
+    "lastOrder": {
+      "title": "آخر طلب من هذا الجهاز",
+      "number": "رقم الطلب <b>{number}</b>",
+      "open": "افتح صفحة الطلب"
+    },
+    "status": {
+      "awaiting_payment": "بانتظار الدفع",
+      "new": "تأكّد الطلب",
+      "processing": "جاري التجهيز",
+      "shipped": "بالطريق إليك",
+      "delivered": "وصل",
+      "cancelled": "ملغى",
+      "returned": "مُرتجع"
+    },
+    "title": "تتبّع طلبك",
+    "intro": "اكتب رقم الطلب ورقم الهاتف اللي طلبت فيه. ما بتحتاج حساب.",
+    "orderNumber": "رقم الطلب",
+    "orderNumberPlaceholder": "#10482",
+    "orderNumberHint": "بتلاقيه بصفحة التأكيد اللي ظهرت بعد إتمام الطلب.",
+    "phone": "رقم الهاتف",
+    "phonePrefix": "+90",
+    "phonePlaceholder": "5XX XXX XX XX",
+    "submit": "تتبّع الطلب",
+    "submitting": "جاري البحث…",
+    "whatsapp": "تواصل معنا عبر واتساب",
+    "whatsappMessage": "مرحباً، بدي أتابع طلبي.",
+    "network": "ما قدرنا نتصل. تأكد من الإنترنت وحاول مرة أخرى."
   },
   "admin": {
     "home": {

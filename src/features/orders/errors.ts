@@ -24,3 +24,7 @@ export const TRANSITION_ERROR_CODES = [
   "INVALID_HOURS",
 ] as const;
 export type TransitionErrorCode = (typeof TRANSITION_ERROR_CODES)[number];
+
+/** تتبّع الطلب برقمه + الهاتف (`/track`). رقم أو هاتف غلط ← نفس الكود، بدون تلميح أيهما */
+export const TRACK_ERROR_CODES = ["TRACK_NOT_FOUND", "RATE_LIMITED"] as const;
+export type TrackErrorCode = (typeof TRACK_ERROR_CODES)[number];
