@@ -76,7 +76,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart and checkout pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout and order pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -120,6 +120,12 @@ src/
 │   #   cart/components/{cart-badge, cart-page, cart-view} — /cart (S-Cart): priceCart on every change,
 │   #                                    applyReduced + note, remove confirm + undo toast
 │   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
+│   #   orders/{order-view, carriers}.ts — order page timeline/time left (pure); fixed carrier list +
+│   #                                    tracking page URL by carrierName (owner, 2026-11-17)
+│   #   orders/server/order-page.ts     — loadOrderPage(token): what /order/[token] shows (no phone/address)
+│   #   orders/components/              — /order/[token] (S-Order + OrderStates): copy, countdown, receipt upload,
+│   #                                    re-add to cart
+│   #   payments/compress-image.ts      — client-side receipt compression (canvas → JPEG ≤ 4MB, EXIF dropped)
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock

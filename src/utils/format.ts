@@ -71,3 +71,14 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
 export function formatPhone(e164: string): string {
   return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }
+
+/**
+ * IBAN للعرض: "TR330006100519786457841326" ← "TR33 0006 1005 1978 6457 8413 26".
+ * النسخ بياخد القيمة الأصلية بدون فراغات. بالواجهة داخل `dir="ltr"`.
+ */
+export function formatIban(iban: string): string {
+  return iban
+    .replace(/\s+/g, "")
+    .toUpperCase()
+    .replace(/(.{4})(?=.)/g, "$1 ");
+}

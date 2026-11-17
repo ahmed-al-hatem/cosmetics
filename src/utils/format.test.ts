@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatIban,
   formatPhone,
   formatRelative,
   formatTry,
@@ -64,5 +65,12 @@ describe("formatPhone", () => {
 
   it("قيمة مش رقم بترجع كما هي", () => {
     expect(formatPhone("abc")).toBe("abc");
+  });
+});
+
+describe("formatIban", () => {
+  it("مجموعات من 4 بدون فراغ بالآخر", () => {
+    expect(formatIban("tr33 0006100519786457841326")).toBe("TR33 0006 1005 1978 6457 8413 26");
+    expect(formatIban("TR330006")).toBe("TR33 0006");
   });
 });

@@ -64,7 +64,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 
 - **Home promo banner ("عرض الأسبوع"):** decided (2026-11-17): the `home_banner` settings key (JSONB, no migration), edited in settings (8.5).
 - **Price changed between cart and order** (the `price` scenario): decided (2026-11-17): the checkout sends the TRY total the customer saw (`expectedTotalTry`) as a comparison value only; a mismatch returns `PRICE_CHANGED` and the alert asks the customer to confirm the new total.
-- **Carrier tracking link** on the shipped state: there is no URL field — only `carrierName` and `trackingNumber`. Proposed: a fixed list of carriers with URL templates.
+- **Carrier tracking link** on the shipped state: decided (2026-11-17): a fixed carrier list in code (`features/orders/carriers.ts`), matched by `carrierName`. No per-number deep link is confirmed yet, so the button opens the carrier's tracking page (Aras, DHL eCommerce/MNG) and the customer pastes the copied number; other carriers show the number + copy only.
 - **Toast:** `sonner` approved (2026-11-17).
 - **Free-shipping threshold:** the canvas edits it in TRY; the code stores USD cents (`freeShippingThresholdUsdCents`).
 - **Bank account:** the canvas shows one account in settings; the `bank_accounts` table allows several.
