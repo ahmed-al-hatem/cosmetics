@@ -82,7 +82,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 
 ## Phase 7 — buying
 
-### 7.1 Cart
+### 7.1 Cart ✅
 - **Goal:** a cart priced by the server.
 - **Screens:** `S-Cart`, `S-Confirm`, `S-EmptyCart`.
 - **Touches:** `/cart` with `priceCartAction` (prices in both currencies with `<CurrencyOnly>`, see CLAUDE.md "Display currency"), free-shipping progress, line stepper and remove with the confirmation modal, "we updated your cart" note for `reduced` / `unavailable`, totals with the alternate currency, empty state.
