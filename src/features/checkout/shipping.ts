@@ -49,3 +49,43 @@ export function calcShippingUsdCents(input: {
   if (!rate) throw new ShippingError("NO_RATE");
   return rate.priceUsdCents;
 }
+
+export type CartShippingQuote = {
+  /** حد الشحن المجاني (سنت)، null = ما في حد */
+  freeThresholdUsdCents: number | null;
+  /** المجموع واصل للحد — نفس مقارنة calcShippingUsdCents */
+  free: boolean;
+  /** الباقي للشحن المجاني (سنت): 0 لما `free`، null بدون حد */
+  remainingUsdCents: number | null;
+  /** التقدم نحو الحد 0–100 (للشريط)، null بدون حد */
+  progressPercent: number | null;
+  /** الأجرة المعروفة بالسلة (سنت): 0 مجاني، الثابتة بوضع `flat`، null = حسب الولاية (بالـ checkout) */
+  feeUsdCents: number | null;
+};
+
+/**
+ * الشحن بالسلة، قبل ما نعرف الولاية: مجاني؟ كم باقي للمجاني؟ والأجرة إذا ثابتة.
+ * نفس القواعد تبع calcShippingUsdCents (الحد بالدولار، ثم الوضع)، بدون الجدول لأنه حسب المنطقة.
+ */
+export function quoteCartShipping(input: {
+  subtotalUsdCents: number;
+  config: StoreSettings["shipping"];
+}): CartShippingQuote {
+  const { subtotalUsdCents, config } = input;
+  const threshold = config.freeShippingThresholdUsdCents ?? null;
+  const free = threshold != null && subtotalUsdCents >= threshold;
+  const flat = config.mode === "flat" ? (config.flatRateUsdCents ?? null) : null;
+
+  return {
+    freeThresholdUsdCents: threshold,
+    free,
+    remainingUsdCents: threshold == null ? null : Math.max(0, threshold - subtotalUsdCents),
+    progressPercent:
+      threshold == null
+        ? null
+        : threshold <= 0 || free
+          ? 100
+          : Math.min(99, Math.floor((subtotalUsdCents * 100) / threshold)),
+    feeUsdCents: free ? 0 : flat,
+  };
+}

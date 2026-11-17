@@ -34,6 +34,7 @@ async function selectVariants(executor: Executor, variantIds: number[], lock: bo
       productStatus: products.status,
       desi: products.desi,
       name: productTranslations.name,
+      slug: productTranslations.slug,
     })
     .from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))

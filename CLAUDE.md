@@ -76,7 +76,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search and legal pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal and cart pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -115,7 +115,8 @@ src/
 │   #                                    — pricing: loadPricedLines/mergeItems (shared with priceCart)
 │   #   cart/{store, hooks, constants, schemas}.ts — Zustand store (client), CART_MAX_* (pure)
 │   #   cart/server/{price-cart, actions}.ts       — priceCart / priceCartAction (read-only, no lock)
-│   #   cart/components/cart-badge.tsx
+│   #   cart/components/{cart-badge, cart-page, cart-view, use-cart-pricing} — /cart (S-Cart): priceCart on every change,
+│   #                                    applyReduced + note, remove confirm + undo toast
 │   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
@@ -134,7 +135,7 @@ src/
 │   #   catalog/components/{product-card, product-listing, catalog-page, home-page}.tsx
 │   #   catalog/home.ts, catalog/server/home-page.ts — home banner view + store JSON-LD (pure), loadHomePage
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
-├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell; states = banner,
+├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar); states = banner,
 │                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency
 ├── lib/                             # Infrastructure with side effects: auth, auth-client, storage, telegram, turnstile
 ├── utils/                           # Pure functions (server + client): money, format, arabic, truncate, query-string,
@@ -229,6 +230,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Cart
 - The browser stores only `{ variantId, quantity }` (max 20 per line, 50 lines — `features/cart/constants.ts`, same limits as `cartItemsSchema` / `checkoutSchema.items`).
 - Cart prices come from `priceCartAction` → `loadPricedLines` (`features/orders/server/pricing.ts`) — **the same reading and per-unit rounding as `createOrder`**, without `FOR UPDATE`. Never duplicate pricing logic; change it in `pricing.ts`.
+- `priceCart` also returns per line `slug`, `image`, `maxQuantity` (available, max 20), and a pre-province shipping quote (`quoteCartShipping` in `checkout/shipping.ts`: free / remaining / flat fee, `null` fee = by province at checkout). The remaining TRY = the strip's TRY threshold − TRY subtotal (what the customer sees); the free decision stays in USD like `createOrder`.
 - `priceCart` returns TRY and USD per line + subtotals (USD for display only — the order is always TRY), `unavailable` (missing/archived/inactive) and `reduced` (line priced at the available quantity). The UI syncs the store with `applyReduced`.
 - Anything that renders cart contents waits for `useCartHydrated()` (no hydration mismatch on static pages).
 

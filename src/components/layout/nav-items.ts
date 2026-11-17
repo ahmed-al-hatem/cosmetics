@@ -47,6 +47,7 @@ export const PATHS_WITHOUT_TABS: readonly AppPathname[] = [
  */
 export const INNER_PAGES = {
   "/products/[slug]": { title: "catalog.product.headerTitle", fallback: "/products" },
+  "/cart": { title: "cart.headerTitle", fallback: "/products" },
 } as const satisfies Partial<
   Record<AppPathname, { title: string; fallback: "/" | "/products" | "/cart" }>
 >;
