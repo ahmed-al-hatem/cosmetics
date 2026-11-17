@@ -58,11 +58,14 @@ jobs:
       # هيكل المتجر (layout الـ (store)) بيقرأ الإعدادات وسعر الصرف وقت توليد الصفحات الثابتة،
       # فالـ build بيتصل بـ branch الـ test بعد الـ reset (قراءة بس). BETTER_AUTH_SECRET من GITHUB_ENV.
       # NEXT_PUBLIC_SITE_URL: الـ canonical والـ JSON-LD بصفحات القوائم (الروابط المطلقة)
+      # NEXT_PUBLIC_TURNSTILE_SITE_KEY: صفحة /checkout الثابتة بتقراه وقت التوليد — مفتاح الاختبار
+      #   العام من Cloudflare (بينجح دايماً)، مش سر
       - run: pnpm build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_TEST }}
           BETTER_AUTH_URL: http://localhost:3000
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
       # lib/auth.int.test.ts بيبني Better Auth (الـ secret من GITHUB_ENV فوق)
       - run: pnpm test:int
