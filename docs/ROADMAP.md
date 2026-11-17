@@ -56,7 +56,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** the promo banner source (proposed: a `home_banner` settings key). → `home_banner` settings key (owner, 2026-11-17).
 - **Done when:** the sitemap lists every active product, category and static page; switching currency does not turn any page ƒ; the UI states that payment is in TRY.
 
-### 6.4 Search and brand pages
+### 6.4 Search and brand pages ✅
 - **Goal:** find a product by name or brand.
 - **Screens:** `S-List` (reused).
 - **Touches:** `pg_trgm` search over `search_text`, results page, brand page, new routes in `routing.ts`, `WebSite` + `SearchAction` JSON-LD, a nullable `name_ar` on `brands`.
