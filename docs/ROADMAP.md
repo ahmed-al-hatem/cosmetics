@@ -117,7 +117,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Ask first:** where "last order from this device" is stored (a small local store outside the cart-only Zustand rule).
 - **Done when:** a wrong number or phone gives one generic error (no hint which was wrong); the limit is covered by an integration test; the page is `noindex`.
 
-### 7.5 Customer account
+### 7.5 Customer account ✅
 - **Goal:** customers sign up and see their orders and addresses.
 - **Screens:** derived.
 - **Touches:** sign-up, `/account` (orders, addresses), saved address in checkout.
