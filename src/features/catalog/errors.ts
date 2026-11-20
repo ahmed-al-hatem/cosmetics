@@ -25,3 +25,25 @@ export const PRODUCT_ERROR_CODES = [
 export type ProductErrorCode = (typeof PRODUCT_ERROR_CODES)[number];
 
 export class ProductError extends AppError<ProductErrorCode> {}
+
+/**
+ * تصنيفات اللوحة (جلسة 8.3). `CATEGORY_THIRD_LEVEL`: الأب نفسه تصنيف فرعي، أو التصنيف إله أبناء
+ * وانطلب ينحط تحت أب. `CATEGORY_HAS_PRODUCTS`: تصنيف فيه منتجات مباشرة ما بياخد أبناء (المنتج
+ * لازم يكون بتصنيف أخير — انقل منتجاته لتصنيف فرعي أول).
+ */
+export const CATEGORY_ERROR_CODES = [
+  "CATEGORY_NOT_FOUND",
+  "CATEGORY_SLUG_TAKEN",
+  "CATEGORY_PARENT_INVALID",
+  "CATEGORY_THIRD_LEVEL",
+  "CATEGORY_HAS_PRODUCTS",
+] as const;
+export type CategoryErrorCode = (typeof CATEGORY_ERROR_CODES)[number];
+
+export class CategoryError extends AppError<CategoryErrorCode> {}
+
+/** ماركات اللوحة. `BRAND_IN_USE`: ماركة عليها منتجات (حتى المؤرشفة) ما بتنحذف */
+export const BRAND_ERROR_CODES = ["BRAND_NOT_FOUND", "BRAND_SLUG_TAKEN", "BRAND_IN_USE"] as const;
+export type BrandErrorCode = (typeof BRAND_ERROR_CODES)[number];
+
+export class BrandError extends AppError<BrandErrorCode> {}

@@ -1,5 +1,6 @@
 import "@/i18n/zod";
 import { z } from "zod";
+import { slugifyArabic } from "@/utils/arabic";
 import { parseUsdCents } from "@/utils/money";
 import {
   PRODUCT_IMAGE_KEY_RE,
@@ -8,6 +9,7 @@ import {
   PRODUCT_MAX_VARIANTS,
   parseExpiryMonth,
 } from "./admin";
+import { isReservedSlug } from "./slugs";
 
 /**
  * فورم المنتج باللوحة (canvas `M-Add`). القيم نصوص كما كتبها الأدمن (`z.input`)، والـ action بياخد
@@ -185,3 +187,74 @@ export const productStatusSchema = z.object({
   productId: z.number().int().positive(),
   status: z.enum(["archived", "draft"]),
 });
+
+/* ── التصنيفات والماركات (جلسة 8.3) ── */
+
+export const SLUG_MAX = 80;
+
+/**
+ * slug من الحقل، أو من الاسم إذا الحقل فاضي — بنفس قواعد `slugifyArabic` (مسافة ← شرطة).
+ * تصنيف محجوز (`/cart`، `/منتجات`…) ← `invalid_slug_reserved`: كان رح يختفي ورا الصفحة الثابتة.
+ */
+function slugFrom(
+  { name, slug }: { name: string; slug: string },
+  ctx: z.RefinementCtx,
+  reserved: boolean,
+): string {
+  const value = slugifyArabic(slug.trim() === "" ? name : slug);
+  if (value === "" || value.length > SLUG_MAX) {
+    ctx.addIssue({ code: "custom", path: ["slug"], message: "invalid_slug" });
+    return z.NEVER;
+  }
+  if (reserved && isReservedSlug(value)) {
+    ctx.addIssue({ code: "custom", path: ["slug"], message: "invalid_slug_reserved" });
+    return z.NEVER;
+  }
+  return value;
+}
+
+export const categoryFormSchema = z
+  .object({
+    /** تصنيف موجود (تعديل) */
+    id: z.number().int().positive().optional(),
+    name: z.string().trim().min(2, { message: "invalid_category_name" }).max(60),
+    /** فاضي ← من الاسم */
+    slug: z.string().max(SLUG_MAX * 2),
+    /** null ← مستوى أول */
+    parentId: z.number().int().positive().nullable(),
+    description: optionalText(2000),
+    metaTitle: optionalText(70),
+    metaDescription: optionalText(170),
+  })
+  .transform((c, ctx) => ({ ...c, slug: slugFrom(c, ctx, true) }));
+
+export type CategoryFormInput = z.input<typeof categoryFormSchema>;
+export type CategoryInput = z.output<typeof categoryFormSchema>;
+
+/** سهم الترتيب بين الإخوة */
+export const categoryMoveSchema = z.object({
+  categoryId: z.number().int().positive(),
+  direction: z.enum(["up", "down"]),
+});
+
+/** أرشفة (التصنيف ومنتجاته بيختفوا من المتجر) أو إرجاع */
+export const categoryActiveSchema = z.object({
+  categoryId: z.number().int().positive(),
+  active: z.boolean(),
+});
+
+export const brandFormSchema = z
+  .object({
+    id: z.number().int().positive().optional(),
+    /** كما على العبوة (La Roche-Posay) */
+    name: z.string().trim().min(2, { message: "invalid_brand_name" }).max(80),
+    nameAr: optionalText(80),
+    /** فاضي ← من الاسم. تحت `/ماركات/` فما في تعارض مع صفحات ثابتة */
+    slug: z.string().max(SLUG_MAX * 2),
+  })
+  .transform((b, ctx) => ({ ...b, slug: slugFrom(b, ctx, false) }));
+
+export type BrandFormInput = z.input<typeof brandFormSchema>;
+export type BrandInput = z.output<typeof brandFormSchema>;
+
+export const brandDeleteSchema = z.object({ brandId: z.number().int().positive() });

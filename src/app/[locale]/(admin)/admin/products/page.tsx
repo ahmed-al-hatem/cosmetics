@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { CatalogNav } from "@/components/admin/catalog-nav";
 import { Button } from "@/components/ui/button";
 import { parseAdminProductsQuery } from "@/features/catalog/admin";
 import { AdminProductsPage } from "@/features/catalog/components/admin-products-page";
@@ -36,6 +37,7 @@ export default async function AdminProductsRoute({ params, searchParams }: Props
           </Button>
         }
       />
+      <CatalogNav current="products" />
       <main>
         <AdminProductsPage query={query} list={list} />
       </main>

@@ -54,6 +54,8 @@ export const routing = defineRouting({
     "/admin/products/new": "/admin/products/new",
     // id المنتج (الـ slug بيتغيّر مع الاسم وهو مسودة)
     "/admin/products/[id]": "/admin/products/[id]",
+    "/admin/categories": "/admin/categories",
+    "/admin/brands": "/admin/brands",
   },
 });
 

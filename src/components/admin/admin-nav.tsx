@@ -7,22 +7,30 @@ import { cn } from "@/utils/cn";
 
 /**
  * أقسام اللوحة — القائمة الجانبية (سطح المكتب) والتبويبات السفلية (موبايل) من نفس القائمة.
- * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (المنتجات، المخزون، الإعدادات).
+ * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (المخزون، الإعدادات). التصنيفات والماركات تحت «المنتجات» (`CatalogNav`).
  */
 type AdminNavItem = {
   key: "overview" | "orders" | "products";
   href: "/admin" | "/admin/orders" | "/admin/products";
   icon: LucideIcon;
+  /** مسارات تانية تابعة للقسم (التصنيفات والماركات تحت «المنتجات») */
+  also?: readonly string[];
 };
 
 const ITEMS: readonly AdminNavItem[] = [
   { key: "overview", href: "/admin", icon: LayoutDashboardIcon },
   { key: "orders", href: "/admin/orders", icon: PackageIcon },
-  { key: "products", href: "/admin/products", icon: ShoppingBagIcon },
+  {
+    key: "products",
+    href: "/admin/products",
+    icon: ShoppingBagIcon,
+    also: ["/admin/categories", "/admin/brands"],
+  },
 ];
 
 function isActive(item: AdminNavItem, pathname: string) {
-  return item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+  if (item.href === "/admin") return pathname === "/admin";
+  return [item.href, ...(item.also ?? [])].some((href) => pathname.startsWith(href));
 }
 
 /** صفحة تفاصيل (طلب، فورم منتج): بدون تبويبات سفلية، الشريط السفلي للإجراءات */

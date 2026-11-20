@@ -1,0 +1,106 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { tags } from "@/config/cache-tags";
+import type { AuthErrorCode } from "@/features/auth/errors";
+import { requireAdmin } from "@/features/auth/server/guard";
+import type { BrandErrorCode, CategoryErrorCode } from "@/features/catalog/errors";
+import {
+  brandDeleteSchema,
+  brandFormSchema,
+  categoryActiveSchema,
+  categoryFormSchema,
+  categoryMoveSchema,
+} from "@/features/catalog/schemas";
+import { revalidateLocalePath } from "@/i18n/revalidate";
+import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import { deleteBrand, moveCategory, saveBrand, saveCategory, setCategoryActive } from "./structure";
+
+/**
+ * أكشنات التصنيفات والماركات باللوحة. `requireAdmin()` أول شي (قبل Zod)، وبعد النجاح
+ * `updateTag(tags.catalog)` (الشجرة والقوائم وصفحات المنتجات المكاشة) + `revalidateLocalePath` لكل
+ * صفحة تصنيف/ماركة تأثرت — القديمة (slug قديم ← 404) والجديدة.
+ */
+
+function revalidateStorefront(paths: `/${string}`[]) {
+  updateTag(tags.catalog);
+  for (const path of paths) revalidateLocalePath(path);
+}
+
+type CategoryCodes = CategoryErrorCode | AuthErrorCode | CommonErrorCode;
+type BrandCodes = BrandErrorCode | AuthErrorCode | CommonErrorCode;
+
+export type SaveCategoryResult = ActionResult<{ id: number }, CategoryCodes>;
+export type CategoryResult = ActionResult<void, CategoryCodes>;
+export type SaveBrandResult = ActionResult<{ id: number }, BrandCodes>;
+export type BrandResult = ActionResult<void, BrandCodes>;
+
+export async function saveCategoryAction(raw: unknown): Promise<SaveCategoryResult> {
+  let result: Awaited<ReturnType<typeof saveCategory>>;
+  try {
+    await requireAdmin();
+    const parsed = categoryFormSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    result = await saveCategory(parsed.data);
+  } catch (e) {
+    return toActionResult<CategoryErrorCode | AuthErrorCode>(e);
+  }
+  revalidateStorefront(result.paths);
+  return { ok: true, data: { id: result.categoryId } };
+}
+
+export async function moveCategoryAction(raw: unknown): Promise<CategoryResult> {
+  let result: Awaited<ReturnType<typeof moveCategory>>;
+  try {
+    await requireAdmin();
+    const parsed = categoryMoveSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    result = await moveCategory(parsed.data.categoryId, parsed.data.direction);
+  } catch (e) {
+    return toActionResult<CategoryErrorCode | AuthErrorCode>(e);
+  }
+  revalidateStorefront(result.paths);
+  return { ok: true, data: undefined };
+}
+
+export async function setCategoryActiveAction(raw: unknown): Promise<CategoryResult> {
+  let result: Awaited<ReturnType<typeof setCategoryActive>>;
+  try {
+    await requireAdmin();
+    const parsed = categoryActiveSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    result = await setCategoryActive(parsed.data.categoryId, parsed.data.active);
+  } catch (e) {
+    return toActionResult<CategoryErrorCode | AuthErrorCode>(e);
+  }
+  revalidateStorefront(result.paths);
+  return { ok: true, data: undefined };
+}
+
+export async function saveBrandAction(raw: unknown): Promise<SaveBrandResult> {
+  let result: Awaited<ReturnType<typeof saveBrand>>;
+  try {
+    await requireAdmin();
+    const parsed = brandFormSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    result = await saveBrand(parsed.data);
+  } catch (e) {
+    return toActionResult<BrandErrorCode | AuthErrorCode>(e);
+  }
+  revalidateStorefront(result.paths);
+  return { ok: true, data: { id: result.brandId } };
+}
+
+export async function deleteBrandAction(raw: unknown): Promise<BrandResult> {
+  let result: Awaited<ReturnType<typeof deleteBrand>>;
+  try {
+    await requireAdmin();
+    const parsed = brandDeleteSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    result = await deleteBrand(parsed.data.brandId);
+  } catch (e) {
+    return toActionResult<BrandErrorCode | AuthErrorCode>(e);
+  }
+  revalidateStorefront(result.paths);
+  return { ok: true, data: undefined };
+}

@@ -73,7 +73,8 @@ export function AdminProductsSearch({ query }: { query: AdminProductsQuery }) {
 
 type Result = { ok: true } | { ok: false; code: string };
 
-function useRun() {
+/** action بسيط (بدون فورم): toast بالنتيجة و `router.refresh()` بعد النجاح */
+export function useAdminRun() {
   const tErrors = useTranslations("errors");
   const toast = useToast();
   const router = useRouter();
@@ -114,7 +115,7 @@ export function FeaturedToggle({
   appearance: "star" | "switch";
 }) {
   const t = useTranslations("admin.products");
-  const { pending, run } = useRun();
+  const { pending, run } = useAdminRun();
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const on = optimistic ?? featured;
   const label = on ? t("featuredRemove", { name }) : t("featuredAdd", { name });
@@ -191,7 +192,7 @@ export function ArchiveButton({
   className?: string;
 }) {
   const t = useTranslations("admin.products");
-  const { pending, run } = useRun();
+  const { pending, run } = useAdminRun();
   const [open, setOpen] = useState(false);
 
   if (archived) {

@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) and products (list + new/edit form), the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -98,7 +98,8 @@ src/
 │   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
 │   │       ├── orders/              # /admin/orders (list, filters in the URL) + /admin/orders/[number]
 │   │       ├── products/            # /admin/products (list, filters in the URL) + /new + /[id] (the form)
-│   │       ├── categories/
+│   │       ├── categories/          # /admin/categories (tree, arrows, dialogs) — under «المنتجات» in the nav
+│   │       ├── brands/              # /admin/brands (list, dialogs; delete only with no products)
 │   │       ├── inventory/
 │   │       └── settings/
 │   ├── api/
@@ -157,6 +158,9 @@ src/
 │   #                                    saveProduct (one transaction: product, translation + reindexSearchText,
 │   #                                    variants, stock via applyStockMovement, expiry batch, images);
 │   #                                    save/upload-image/featured/archive actions + storefront revalidation
+│   #   catalog/server/{structure, structure-actions}.ts — categories (2 levels, sortOrder, archive) and brands
+│   #                                    (CRUD, reindexSearchText on rename); categoryPaths = pages to revalidate
+│   #   catalog/components/admin-{categories,brands,field}.tsx — dialogs; components/admin/catalog-nav (المنتجات/التصنيفات/الماركات)
 │   #   catalog/compress-product-image.ts — client-side downscale before upload (canvas → JPEG ≤ 1600px)
 │   #   catalog/components/admin-*      — /admin/products (S: A-Products/M-Products), form (M-Add/M-AddFilled/M-AddErrors)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
@@ -244,6 +248,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - `processProductImage(bytes, productId)`: magic bytes (JPEG/PNG/WebP; PDF rejected), max 4 MB (`PRODUCT_IMAGE_MAX_BYTES` — Vercel's body limit), `.rotate()` by EXIF, fit inside 1600×1600 without enlarging, WebP q80, **no metadata** (EXIF/GPS stripped) → `products/<productId>/<uuid>.webp` on the public bucket → `{ storageKey, width, height }` for `product_images`.
 - The admin form uploads each photo the moment it is picked (`uploadProductImageAction`), before the product is saved: a new product has no id yet, so its photos go to `products/new/<uuid>.webp`. `saveProduct` only accepts keys of that product or `new` (`isOwnImageKey`). A photo removed in the form is deleted from R2 after the save (`after()`); a photo uploaded to a form that is never saved stays orphaned in `products/new/`.
 - **Admin product rules (session 8.2):** draft and publish need the same fields — name, a leaf category (a category with children needs its sub-category), a price per size (the DB requires `category_id` and `price_positive`); publish also needs one photo. The slug comes from the name while the product is a draft and is frozen after the first publish (`uniqueSlug` adds `-2`…). Removing a size sets `isActive = false`. Stock edits in the form send `stockBefore`: a mismatch with the DB → `STOCK_CHANGED`, below reserved → `STOCK_BELOW_RESERVED`. An expiry date (MM/YYYY → last day of the month) records a `stock_batches` row for the stock added in that save (`EXPIRY_NEEDS_STOCK` without added stock). Every product write → `updateTag(tags.catalog)` + `revalidateLocalePath` for the product, its category (and parent), `/products`, `/` and its brand page (`storefrontPaths`).
+- **Categories and brands (session 8.3):** two levels, enforced in `saveCategory`: the parent must be top-level (`CATEGORY_THIRD_LEVEL`), a category with children stays top-level, and a category holding products takes no children (`CATEGORY_HAS_PRODUCTS` — products need a leaf). The slug comes from the name when the field is empty (`slugifyArabic`); reserved slugs (`isReservedSlug`) are refused in `categoryFormSchema`, a slug in use → `CATEGORY_SLUG_TAKEN` / `BRAND_SLUG_TAKEN`. Order = `sortOrder` (arrows swap siblings and renumber 10, 20…). Archive = `isActive = false` (the category, its children and their products → 404). A brand is deleted only with no products at all (`BRAND_IN_USE`); renaming it calls `reindexSearchText`. Every write → `updateTag(tags.catalog)` + `revalidateLocalePath` for the old and new paths (`categoryPaths`: the root, its children, `/`, `/products`). No `updatedBy` on these tables (no migration).
 - `next/image` `remotePatterns` come from `R2_PUBLIC_URL` via `optionalServerEnv` (empty in CI builds; required at boot in production).
 
 ### Security
