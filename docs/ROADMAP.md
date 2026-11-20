@@ -180,7 +180,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Manual:** none.
 - **Done when:** every figure matches a query result in an integration test; dates are Istanbul days; the page stays fast with 500 products.
 
-### 8.7 Excel import and export
+### 8.7 Excel import and export ✅
 - **Goal:** load the ~500 products from a sheet; export orders.
 - **Screens:** `A-Import`.
 - **Touches:** upload, file check with ready rows and rows in error (row, product, problem), error file download, import in a transaction, orders export.
