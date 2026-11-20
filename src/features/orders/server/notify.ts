@@ -3,6 +3,7 @@ import { clientEnv } from "@/config/env";
 import { sendTelegram } from "@/lib/telegram";
 import { getSettings } from "@/features/settings/server/settings";
 import { formatDateTime, formatTry } from "@/utils/format";
+import type { TelegramEvents } from "@/db/schema";
 import type { OrderSummary } from "@/features/orders/server/create-order";
 
 const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
@@ -11,8 +12,10 @@ const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
   cod: "📦 عند الاستلام",
 };
 
-async function send(text: string, buttonUrl: string) {
+/** `event` مطفي من لوحة الإعدادات ← ما بينبعت. صف قديم بدون `events` = الكل مفعّل */
+async function send(event: keyof TelegramEvents, text: string, buttonUrl: string) {
   const { telegram } = await getSettings();
+  if (telegram.events?.[event] === false) return;
   await sendTelegram(telegram.chatId, text, buttonUrl);
 }
 
@@ -38,7 +41,7 @@ export async function notifyNewOrder(o: OrderSummary) {
     `${METHOD_LABEL[o.paymentMethod]}${due}`,
   ].join("\n");
 
-  await send(text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderId}`);
+  await send("newOrder", text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderNumber}`);
 }
 
 export async function notifyReceiptUploaded(r: {
@@ -56,5 +59,5 @@ export async function notifyReceiptUploaded(r: {
     "بانتظار المراجعة",
   ].join("\n");
 
-  await send(text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderId}`);
+  await send("receipt", text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderNumber}`);
 }

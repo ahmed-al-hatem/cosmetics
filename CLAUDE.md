@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, inventory, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, inventory, settings, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -101,7 +101,7 @@ src/
 │   │       ├── categories/          # /admin/categories (tree, arrows, dialogs) — under «المنتجات» in the nav
 │   │       ├── brands/              # /admin/brands (list, dialogs; delete only with no products)
 │   │       ├── inventory/           # /admin/inventory (summary, restock, expiry batches, movements log; ?variant=&page=)
-│   │       └── settings/
+│   │       └── settings/            # /admin/settings (one form + unsaved-changes bar; bank accounts and admins apart)
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts   # Better Auth (toNextJsHandler) — the only path the rate limit covers
 │   │   └── cron/expire-orders/route.ts
@@ -147,7 +147,10 @@ src/
 │   #                                    adjustStock (lock → ≥ reserved → applyStockMovement), setBatchDepleted
 │   #   inventory/components/admin-inventory-{page,actions} — A-Inventory: cards, tables/cards, dialogs
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
-│   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal}.ts
+│   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal, errors}.ts
+│   #   settings/server/{admin-settings, save-settings, bank-accounts}.ts — loadSettingsPage, saveSettings
+│   #                                    (one transaction; rate row only when changed), bank accounts CRUD
+│   #   settings/components/admin-{settings-page,bank-accounts,accounts} — A-Settings
 │   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage, requireUser,
 │   #                                    requireUserPage (the DAL)
 │   #   account/server/{account, actions}.ts — addresses CRUD + default, account orders (all scoped by
@@ -241,9 +244,17 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Specific pages (product, category, order): **`revalidateLocalePath("/products/<slug>")` from `@/i18n/revalidate`, never `revalidatePath` directly** (ESLint blocks it). `proxy.ts` rewrites the public URL to the internal path with the locale (`/منتجات/x` → `/ar/products/x`) and Next caches the page under that internal path, so `revalidatePath` with the public URL — or without the locale — silently matches nothing. Pass the internal path (folder names, real values, no `[locale]`/route groups). Everything at once (new exchange rate): `revalidateAllPages()`.
 
 ### Store profile and legal pages
-- `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Read with `getStoreProfile()`, written by `updateStoreProfileAction` (no UI yet). `store_whatsapp` stays separate until it's merged.
-- `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Written by `updateHomeBannerAction` (no UI yet — settings 8.5).
+- `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Only the name is required (empty strings until the owner's real values arrive; the footer hides empty ones). Read with `getStoreProfile()`, written from `/admin/settings`. `store_profile.whatsapp` is the store's WhatsApp everywhere (product page, order page, WhatsApp orders) — the old `store_whatsapp` key was merged into it (session 8.5; the first save deletes the old row).
+- `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Edited in `/admin/settings`; title and button text are required only while `enabled`.
 - Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). The page title (h1 + `<title>`) is the file's first `# ` heading and the meta description its first paragraph (`parseLegalDoc`, `features/settings/legal.ts`); `LEGAL_PATHNAMES` maps each doc to its route (footer, sitemap, checkout `<ConsentText>`). The four pages (`/privacy`, `/returns`, `/distance-sales`, `/kvkk`) are static (●), so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with those four routes' server trace only.
+
+### Settings page (`/admin/settings`, session 8.5)
+- One form (`settingsFormSchema`) → `saveSettingsAction` → `saveSettings`: every settings key upserted with `updatedBy` in one transaction; a new exchange rate is a **new row** only when the value changed. Then `updateTag(settings)` (+ `exchangeRate` when the rate changed) and `revalidateAllPages()` (the footer is on every page).
+- Money fields are USD text (`parseUsdCents`) with a live ₺ preview at the typed rate; the free-shipping threshold stays in USD cents (owner, 2026-11-20). Empty threshold = no free shipping; empty reservation hours = no auto-cancel (1–720). At least one payment method; WhatsApp orders need `store_profile.whatsapp`.
+- `settings.telegram.events` (`newOrder`, `receipt`; missing = on) gates `notify.ts`. The test message goes to the chat id typed in the form (`TELEGRAM_NOT_CONFIGURED` / `TELEGRAM_FAILED`).
+- Bank accounts: several (owner, 2026-11-20), saved immediately (not with the bar). IBAN without spaces, uppercase (TR = 26 chars); IBAN or account number required. Delete is permanent; hide with «يظهر للزبون».
+- Admin accounts: last sign-in = newest `session.createdAt` (sign-out deletes sessions → may show unknown). An admin can send **another active admin** a password-reset email (owner, 2026-11-20) — `auth.api.requestPasswordReset`, never setting a password; needs Resend configured.
+- The hours inputs use `readOnly`, not `disabled` (react-hook-form drops disabled values and the form stays dirty after save).
 
 ### Display currency (₺ / $)
 - Display only — payment is always TRY. Logic in `@/utils/currency`. Public pages stay ●: the server renders **both** prices, each wrapped in `<CurrencyOnly currency="TRY|USD">` (`components/price/currency-only.tsx`); `globals.css` shows TRY by default and `<CurrencyScript>` (first thing in the `(store)` layout) adds a `<style>` before first paint when the visitor's choice is USD. Never read the currency on the server.

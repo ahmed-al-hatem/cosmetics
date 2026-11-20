@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import {
   LayoutDashboardIcon,
   PackageIcon,
+  SettingsIcon,
   ShoppingBagIcon,
   WarehouseIcon,
   type LucideIcon,
@@ -13,11 +14,11 @@ import { cn } from "@/utils/cn";
 
 /**
  * أقسام اللوحة — القائمة الجانبية (سطح المكتب) والتبويبات السفلية (موبايل) من نفس القائمة.
- * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (الإعدادات). التصنيفات والماركات تحت «المنتجات» (`CatalogNav`).
+ * التصنيفات والماركات تحت «المنتجات» (`CatalogNav`).
  */
 type AdminNavItem = {
-  key: "overview" | "orders" | "products" | "inventory";
-  href: "/admin" | "/admin/orders" | "/admin/products" | "/admin/inventory";
+  key: "overview" | "orders" | "products" | "inventory" | "settings";
+  href: "/admin" | "/admin/orders" | "/admin/products" | "/admin/inventory" | "/admin/settings";
   icon: LucideIcon;
   /** مسارات تانية تابعة للقسم (التصنيفات والماركات تحت «المنتجات») */
   also?: readonly string[];
@@ -33,6 +34,7 @@ const ITEMS: readonly AdminNavItem[] = [
     also: ["/admin/categories", "/admin/brands"],
   },
   { key: "inventory", href: "/admin/inventory", icon: WarehouseIcon },
+  { key: "settings", href: "/admin/settings", icon: SettingsIcon },
 ];
 
 /** الشارات: طلبات بتحتاج إجراء، وأحجام بحد تنبيه المخزون */

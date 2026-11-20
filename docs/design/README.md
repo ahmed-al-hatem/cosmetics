@@ -68,6 +68,12 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 | Restock table and batches side by side (`A-Inventory`) | Side by side from 1400px; stacked below (and cards on mobile — no mobile design for inventory) | At 1280 the restock table would scroll sideways (Claude, session 8.4) |
 | Batches near expiry: read-only list (`A-Inventory`) | A «خلصت» button per batch (confirm) hides it; a «السجل» link per restock row filters the movements log (`?variant=`) | Batches are display only — without it a used-up batch would stay listed forever (Claude, session 8.4) |
 | Low-stock card says «خمس قطع أو أقل» | Per-size threshold, or the default from settings (3) | Roadmap rule; `lowStockThreshold` per size (Claude, session 8.4) |
+| Free-shipping threshold in ₺ (`A-Settings`) | Entered in USD like product prices, with its ₺ value at the current rate under the field; the flat fee too | Owner, 2026-11-20 — the code keeps USD cents |
+| One bank account (holder + IBAN) in store info (`A-Settings`) | A «الحسابات البنكية» card: several accounts (bank, holder, IBAN or account number, currency, instructions, shown/hidden), each saved at once in a dialog | Owner, 2026-11-20 — the order page already lists several |
+| Four Telegram toggles (`A-Settings`) | Two: new order, receipt uploaded — plus the chat id field. Low stock and expiring reservation are not sent yet | Owner, 2026-11-20 — later task |
+| «إعادة تعيين كلمة المرور» for the other admin | Sends that admin the normal reset email (confirm dialog); hidden when email isn't configured | Owner, 2026-11-20 — nobody sets another admin's password |
+| Store info: name, WhatsApp, address | Also phone, email, hours, map link, social links and footer text (all of `store_profile`); only the name is required | The footer and JSON-LD read them (Claude, session 8.5) |
+| No home banner in settings | A «بانر الرئيسية» card (show/hide, texts, button target: all / category / product) | Decided 2026-11-17 to edit it in settings (Claude, session 8.5) |
 
 ## Open points — ask the owner at the start of the session that needs them
 
@@ -75,8 +81,8 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 - **Price changed between cart and order** (the `price` scenario): decided (2026-11-17): the checkout sends the TRY total the customer saw (`expectedTotalTry`) as a comparison value only; a mismatch returns `PRICE_CHANGED` and the alert asks the customer to confirm the new total.
 - **Carrier tracking link** on the shipped state: decided (2026-11-17): a fixed carrier list in code (`features/orders/carriers.ts`), matched by `carrierName`. No per-number deep link is confirmed yet, so the button opens the carrier's tracking page (Aras, DHL eCommerce/MNG) and the customer pastes the copied number; other carriers show the number + copy only.
 - **Toast:** `sonner` approved (2026-11-17).
-- **Free-shipping threshold:** the canvas edits it in TRY; the code stores USD cents (`freeShippingThresholdUsdCents`).
-- **Bank account:** the canvas shows one account in settings; the `bank_accounts` table allows several.
+- **Free-shipping threshold:** decided (2026-11-20): entered in USD with a ₺ preview; stored as USD cents.
+- **Bank account:** decided (2026-11-20): several accounts.
 - **"آخر طلب من هذا الجهاز":** decided (2026-11-17): the tracking token in plain `localStorage` (`features/orders/last-order.ts`), written after checkout or a successful lookup; number, total and status come from the server.
 - **Order number format:** the canvas shows `SK-10482`; the database holds the integer (`10482`). The prefix is display only.
 - **New libraries need approval:** Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  bankAccountSchema,
   homeBannerSchema,
+  settingsFormSchema,
+  type BankAccountFormInput,
+  type SettingsFormInput,
   storeProfileSchema,
   type HomeBannerFormInput,
   type StoreProfileFormInput,
@@ -82,5 +86,131 @@ describe("homeBannerSchema", () => {
       homeBannerSchema.safeParse({ ...banner, target: { kind: "category", categoryId: 0 } })
         .success,
     ).toBe(false);
+  });
+});
+
+const settingsForm: SettingsFormInput = {
+  profile: { ...valid, phone: "", email: "", address: { ar: "" } },
+  rate: " 34,25 ",
+  shipping: { mode: "flat", flatRate: "3.5", freeThreshold: "" },
+  payments: {
+    bank_transfer: true,
+    whatsapp: true,
+    cod: false,
+    bankHours: "48",
+    whatsappHours: "",
+  },
+  telegram: { chatId: "-1001234567890", newOrder: true, receipt: false },
+  banner: { ...banner, enabled: false, title: { ar: "" }, cta: { ar: "" } },
+};
+
+describe("settingsFormSchema", () => {
+  it('بيطبّع: السعر لأربع خانات، الدولار لسنت، الساعات لرقم، والفاضي ← null / ""', () => {
+    const out = settingsFormSchema.parse(settingsForm);
+    expect(out.rate).toBe("34.2500");
+    expect(out.shipping).toEqual({ mode: "flat", flatRate: 350, freeThreshold: null });
+    expect(out.payments).toMatchObject({ bankHours: 48, whatsappHours: null });
+    expect(out.profile.phone).toBe("");
+    expect(out.profile.email).toBe("");
+  });
+
+  it("بانر مطفي بدون عنوان مقبول، ومفعّل بدون عنوان مرفوض", () => {
+    expect(settingsFormSchema.safeParse(settingsForm).success).toBe(true);
+    const r = settingsFormSchema.safeParse({
+      ...settingsForm,
+      banner: { ...settingsForm.banner, enabled: true },
+    });
+    expect(r.error?.issues.map((i) => i.path.join("."))).toEqual([
+      "banner.title.ar",
+      "banner.cta.ar",
+    ]);
+  });
+
+  it.each([
+    ["0", "rate"],
+    ["-1", "rate"],
+    ["1.23456", "rate"],
+    ["abc", "rate"],
+  ])("سعر صرف غلط %s ← invalid_rate", (rate, path) => {
+    const r = settingsFormSchema.safeParse({ ...settingsForm, rate });
+    expect(r.error?.issues[0]).toMatchObject({ path: [path], message: "invalid_rate" });
+  });
+
+  it("وضع الثابت بدون أجرة ← مطلوب", () => {
+    const r = settingsFormSchema.safeParse({
+      ...settingsForm,
+      shipping: { mode: "flat", flatRate: "", freeThreshold: "" },
+    });
+    expect(r.error?.issues[0]).toMatchObject({
+      path: ["shipping", "flatRate"],
+      message: "invalid_required",
+    });
+  });
+
+  it("ولا طريقة دفع ← invalid_no_payment، وساعات برا 1–720 ← invalid_hours", () => {
+    const r = settingsFormSchema.safeParse({
+      ...settingsForm,
+      payments: {
+        bank_transfer: false,
+        whatsapp: false,
+        cod: false,
+        bankHours: "0",
+        whatsappHours: "",
+      },
+    });
+    expect(r.error?.issues.map((i) => i.message)).toEqual(["invalid_hours", "invalid_no_payment"]);
+  });
+
+  it("واتساب مفعّل بدون رقم المتجر ← invalid_whatsapp_needed", () => {
+    const r = settingsFormSchema.safeParse({
+      ...settingsForm,
+      profile: { ...settingsForm.profile, whatsapp: "" },
+    });
+    expect(r.error?.issues[0]).toMatchObject({
+      path: ["profile", "whatsapp"],
+      message: "invalid_whatsapp_needed",
+    });
+  });
+
+  it.each(["12", "abc", "@ab", "1 2 3"])("chat id غلط: %s", (chatId) => {
+    const r = settingsFormSchema.safeParse({
+      ...settingsForm,
+      telegram: { ...settingsForm.telegram, chatId },
+    });
+    expect(r.error?.issues[0]?.message).toBe("invalid_chat_id");
+  });
+});
+
+describe("bankAccountSchema", () => {
+  const account: BankAccountFormInput = {
+    bankName: " Ziraat ",
+    accountHolder: "SAM",
+    iban: "tr33 0006 1005 1978 6457 8413 26",
+    accountNumber: "",
+    currency: "TRY",
+    instructions: "",
+    isActive: true,
+  };
+
+  it("IBAN بدون فراغات وبأحرف كبيرة، والفاضي ← null", () => {
+    expect(bankAccountSchema.parse(account)).toMatchObject({
+      bankName: "Ziraat",
+      iban: "TR330006100519786457841326",
+      accountNumber: null,
+      instructions: null,
+    });
+  });
+
+  it("IBAN تركي بطول غلط ← invalid_iban", () => {
+    const r = bankAccountSchema.safeParse({ ...account, iban: "TR33 0006 1005" });
+    expect(r.error?.issues[0]?.message).toBe("invalid_iban");
+  });
+
+  it("بدون IBAN ولا رقم حساب ← invalid_iban_or_account", () => {
+    const r = bankAccountSchema.safeParse({ ...account, iban: "" });
+    expect(r.error?.issues[0]).toMatchObject({
+      path: ["iban"],
+      message: "invalid_iban_or_account",
+    });
   });
 });

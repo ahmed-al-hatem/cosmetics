@@ -732,8 +732,8 @@ export type StoreSettings = {
   payment_methods: { bank_transfer: boolean; whatsapp: boolean; cod: boolean };
   /** مهلة حجز المخزون بالساعات لكل طريقة. null = بدون إلغاء تلقائي (الافتراضي 48) */
   reservation_windows: { bank_transfer: number | null; whatsapp: number | null };
-  store_whatsapp: string; //              +905xxxxxxxxx
-  telegram: { chatId: string }; //        التوكن بمتغيرات البيئة، مش بالداتابيز
+  /** التوكن بمتغيرات البيئة، مش بالداتابيز. `events` ناقص (صف قديم) = الكل مفعّل */
+  telegram: { chatId: string; events?: TelegramEvents };
   shipping: {
     mode: "table" | "flat";
     flatRateUsdCents?: number;
@@ -742,11 +742,14 @@ export type StoreSettings = {
   };
   inventory: { defaultLowStockThreshold: number; expiryWarningDays: number };
   currency: { defaultForTurkey: "TRY"; defaultOther: "USD" | "TRY" };
-  /** بيانات المتجر للواجهة (الفوتر، صفحة التواصل، JSON-LD LocalBusiness). store_whatsapp لسا منفصل */
+  /** بيانات المتجر للواجهة (الفوتر، صفحة الطلب، JSON-LD LocalBusiness). واتساب المتجر = `store_profile.whatsapp` */
   store_profile: StoreProfile;
   /** بانر العرض بالرئيسية («عرض الأسبوع») — من لوحة الإعدادات */
   home_banner: HomeBanner;
 };
+
+/** تنبيهات تيليجرام اللي بتنبعت (لوحة الإعدادات) */
+export type TelegramEvents = { newOrder: boolean; receipt: boolean };
 
 /**
  * بانر الرئيسية. `enabled: false` ← ما بينعرض. الهدف بالـ id (مش slug) حتى يضل صحيح بكل

@@ -1,17 +1,42 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { getLocale } from "next-intl/server";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { requireAdmin } from "@/features/auth/server/guard";
-import { homeBannerSchema, storeProfileSchema } from "@/features/settings/schemas";
+import { isActiveAdmin } from "@/features/auth/roles";
+import {
+  adminIdSchema,
+  bankAccountIdSchema,
+  bankAccountSchema,
+  homeBannerSchema,
+  settingsFormSchema,
+  storeProfileSchema,
+  telegramTestSchema,
+} from "@/features/settings/schemas";
+import { SettingsError, type SettingsErrorCode } from "@/features/settings/errors";
 import type { AuthErrorCode } from "@/features/auth/errors";
 import { tags } from "@/config/cache-tags";
+import { serverEnv } from "@/config/env";
+import { auth } from "@/lib/auth";
+import { isEmailConfigured } from "@/lib/email";
+import { sendTelegram } from "@/lib/telegram";
+import { getPathname } from "@/i18n/navigation";
+import { revalidateAllPages } from "@/i18n/revalidate";
+import { formatDateTime } from "@/utils/format";
 import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import { deleteBankAccount, saveBankAccount } from "./bank-accounts";
 import { updateHomeBanner } from "./home-banner";
+import { saveSettings } from "./save-settings";
 import { updateStoreProfile } from "./store-profile";
+
+type Result<T = void> = ActionResult<T, SettingsErrorCode | AuthErrorCode | CommonErrorCode>;
 
 export type UpdateStoreProfileResult = ActionResult<void, AuthErrorCode | CommonErrorCode>;
 
-/** لوحة الإعدادات (لسا ما في UI). كل صفحات المتجر اللي بتقرأ getStoreProfile بتتحدّث */
+/** بيانات المتجر لحالها (الصفحة بتستعمل saveSettingsAction). كل صفحات المتجر بتتحدّث */
 export async function updateStoreProfileAction(raw: unknown): Promise<UpdateStoreProfileResult> {
   try {
     const admin = await requireAdmin();
@@ -29,7 +54,7 @@ export async function updateStoreProfileAction(raw: unknown): Promise<UpdateStor
 
 export type UpdateHomeBannerResult = ActionResult<void, AuthErrorCode | CommonErrorCode>;
 
-/** بانر الرئيسية (لسا ما في UI — لوحة الإعدادات 8.5). الرئيسية بتتحدّث بالـ tag `settings` */
+/** بانر الرئيسية لحاله. الرئيسية بتتحدّث بالـ tag `settings` */
 export async function updateHomeBannerAction(raw: unknown): Promise<UpdateHomeBannerResult> {
   try {
     const admin = await requireAdmin();
@@ -43,4 +68,103 @@ export async function updateHomeBannerAction(raw: unknown): Promise<UpdateHomeBa
 
   updateTag(tags.settings);
   return { ok: true, data: undefined };
+}
+
+/**
+ * فورم صفحة الإعدادات كله (شريط «حفظ التغييرات»). سعر صرف جديد ← صف جديد. بيانات المتجر
+ * بالفوتر بكل صفحة، فكل الصفحات بتتجدّد (`revalidateAllPages`) مع الـ tags.
+ */
+export async function saveSettingsAction(raw: unknown): Promise<Result<{ rateChanged: boolean }>> {
+  let rateChanged: boolean;
+  try {
+    const admin = await requireAdmin();
+    const parsed = settingsFormSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+
+    ({ rateChanged } = await saveSettings(admin.id, parsed.data));
+  } catch (e) {
+    return toActionResult<AuthErrorCode>(e);
+  }
+
+  updateTag(tags.settings);
+  if (rateChanged) updateTag(tags.exchangeRate);
+  revalidateAllPages();
+  return { ok: true, data: { rateChanged } };
+}
+
+/** إضافة أو تعديل حساب بنكي. صفحة الطلب ƒ — ما بدها revalidate */
+export async function saveBankAccountAction(raw: unknown): Promise<Result<{ id: number }>> {
+  try {
+    await requireAdmin();
+    const parsed = bankAccountSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+
+    return { ok: true, data: { id: await saveBankAccount(parsed.data) } };
+  } catch (e) {
+    return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
+  }
+}
+
+export async function deleteBankAccountAction(raw: unknown): Promise<Result> {
+  try {
+    await requireAdmin();
+    const parsed = bankAccountIdSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+
+    await deleteBankAccount(parsed.data.id);
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
+  }
+}
+
+/** رسالة تجريبية للـ chat id المكتوب بالفورم (حتى قبل الحفظ) */
+export async function sendTelegramTestAction(raw: unknown): Promise<Result> {
+  try {
+    const admin = await requireAdmin();
+    const parsed = telegramTestSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    if (!serverEnv.TELEGRAM_BOT_TOKEN) throw new SettingsError("TELEGRAM_NOT_CONFIGURED");
+
+    try {
+      await sendTelegram(
+        parsed.data.chatId,
+        `✅ رسالة تجريبية من لوحة SAM Kozmetik\n${admin.name} · ${formatDateTime(new Date())}`,
+      );
+    } catch (e) {
+      console.error("telegram test failed", e);
+      throw new SettingsError("TELEGRAM_FAILED");
+    }
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
+  }
+}
+
+/**
+ * رابط إعادة تعيين كلمة السر لأدمن تاني (owner، 2026-11-20): نفس إيميل «نسيت كلمة السر» —
+ * ما حدا بيشوف ولا بيحدد كلمة سر غيره.
+ */
+export async function sendAdminPasswordResetAction(raw: unknown): Promise<Result> {
+  try {
+    const admin = await requireAdmin();
+    const parsed = adminIdSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+    if (parsed.data.userId === admin.id) throw new SettingsError("ADMIN_SELF");
+
+    const [target] = await db
+      .select({ email: users.email, role: users.role, banned: users.banned })
+      .from(users)
+      .where(and(eq(users.id, parsed.data.userId), eq(users.role, "admin")));
+    if (!target || !isActiveAdmin(target)) throw new SettingsError("ADMIN_NOT_FOUND");
+    if (!isEmailConfigured()) throw new SettingsError("EMAIL_NOT_CONFIGURED");
+
+    const locale = await getLocale();
+    await auth.api.requestPasswordReset({
+      body: { email: target.email, redirectTo: getPathname({ href: "/reset-password", locale }) },
+    });
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
+  }
 }

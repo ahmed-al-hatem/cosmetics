@@ -16,12 +16,11 @@ import { usdCentsToTry } from "@/utils/money";
 export const DEFAULT_SETTINGS: StoreSettings = {
   payment_methods: { bank_transfer: true, whatsapp: true, cod: false },
   reservation_windows: { bank_transfer: 48, whatsapp: 48 },
-  store_whatsapp: "",
-  telegram: { chatId: "" },
+  telegram: { chatId: "", events: { newOrder: true, receipt: true } },
   shipping: { mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 },
   inventory: { defaultLowStockThreshold: 3, expiryWarningDays: 60 },
   currency: { defaultForTurkey: "TRY", defaultOther: "USD" },
-  // قيم مؤقتة لحد ما تنعبّى من لوحة الإعدادات (أو updateStoreProfileAction)
+  // فاضي لحد ما الأدمن يعبّيه من /admin/settings
   store_profile: {
     name: { ar: "" },
     phone: "",
@@ -32,7 +31,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     social: {},
     footerText: { ar: "" },
   },
-  // مخفي لحد ما الأدمن يعبّيه (updateHomeBannerAction)
+  // مخفي لحد ما الأدمن يفعّله من /admin/settings
   home_banner: { enabled: false, title: { ar: "" }, cta: { ar: "" }, target: { kind: "all" } },
 };
 
@@ -134,7 +133,7 @@ export const getPurchaseInfo = unstable_cache(
       reservationHours: windows.length ? Math.min(...windows) : null,
       flatShippingTry: s.shipping.mode === "flat" ? toTry(s.shipping.flatRateUsdCents) : null,
       freeShippingAboveTry: toTry(s.shipping.freeShippingThresholdUsdCents),
-      whatsapp: s.store_profile.whatsapp || s.store_whatsapp,
+      whatsapp: s.store_profile.whatsapp,
     };
   },
   ["purchase-info"],

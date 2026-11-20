@@ -54,7 +54,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     if (order.paymentMethod === "whatsapp") {
       const settings = await getSettings();
       whatsappUrl = waLink(
-        settings.store_whatsapp,
+        settings.store_profile.whatsapp,
         buildOrderWhatsAppMessage({ ...order, trackingUrl }),
       );
     }
