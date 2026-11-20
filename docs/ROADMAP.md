@@ -139,7 +139,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Manual:** none.
 - **Done when:** every transition from the UI writes history with the admin's id; rejecting a receipt requires a reason; the ship button stays disabled without carrier and tracking number; a banned admin is refused.
 
-### 8.2 Products
+### 8.2 Products ✅
 - **Goal:** create and edit products, comfortably from a phone.
 - **Screens:** `A-Products`, `M-Products`, `M-Add`, `M-AddFilled`, `M-AddErrors`.
 - **Touches:** list (search, status filter, featured, archive), product form (photos from the camera or gallery with client-side downscale and a main photo, name, category and sub-category, single price or sizes with their own price and stock, compare-at price, description / how to use / ingredients / warnings, low-stock threshold, expiry date, desi, featured), save as draft vs publish with the pre-publish error list, slug generation.
