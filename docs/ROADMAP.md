@@ -163,7 +163,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Manual:** none.
 - **Done when:** every change writes `stock_movements` with the admin and a note; stock never goes below reserved; low stock uses the per-variant threshold or the default.
 
-### 8.5 Settings
+### 8.5 Settings ✅
 - **Goal:** everything the admins tune.
 - **Screens:** `A-Settings`.
 - **Touches:** store info (`store_profile`, merging `store_whatsapp`), bank details, exchange rate with the live price preview, shipping rates and the free-shipping threshold, payment methods with their reservation hours, Telegram chat id and test message, admin accounts with last sign-in, the unsaved-changes bar.
