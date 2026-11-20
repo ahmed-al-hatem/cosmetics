@@ -131,7 +131,7 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 
 The dashboard is designed for both desktop and mobile; build each screen for both.
 
-### 8.1 Shell and orders
+### 8.1 Shell and orders ✅
 - **Goal:** run orders day to day.
 - **Screens:** `A-Orders`, `A-Order`, `M-Orders`, `M-Order`, `M-Reject`.
 - **Touches:** admin layout (sidebar on desktop, bottom tabs on mobile, badges), orders list (status tabs, search, payment filter, 25 per page, cards on mobile), order drawer / page (items, frozen rate, receipt preview with approve and reject + reason, extend the window, ship with carrier and tracking number, cancel with reason, status history), "remind the customer" WhatsApp link, the receipt review action.
