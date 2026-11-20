@@ -15,12 +15,30 @@ const TURNSTILE = "https://challenges.cloudflare.com";
 export type SecurityHeaderOptions = {
   /** رابط الـ bucket العام (صور المنتجات) — غايب بالـ CI */
   r2PublicUrl?: string | undefined;
+  /** origin الروابط الموقّعة للـ bucket الخاص (معاينة إشعار الحوالة باللوحة) — `r2PrivateOrigin()` */
+  r2PrivateOrigin?: string | undefined;
   /** `next dev`: React بيحتاج eval، وما في HSTS على localhost */
   dev: boolean;
 };
 
-export function buildCsp({ r2PublicUrl, dev }: SecurityHeaderOptions): string {
-  const r2 = r2PublicUrl ? [new URL(r2PublicUrl).origin] : [];
+/**
+ * الروابط الموقّعة (S3 presigner، virtual-hosted): `https://<bucket>.<account>.r2.cloudflarestorage.com`.
+ * الرابط نفسه موقّع ومؤقت (5 دقائق)، فالسماح بالـ origin بـ img-src ما بيفتح قراءة لحدا.
+ */
+export function r2PrivateOrigin(
+  accountId: string | undefined,
+  bucket: string | undefined,
+): string | undefined {
+  return accountId && bucket
+    ? `https://${bucket}.${accountId}.r2.cloudflarestorage.com`
+    : undefined;
+}
+
+export function buildCsp({ r2PublicUrl, r2PrivateOrigin, dev }: SecurityHeaderOptions): string {
+  const r2 = [
+    ...(r2PublicUrl ? [new URL(r2PublicUrl).origin] : []),
+    ...(r2PrivateOrigin ? [r2PrivateOrigin] : []),
+  ];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), TURNSTILE],

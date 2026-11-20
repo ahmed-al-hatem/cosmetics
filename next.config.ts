@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
-import { securityHeaders } from "./src/config/csp";
+import { r2PrivateOrigin, securityHeaders } from "./src/config/csp";
 import { optionalServerEnv } from "./src/config/env";
 import { r2RemotePatterns } from "./src/config/images";
 
@@ -28,6 +28,11 @@ export default function config(phase: string): NextConfig {
           source: "/:path*",
           headers: securityHeaders({
             r2PublicUrl,
+            // معاينة إشعار الحوالة باللوحة (رابط موقّع من الـ bucket الخاص)
+            r2PrivateOrigin: r2PrivateOrigin(
+              optionalServerEnv("R2_ACCOUNT_ID"),
+              optionalServerEnv("R2_PRIVATE_BUCKET"),
+            ),
             enforce: optionalServerEnv("CSP_ENFORCE") ?? false,
             dev: phase === PHASE_DEVELOPMENT_SERVER,
           }),

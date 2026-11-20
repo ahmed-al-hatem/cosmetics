@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder) and orders (list + order page), the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -96,7 +96,7 @@ src/
 │   │   │   ├── account/             # /account — Orders and addresses (signed-in users)
 │   │   │   └── login/               # /login — target of the /admin redirect in proxy.ts
 │   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
-│   │       ├── orders/
+│   │       ├── orders/              # /admin/orders (list, filters in the URL) + /admin/orders/[number]
 │   │       ├── products/
 │   │       ├── categories/
 │   │       ├── inventory/
@@ -122,6 +122,11 @@ src/
 │   #   cart/components/{cart-badge, cart-page, cart-view} — /cart (S-Cart): priceCart on every change,
 │   #                                    applyReduced + note, remove confirm + undo toast
 │   #   orders/{status, errors}.ts      — ORDER_TRANSITIONS, INITIAL_STATUS, error codes (pure)
+│   #   orders/admin.ts                 — admin list: tabs (review = awaiting_payment + submitted), URL filters,
+│   #                                    search parsing, status badge tones (pure)
+│   #   orders/server/{admin-orders, admin-actions}.ts — listAdminOrders / loadAdminOrder / badge count;
+│   #                                    transitionOrderAction, extendPaymentDueAction, reviewReceiptAction
+│   #   orders/components/admin-*       — /admin/orders (S: A-Orders/M-Orders), order page (A-Order/M-Order/M-Reject)
 │   #   orders/{order-view, carriers}.ts — order page timeline/time left (pure); fixed carrier list +
 │   #                                    tracking page URL by carrierName (owner, 2026-11-17)
 │   #   orders/server/order-page.ts     — loadOrderPage(token): what /order/[token] shows (no phone/address)
@@ -156,7 +161,8 @@ src/
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 │   #   checkout/server/checkout-page.ts — getCheckoutOptions: provinces + districts, enabled payment methods
 │   #   checkout/components/{checkout-page, checkout-form, consent-text}.tsx — /checkout (S-Checkout/Errors/Alert)
-├── components/{ui,layout,states,seo} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar); states = banner,
+├── components/{ui,layout,states,seo,admin} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar);
+│                                    #   admin = dashboard shell (sidebar / bottom tabs, AdminPageHeader); states = banner,
 │                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency;
 │                                    #   security = useTurnstile (explicit render, no library)
 ├── lib/                             # Infrastructure with side effects: auth, auth-client, storage, telegram, turnstile
@@ -232,7 +238,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Security
 - **Headers** for every path come from `securityHeaders()` in `src/config/csp.ts` (pure), wired in `next.config.ts` `headers()`: CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/microphone/geolocation off), HSTS `max-age=31536000` (not in `next dev`; no `includeSubDomains`). `next.config.ts` tells dev apart by `phase`, not `NODE_ENV`.
-- **CSP is static, no nonce**: a nonce is per-request, so it would turn every page ƒ and break ISR. Hence `script-src 'unsafe-inline'` (Next's inline scripts). Allowed outside `'self'`: Turnstile (`challenges.cloudflare.com`: script/frame/connect) and the R2 public origin (img). **Any new external script, frame, image or API host must be added in `csp.ts`.**
+- **CSP is static, no nonce**: a nonce is per-request, so it would turn every page ƒ and break ISR. Hence `script-src 'unsafe-inline'` (Next's inline scripts). Allowed outside `'self'`: Turnstile (`challenges.cloudflare.com`: script/frame/connect) the R2 public origin (img), and the private bucket's signed-URL origin `https://<bucket>.<account>.r2.cloudflarestorage.com` (img — receipt preview in the dashboard; `r2PrivateOrigin()`). **Any new external script, frame, image or API host must be added in `csp.ts`.**
 - **Rollout:** `Content-Security-Policy-Report-Only` by default; `CSP_ENFORCE=true` switches to `Content-Security-Policy` once the production console is clean (and the owner approves). Headers are computed at build time → changing `CSP_ENFORCE` or `R2_PUBLIC_URL` needs a redeploy. Vercel Preview deployments inject the `vercel.live` toolbar → expected Report-Only warnings there.
 - **Better Auth rate limit** (`lib/auth.ts`): `storage: "database"` (table `rate_limit`, shared across serverless instances), enabled in every env. `/sign-in/email` and `/sign-up/email`: 5 per 10 min per IP; everything else Better Auth's default (100/10s). It only applies to requests through `auth.handler` (`/api/auth/*`), not `auth.api.*` calls on the server.
 - **Client IP** = `x-forwarded-for` with **a single value** (Better Auth ignores a multi-value chain unless `trustedProxies` is set → every request falls into one shared `no-trusted-ip` bucket). Vercel overwrites the header with the real IP. On a VPS, nginx must use `proxy_set_header X-Forwarded-For $remote_addr;` (not `$proxy_add_x_forwarded_for`).

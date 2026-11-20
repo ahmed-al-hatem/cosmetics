@@ -59,6 +59,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 | "استبدال" button on a receipt that is under review | No button. One pending receipt per order stays the rule | Existing business rule |
 | Tracking by order number + phone | Built as designed, **with** an attempt limit | New server feature (session 7.4) |
 | Product accordion: description, how to use, ingredients… | New translation columns `usage` and `ingredients` (nullable) next to `description` and `warnings` | Non-destructive migration (session 6.2) |
+| Desktop order details in a drawer over the list (`A-Order`) | A page `/admin/orders/<number>` (two columns on desktop, the canvas layout on mobile); back returns to the list | A real URL the two admins can share; same page on both sizes (Claude, session 8.1) |
 
 ## Open points — ask the owner at the start of the session that needs them
 

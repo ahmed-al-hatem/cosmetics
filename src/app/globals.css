@@ -65,6 +65,9 @@
   --info-foreground: #0e3f7a;
   --success: #e3f1ee;
   --success-foreground: #181b1f;
+  /* شارة «تم الشحن» باللوحة (canvas Admin) */
+  --shipped: #eceffb;
+  --shipped-foreground: #303f86;
 
   --skeleton: #e9eceb;
   --skeleton-shine: #f6f8f7;
@@ -113,6 +116,8 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-shipped: var(--shipped);
+  --color-shipped-foreground: var(--shipped-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-skeleton: var(--skeleton);

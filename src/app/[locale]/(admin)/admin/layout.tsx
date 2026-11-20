@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
 import { initLocale } from "@/i18n/locale";
 import { requireAdminPage } from "@/features/auth/server/guard";
+import { countOrdersNeedingAction } from "@/features/orders/server/admin-orders";
+import { AdminShell } from "@/components/admin/admin-shell";
 
 /**
  * الـ metadata بتنحسب بشكل منفصل عن الـ layout: بدون الـ guard هون، صفحة الـ 404 لحساب زبون
@@ -18,7 +20,10 @@ export async function generateMetadata({
   return { robots: { index: false, follow: false } };
 }
 
-/** كل صفحات اللوحة تحت هالـ layout — الصلاحية من الـ DB (requireAdminPage)، مش من الكوكي بس */
+/**
+ * كل صفحات اللوحة تحت هالـ layout — الصلاحية من الـ DB (requireAdminPage)، مش من الكوكي بس.
+ * الشارة = طلبات بتحتاج إجراء (إشعارات للمراجعة + بانتظار الدفع + جديد).
+ */
 export default async function AdminLayout({
   children,
   params,
@@ -27,11 +32,12 @@ export default async function AdminLayout({
   params: Promise<{ locale: string }>;
 }) {
   await initLocale(params);
-  await requireAdminPage();
+  const admin = await requireAdminPage();
+  const badge = await countOrdersNeedingAction();
   return (
-    <>
+    <AdminShell admin={admin} badge={badge}>
       {children}
       <Toaster />
-    </>
+    </AdminShell>
   );
 }

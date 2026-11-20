@@ -47,6 +47,9 @@ export const routing = defineRouting({
 
     // اللوحة ما بتترجم مساراتها
     "/admin": "/admin",
+    "/admin/orders": "/admin/orders",
+    // رقم الطلب (10482) مش الـ uuid — رابط بيتقرا وبينحكى بالتلفون
+    "/admin/orders/[number]": "/admin/orders/[number]",
   },
 });
 

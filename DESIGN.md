@@ -52,6 +52,7 @@ Status pairs (background / text — always together, icon in `currentColor`):
 | Warning | `#FFF4DB` | `#5C3F00` | `warning` / `warning-foreground` |
 | Info | `#EAF2FC` | `#0E3F7A` | `info` / `info-foreground` |
 | Success | `#E3F1EE` | `#181B1F` (icon `#0F6B5C`) | `success` / `success-foreground` |
+| Shipped (admin badge only) | `#ECEFFB` | `#303F86` | `shipped` / `shipped-foreground` |
 
 The error toast uses `#8E1B0B` as background with white text.
 

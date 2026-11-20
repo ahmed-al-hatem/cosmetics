@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, securityHeaders } from "./csp";
+import { buildCsp, r2PrivateOrigin, securityHeaders } from "./csp";
 
 function directive(csp: string, name: string): string[] {
   const found = csp.split("; ").find((d) => d.startsWith(`${name} `));
@@ -14,6 +14,15 @@ describe("buildCsp", () => {
   it("img-src فيه origin الـ R2 بس (بدون المسار)", () => {
     const csp = buildCsp({ r2PublicUrl: "https://pub.r2.dev/store", dev: false });
     expect(directive(csp, "img-src")).toEqual(["'self'", "data:", "blob:", "https://pub.r2.dev"]);
+  });
+
+  it("img-src فيه origin الروابط الموقّعة للـ bucket الخاص (معاينة الإشعار)", () => {
+    const origin = r2PrivateOrigin("abc123", "receipts");
+    expect(origin).toBe("https://receipts.abc123.r2.cloudflarestorage.com");
+    expect(directive(buildCsp({ r2PrivateOrigin: origin, dev: false }), "img-src")).toContain(
+      "https://receipts.abc123.r2.cloudflarestorage.com",
+    );
+    expect(r2PrivateOrigin(undefined, "receipts")).toBeUndefined();
   });
 
   it("بدون R2 (الـ CI) ← ما في host زيادة", () => {
