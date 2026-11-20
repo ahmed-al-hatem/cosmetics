@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { UploadIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { CatalogNav } from "@/components/admin/catalog-nav";
 import { Button } from "@/components/ui/button";
@@ -32,9 +33,24 @@ export default async function AdminProductsRoute({ params, searchParams }: Props
       <AdminPageHeader
         title={t("title")}
         aside={
-          <Button asChild size="default" className="max-md:hidden">
-            <Link href="/admin/products/new">{t("new")}</Link>
-          </Button>
+          <>
+            <Link
+              href="/admin/products/import"
+              aria-label={t("import")}
+              className="flex size-11 items-center justify-center rounded-full hover:bg-white/10 md:hidden"
+            >
+              <UploadIcon className="size-[22px]" strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+            <Button asChild variant="outline" size="default" className="max-md:hidden">
+              <Link href="/admin/products/import">
+                <UploadIcon className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                {t("import")}
+              </Link>
+            </Button>
+            <Button asChild size="default" className="max-md:hidden">
+              <Link href="/admin/products/new">{t("new")}</Link>
+            </Button>
+          </>
         }
       />
       <CatalogNav current="products" />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { parseAdminOrdersQuery } from "@/features/orders/admin";
+import { AdminOrdersExport } from "@/features/orders/components/admin-orders-export";
 import { AdminOrdersPage } from "@/features/orders/components/admin-orders-page";
 import { listAdminOrders } from "@/features/orders/server/admin-orders";
 import { initLocale } from "@/i18n/locale";
@@ -26,7 +27,7 @@ export default async function AdminOrdersRoute({ params, searchParams }: Props) 
 
   return (
     <>
-      <AdminPageHeader title={t("title")} />
+      <AdminPageHeader title={t("title")} aside={<AdminOrdersExport query={query} />} />
       <main>
         <AdminOrdersPage query={query} list={list} now={new Date()} />
       </main>

@@ -47,3 +47,22 @@ export const BRAND_ERROR_CODES = ["BRAND_NOT_FOUND", "BRAND_SLUG_TAKEN", "BRAND_
 export type BrandErrorCode = (typeof BRAND_ERROR_CODES)[number];
 
 export class BrandError extends AppError<BrandErrorCode> {}
+
+/**
+ * استيراد Excel (جلسة 8.7) — أخطاء الملف كله (مشاكل الصفوف بـ `IMPORT_PROBLEMS`، `import.ts`).
+ * `IMPORT_CHANGED`: المتجر أو الملف تغيّر بين الفحص والاستيراد (الأدمن التاني عدّل، أو رمز انضاف) —
+ * افحص الملف من جديد. `IMPORT_NOTHING`: ولا صف جاهز.
+ */
+export const IMPORT_ERROR_CODES = [
+  "IMPORT_FILE_EMPTY",
+  "IMPORT_FILE_TOO_LARGE",
+  "IMPORT_FILE_INVALID",
+  "IMPORT_TOO_MANY_ROWS",
+  "IMPORT_MISSING_COLUMNS",
+  "IMPORT_NO_ROWS",
+  "IMPORT_CHANGED",
+  "IMPORT_NOTHING",
+] as const;
+export type ImportErrorCode = (typeof IMPORT_ERROR_CODES)[number];
+
+export class ImportError extends AppError<ImportErrorCode> {}

@@ -53,7 +53,7 @@ export type AdminOrdersList = {
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-function searchWhere(q: string): SQL | undefined {
+export function searchWhere(q: string): SQL | undefined {
   const search = parseAdminOrderSearch(q);
   if (search.kind === "none") return undefined;
   const phone = search.digits
@@ -65,7 +65,7 @@ function searchWhere(q: string): SQL | undefined {
   return or(ilike(orders.customerName, `%${escapeLike(search.text)}%`), phone);
 }
 
-function tabWhere(tab: AdminOrderTab): SQL | undefined {
+export function tabWhere(tab: AdminOrderTab): SQL | undefined {
   switch (tab) {
     case "all":
       return undefined;

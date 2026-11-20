@@ -88,5 +88,6 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 - **Bank account:** decided (2026-11-20): several accounts.
 - **"آخر طلب من هذا الجهاز":** decided (2026-11-17): the tracking token in plain `localStorage` (`features/orders/last-order.ts`), written after checkout or a successful lookup; number, total and status come from the server.
 - **Order number format:** the canvas shows `SK-10482`; the database holds the integer (`10482`). The prefix is display only.
-- **New libraries need approval:** Markdown rendering, a spreadsheet library, and an email provider if password reset is by email.
+- **New libraries need approval:** Markdown rendering (`react-markdown`, approved), a spreadsheet library (`exceljs`, approved 2026-11-21), and an email provider (Resend, approved).
+- **Excel import (`A-Import`):** decided (2026-11-21): our own template (download button), SKU as the key; the canvas's inline card on the products list became its own page `/admin/products/import` (the button stays on the list).
 - **Placeholders in the canvas** (`[IBAN المتجر]`, `[اسم صاحب الحساب]`, `[اسم شركة الشحن]`) are real values the owner supplies — never invent them.

@@ -57,7 +57,7 @@ async function checkCategory(tx: Tx, categoryId: number): Promise<Category> {
 }
 
 /** slug فاضي بين كل منتجات اللغة (ما عدا المنتج نفسه) */
-async function freeSlug(tx: Tx, name: string, productId: number | null): Promise<string> {
+export async function freeSlug(tx: Tx, name: string, productId: number | null): Promise<string> {
   const base = productSlugBase(name);
   const rows = await tx
     .select({ slug: productTranslations.slug })
