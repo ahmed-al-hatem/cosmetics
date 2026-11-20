@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -21,6 +22,9 @@ import type { AuthErrorCode } from "@/features/auth/errors";
 import { tags } from "@/config/cache-tags";
 import { serverEnv } from "@/config/env";
 import { auth } from "@/lib/auth";
+import { getStorage, publicUrl } from "@/lib/storage";
+import type { ImageErrorCode } from "@/features/catalog/errors";
+import { processBannerImage } from "@/features/catalog/server/images";
 import { isEmailConfigured } from "@/lib/email";
 import { sendTelegram } from "@/lib/telegram";
 import { getPathname } from "@/i18n/navigation";
@@ -76,12 +80,13 @@ export async function updateHomeBannerAction(raw: unknown): Promise<UpdateHomeBa
  */
 export async function saveSettingsAction(raw: unknown): Promise<Result<{ rateChanged: boolean }>> {
   let rateChanged: boolean;
+  let removedImageKey: string | null;
   try {
     const admin = await requireAdmin();
     const parsed = settingsFormSchema.safeParse(raw);
     if (!parsed.success) return toActionResult(parsed.error);
 
-    ({ rateChanged } = await saveSettings(admin.id, parsed.data));
+    ({ rateChanged, removedImageKey } = await saveSettings(admin.id, parsed.data));
   } catch (e) {
     return toActionResult<AuthErrorCode>(e);
   }
@@ -89,7 +94,38 @@ export async function saveSettingsAction(raw: unknown): Promise<Result<{ rateCha
   updateTag(tags.settings);
   if (rateChanged) updateTag(tags.exchangeRate);
   revalidateAllPages();
+  if (removedImageKey) {
+    const key = removedImageKey;
+    after(() =>
+      getStorage()
+        .delete("public", key)
+        .catch((e) => console.error("banner image delete failed", e)),
+    );
+  }
   return { ok: true, data: { rateChanged } };
+}
+
+export type UploadBannerImageResult = ActionResult<
+  { key: string; url: string },
+  ImageErrorCode | AuthErrorCode | CommonErrorCode
+>;
+
+/**
+ * صورة بانر الرئيسية لحظة اختيارها (الواجهة بتصغّرها قبل) ← `banners/<uuid>.webp`. ما بتنربط
+ * بالبانر إلا بحفظ الإعدادات؛ صورة ما انحفظت بتضل يتيمة (متل صور المنتجات).
+ */
+export async function uploadBannerImageAction(
+  formData: FormData,
+): Promise<UploadBannerImageResult> {
+  try {
+    await requireAdmin();
+    const file = formData.get("file");
+    if (!(file instanceof File)) return { ok: false, code: "INVALID_INPUT" };
+    const image = await processBannerImage(new Uint8Array(await file.arrayBuffer()));
+    return { ok: true, data: { key: image.storageKey, url: publicUrl(image.storageKey) } };
+  } catch (e) {
+    return toActionResult<ImageErrorCode | AuthErrorCode>(e);
+  }
 }
 
 /** إضافة أو تعديل حساب بنكي. صفحة الطلب ƒ — ما بدها revalidate */

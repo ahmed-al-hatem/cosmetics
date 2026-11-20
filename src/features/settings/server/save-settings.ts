@@ -44,7 +44,7 @@ export function settingsPatch(
 export async function saveSettings(
   adminId: string,
   input: SettingsInput,
-): Promise<{ rateChanged: boolean }> {
+): Promise<{ rateChanged: boolean; removedImageKey: string | null }> {
   return db.transaction(async (tx) => {
     const current = await getSettings(tx);
 
@@ -69,6 +69,9 @@ export async function saveSettings(
     if (rateChanged) {
       await tx.insert(exchangeRates).values({ usdToTry: input.rate, createdBy: adminId });
     }
-    return { rateChanged };
+    // صورة البانر القديمة (اتبدّلت أو انشالت) ← الـ action بيحذفها من R2 بعد الرد
+    const oldKey = current.home_banner.imageKey ?? null;
+    const removedImageKey = oldKey && oldKey !== input.banner.imageKey ? oldKey : null;
+    return { rateChanged, removedImageKey };
   });
 }

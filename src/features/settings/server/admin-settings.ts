@@ -13,6 +13,7 @@ import {
 import { serverEnv } from "@/config/env";
 import { getCategoryTree } from "@/features/catalog/server/queries";
 import { isEmailConfigured } from "@/lib/email";
+import { publicUrl } from "@/lib/storage";
 import { getSettings } from "./settings";
 
 export type AdminBankAccount = typeof bankAccounts.$inferSelect;
@@ -36,6 +37,8 @@ export type SettingsPageData = {
     categories: { id: number; name: string }[];
     products: { id: number; name: string }[];
   };
+  /** رابط صورة البانر المحفوظة (للمعاينة) */
+  bannerImageUrl: string | null;
   telegramConfigured: boolean;
   emailConfigured: boolean;
 };
@@ -98,6 +101,7 @@ export async function loadSettingsPage(): Promise<SettingsPageData> {
       ]),
       products: productRows,
     },
+    bannerImageUrl: settings.home_banner.imageKey ? publicUrl(settings.home_banner.imageKey) : null,
     telegramConfigured: Boolean(serverEnv.TELEGRAM_BOT_TOKEN),
     emailConfigured: isEmailConfigured(),
   };

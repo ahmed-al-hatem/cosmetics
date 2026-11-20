@@ -766,7 +766,21 @@ export type HomeBanner = {
     | { kind: "all" }
     | { kind: "category"; categoryId: number }
     | { kind: "product"; productId: number };
+  /* الشكل (جلسة 8.5) — ناقص (صف قديم) = الافتراضي: brand / start / compact / light */
+  theme?: BannerTheme;
+  align?: "start" | "center";
+  size?: "compact" | "large";
+  button?: "light" | "buy";
+  /** صورة على الـ bucket العام (`banners/<uuid>.webp`) */
+  imageKey?: string;
+  /** background = ورا النص بطبقة غامقة، side = جنب النص (فوقه على الموبايل) */
+  imageLayout?: "background" | "side";
+  /** جدولة (ISO، UTC): بيظهر من/لحد. null/ناقص = بدون حد */
+  startsAt?: string | null;
+  endsAt?: string | null;
 };
+
+export type BannerTheme = "brand" | "buy" | "sale" | "dark";
 
 export type StoreProfile = {
   name: LocalizedText;

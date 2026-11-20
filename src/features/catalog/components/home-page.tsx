@@ -3,10 +3,10 @@ import Image from "next/image";
 import { ClockIcon, CreditCardIcon, SparklesIcon, TruckIcon, type LucideIcon } from "lucide-react";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { PromoBanner } from "@/components/promo/promo-banner";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Link } from "@/i18n/navigation";
 import { formatTry } from "@/utils/format";
-import type { HomeBannerView } from "../home";
 import type { HomePageData } from "../server/home-page";
 import { ProductCard } from "./product-card";
 import { SearchForm } from "./search-form";
@@ -26,7 +26,11 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
       <h1 className="sr-only">{t("heading", { store: data.storeName })}</h1>
 
       <SearchForm locale={locale} id="q-home" className="mx-3 md:mx-4 lg:mx-6" />
-      {data.banner && <PromoBanner banner={data.banner} />}
+      {data.banner && (
+        <div className="mx-3 md:mx-4 lg:mx-6">
+          <PromoBanner banner={data.banner} label={t("banner.label")} />
+        </div>
+      )}
 
       {data.categories.length > 0 && (
         <section aria-labelledby="home-categories" className="flex flex-col gap-3">
@@ -81,46 +85,6 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
 
       <TrustStrip purchase={data.purchase} />
     </main>
-  );
-}
-
-/** «عرض الأسبوع» — من `settings.home_banner`. DESIGN.md §5: `rounded-2xl` */
-async function PromoBanner({ banner }: { banner: HomeBannerView }) {
-  const t = await getTranslations("home.banner");
-  return (
-    <section
-      aria-label={t("label")}
-      className="relative mx-3 flex flex-col items-start gap-2 overflow-hidden rounded-2xl bg-primary px-[18px] py-[22px] text-primary-foreground md:mx-4 md:px-8 md:py-8 lg:mx-6"
-    >
-      <span
-        aria-hidden="true"
-        className="absolute -end-9 -top-10 size-[150px] rounded-full bg-white/10"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute end-12 -bottom-14 size-[110px] rounded-full bg-white/[.08]"
-      />
-      {banner.badge && (
-        <span className="relative rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
-          {banner.badge}
-        </span>
-      )}
-      <h2 className="relative text-2xl leading-8 font-bold">
-        {banner.headline && (
-          <span className="block text-[40px] leading-[46px]">{banner.headline}</span>
-        )}
-        {banner.title}
-      </h2>
-      {banner.note && <p className="relative text-sm">{banner.note}</p>}
-      {banner.href && (
-        <Link
-          href={banner.href}
-          className="relative mt-1.5 flex h-[46px] items-center rounded-full bg-background px-[22px] text-[15px] font-bold text-foreground transition-transform hover:bg-secondary active:scale-[.96]"
-        >
-          {banner.cta}
-        </Link>
-      )}
-    </section>
   );
 }
 

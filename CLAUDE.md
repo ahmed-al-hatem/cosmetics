@@ -25,7 +25,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | URL state | `nuqs` (approved 2026-11-17, session 6.1) | List filters/sort/page: parsers in `features/catalog/search-params.ts`, `<NuqsAdapter>` in the `(store)` layout. Client-only (shallow) — pages never read `searchParams` on the server (they stay ●). `useQueryStates` needs a `<Suspense>` whose fallback renders the default state (the HTML Google sees) |
 | Forms | react-hook-form + `@hookform/resolvers` | `zodResolver` with the action's own schema (`z.input` / `z.output`) — see the `client-state` skill |
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
-| Images | `sharp` | Product images only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
+| Images | `sharp` | Product images and the home banner image only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
 | Markdown | `react-markdown` (approved 2026-11-17, session 6.5) | Legal pages only (`features/settings/components/legal-document.tsx`), server-rendered, raw HTML skipped |
 | Toasts | `sonner` (via `shadcn add sonner`, approved 2026-11-17) | Only through `useToast()` in `components/states/toast.tsx`; `<Toaster>` lives in the `(store)` layout |
@@ -182,7 +182,8 @@ src/
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 │   #   checkout/server/checkout-page.ts — getCheckoutOptions: provinces + districts, enabled payment methods
 │   #   checkout/components/{checkout-page, checkout-form, consent-text}.tsx — /checkout (S-Checkout/Errors/Alert)
-├── components/{ui,layout,states,seo,admin} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar);
+├── components/{ui,layout,states,seo,admin,promo} # ui = shadcn (adapted to DESIGN.md); layout = store shell (incl. buy-bar);
+│                                    #   promo = <PromoBanner> (home + settings preview, container queries);
 │                                    #   admin = dashboard shell (sidebar / bottom tabs, AdminPageHeader); states = banner,
 │                                    #   empty state, toast; seo = <JsonLd>; price = <CurrencyOnly>, <CurrencyScript>, useDisplayCurrency;
 │                                    #   security = useTurnstile (explicit render, no library)
@@ -245,7 +246,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Store profile and legal pages
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Only the name is required (empty strings until the owner's real values arrive; the footer hides empty ones). Read with `getStoreProfile()`, written from `/admin/settings`. `store_profile.whatsapp` is the store's WhatsApp everywhere (product page, order page, WhatsApp orders) — the old `store_whatsapp` key was merged into it (session 8.5; the first save deletes the old row).
-- `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Edited in `/admin/settings`; title and button text are required only while `enabled`.
+- `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Edited in `/admin/settings`; title and button text are required only while `enabled`. Look (owner, 2026-11-20): `theme` (brand/buy/sale/dark — store tokens only), `align`, `size`, `button`, an image (`imageKey` = `banners/<uuid>.webp` from `uploadBannerImageAction` only, `imageLayout` background/side; a replaced or removed image is deleted from R2 after the save) and a schedule (`startsAt`/`endsAt` ISO, entered in Istanbul time — `features/settings/banner-schedule.ts`). Missing fields (old row) = defaults. The schedule is checked when the ISR home page regenerates (`revalidate = 600`), so it switches within ~10 minutes. `<PromoBanner>` (`components/promo`) renders both the home banner and the live preview in settings; its sizes use container queries (`@xl`), so the phone/wide preview frames match the real page.
 - Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). The page title (h1 + `<title>`) is the file's first `# ` heading and the meta description its first paragraph (`parseLegalDoc`, `features/settings/legal.ts`); `LEGAL_PATHNAMES` maps each doc to its route (footer, sitemap, checkout `<ConsentText>`). The four pages (`/privacy`, `/returns`, `/distance-sales`, `/kvkk`) are static (●), so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with those four routes' server trace only.
 
 ### Settings page (`/admin/settings`, session 8.5)

@@ -18,6 +18,16 @@ export async function processProductImage(
   bytes: Uint8Array,
   productId: number | null,
 ): Promise<ProcessedImage> {
+  return processPublicImage(bytes, `products/${productId ?? "new"}`);
+}
+
+/** صورة بانر الرئيسية (لوحة الإعدادات) ← `banners/<uuid>.webp`، بنفس قواعد صور المنتجات */
+export function processBannerImage(bytes: Uint8Array): Promise<ProcessedImage> {
+  return processPublicImage(bytes, "banners");
+}
+
+/** صورة بالـ bucket العام: ≤ 4MB، JPEG/PNG/WebP، ضمن 1600×1600، WebP q80 بدون metadata */
+async function processPublicImage(bytes: Uint8Array, prefix: string): Promise<ProcessedImage> {
   if (bytes.length === 0) throw new ImageError("IMAGE_EMPTY");
   if (bytes.length > PRODUCT_IMAGE_MAX_BYTES) throw new ImageError("IMAGE_TOO_LARGE");
   const type = detectFileType(bytes);
@@ -38,7 +48,7 @@ export async function processProductImage(
     throw new ImageError("IMAGE_INVALID");
   }
 
-  const storageKey = `products/${productId ?? "new"}/${randomUUID()}.webp`;
+  const storageKey = `${prefix}/${randomUUID()}.webp`;
   await getStorage().put("public", storageKey, output.data, "image/webp");
   return { storageKey, width: output.info.width, height: output.info.height };
 }

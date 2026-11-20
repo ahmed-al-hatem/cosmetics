@@ -27,15 +27,14 @@ import {
 import type { SettingsPageData } from "@/features/settings/server/admin-settings";
 import { saveSettingsAction, sendTelegramTestAction } from "@/features/settings/server/actions";
 import { useRouter } from "@/i18n/navigation";
+import { isoToIstanbulInput } from "@/features/settings/banner-schedule";
 import { cn } from "@/utils/cn";
 import { formatRelative, formatTry, formatUsdCents } from "@/utils/format";
 import { parseUsdCents, usdCentsToInput, usdCentsToTry } from "@/utils/money";
 import { AdminAccounts } from "./admin-accounts";
 import { AdminBankAccounts } from "./admin-bank-accounts";
-import { Section } from "./settings-section";
-
-const SELECT =
-  "h-12 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-background px-2 text-base text-foreground transition-colors focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-disabled-field aria-invalid:border-destructive";
+import { AdminBannerSection } from "./admin-banner-section";
+import { Section, Switch, dirtyOpts, type SectionProps } from "./settings-section";
 
 /** السعر بمعاينة سعر الصرف (canvas: «منتج سعره $8.40») */
 const SAMPLE_USD_CENTS = 840;
@@ -103,6 +102,14 @@ function toFormValues({ settings: s, rate }: SettingsPageData): Form {
           : b.target.kind === "product"
             ? { kind: "product", productId: String(b.target.productId) }
             : { kind: "all" },
+      theme: b.theme ?? "brand",
+      align: b.align ?? "start",
+      size: b.size ?? "compact",
+      button: b.button ?? "light",
+      imageKey: b.imageKey ?? "",
+      imageLayout: b.imageLayout ?? "background",
+      startsAt: isoToIstanbulInput(b.startsAt),
+      endsAt: isoToIstanbulInput(b.endsAt),
     },
   };
 }
@@ -368,12 +375,14 @@ export function AdminSettingsPage({
           configured={data.telegramConfigured}
         />
 
-        <BannerSection
+        <AdminBannerSection
           control={control}
           register={register}
           setValue={setValue}
           err={err}
           targets={data.bannerTargets}
+          initialImageUrl={data.bannerImageUrl}
+          now={now}
         />
 
         <AdminBankAccounts accounts={data.bankAccounts} />
@@ -420,45 +429,6 @@ export function AdminSettingsPage({
     </div>
   );
 }
-
-type SectionProps = {
-  control: Control<Form, unknown, SettingsInput>;
-  register: UseFormRegister<Form>;
-  setValue: UseFormSetValue<Form>;
-  err: (path: string) => string | undefined;
-};
-
-function Switch({
-  checked,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="flex h-11 w-12 shrink-0 cursor-pointer items-center"
-    >
-      <span
-        className={cn(
-          "flex h-6 w-11 items-center rounded-full p-0.5 transition-colors duration-200",
-          checked ? "justify-end bg-primary" : "justify-start bg-input",
-        )}
-      >
-        <span className="size-5 rounded-full bg-background" />
-      </span>
-    </button>
-  );
-}
-
-const dirtyOpts = { shouldDirty: true, shouldValidate: false } as const;
 
 function ShippingSection({
   control,
@@ -718,124 +688,6 @@ function TelegramSection({
       >
         {t("test")}
       </Button>
-    </Section>
-  );
-}
-
-function BannerSection({
-  control,
-  register,
-  setValue,
-  err,
-  targets,
-}: SectionProps & { targets: SettingsPageData["bannerTargets"] }) {
-  const t = useTranslations("admin.settings.banner");
-  const [enabled, target] = useWatch({ control, name: ["banner.enabled", "banner.target"] });
-  const targetId =
-    target.kind === "category"
-      ? String(target.categoryId)
-      : target.kind === "product"
-        ? String(target.productId)
-        : "";
-  const list =
-    target.kind === "category"
-      ? targets.categories
-      : target.kind === "product"
-        ? targets.products
-        : [];
-  const missing = target.kind !== "all" && !list.some((x) => String(x.id) === targetId);
-
-  function pickKind(kind: "all" | "category" | "product") {
-    if (kind === "all") return setValue("banner.target", { kind }, dirtyOpts);
-    const first = (kind === "category" ? targets.categories : targets.products)[0];
-    const id = first ? String(first.id) : "";
-    setValue(
-      "banner.target",
-      kind === "category" ? { kind, categoryId: id } : { kind, productId: id },
-      dirtyOpts,
-    );
-  }
-
-  function pickId(id: string) {
-    if (target.kind === "category")
-      setValue("banner.target", { kind: "category", categoryId: id }, dirtyOpts);
-    if (target.kind === "product")
-      setValue("banner.target", { kind: "product", productId: id }, dirtyOpts);
-  }
-
-  const text = (
-    key: "badge" | "headline" | "title" | "note" | "cta",
-    label: string,
-    placeholder: string,
-  ) => (
-    <AdminField id={`b-${key}`} label={label} error={err(`banner.${key}.ar`)}>
-      <Input
-        id={`b-${key}`}
-        placeholder={placeholder}
-        className="h-12"
-        aria-invalid={!!err(`banner.${key}.ar`) || undefined}
-        {...register(`banner.${key}.ar`)}
-      />
-    </AdminField>
-  );
-
-  return (
-    <Section
-      title={t("title")}
-      hint={t("hint")}
-      aside={
-        <Switch
-          checked={enabled}
-          label={t("enabled")}
-          onChange={(next) => setValue("banner.enabled", next, dirtyOpts)}
-        />
-      }
-    >
-      <div className="grid gap-3 sm:grid-cols-2">
-        {text("badge", t("badge"), t("badgePlaceholder"))}
-        {text("headline", t("headline"), t("headlinePlaceholder"))}
-        {text("title", t("titleField"), t("titlePlaceholder"))}
-        {text("cta", t("cta"), t("ctaPlaceholder"))}
-      </div>
-      {text("note", t("note"), t("notePlaceholder"))}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <AdminField id="b-kind" label={t("target")}>
-          <select
-            id="b-kind"
-            className={SELECT}
-            value={target.kind}
-            onChange={(e) => pickKind(e.target.value as "all" | "category" | "product")}
-          >
-            <option value="all">{t("targetAll")}</option>
-            <option value="category">{t("targetCategory")}</option>
-            <option value="product">{t("targetProduct")}</option>
-          </select>
-        </AdminField>
-        {target.kind !== "all" && (
-          <AdminField
-            id="b-target"
-            label={target.kind === "category" ? t("pickCategory") : t("pickProduct")}
-            hint={list.length === 0 ? t("noProducts") : missing ? t("missing") : undefined}
-            hintTone={missing ? "warning" : undefined}
-            error={err(`banner.target.${target.kind}Id`)}
-          >
-            <select
-              id="b-target"
-              className={SELECT}
-              value={targetId}
-              disabled={list.length === 0}
-              onChange={(e) => pickId(e.target.value)}
-            >
-              {missing && <option value={targetId}>—</option>}
-              {list.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </AdminField>
-        )}
-      </div>
     </Section>
   );
 }

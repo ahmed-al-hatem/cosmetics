@@ -11,22 +11,69 @@ const banner: HomeBanner = {
   target: { kind: "all" },
 };
 
+const at = { now: new Date("2026-12-05T12:00:00Z"), imageUrl: null };
+
 describe("bannerView", () => {
-  it("النص باللغة وإلا العربي، والاختياري الناقص null", () => {
-    expect(bannerView(banner, "tr", "/products")).toEqual({
+  it("النص باللغة وإلا العربي، الاختياري الناقص null، والشكل الافتراضي لصف قديم", () => {
+    expect(bannerView(banner, "tr", "/products", at)).toEqual({
       badge: "عرض الأسبوع",
       headline: "خصم 15%",
       title: "C vitamini serumunda",
       note: null,
       cta: "تسوّق العرض",
       href: "/products",
+      theme: "brand",
+      align: "start",
+      size: "compact",
+      button: "light",
+      image: null,
+    });
+  });
+
+  it("الشكل والصورة المحفوظين", () => {
+    const view = bannerView(
+      {
+        ...banner,
+        theme: "sale",
+        align: "center",
+        size: "large",
+        button: "buy",
+        imageLayout: "side",
+      },
+      "ar",
+      null,
+      { ...at, imageUrl: "https://cdn.test/banners/x.webp" },
+    );
+    expect(view).toMatchObject({
+      theme: "sale",
+      align: "center",
+      size: "large",
+      button: "buy",
+      image: { url: "https://cdn.test/banners/x.webp", layout: "side" },
     });
   });
 
   it("معطّل أو بدون عنوان/زر ← مخفي", () => {
-    expect(bannerView({ ...banner, enabled: false }, "ar", null)).toBeNull();
-    expect(bannerView({ ...banner, title: { ar: " " } }, "ar", null)).toBeNull();
-    expect(bannerView({ ...banner, cta: { ar: "" } }, "ar", null)).toBeNull();
+    expect(bannerView({ ...banner, enabled: false }, "ar", null, at)).toBeNull();
+    expect(bannerView({ ...banner, title: { ar: " " } }, "ar", null, at)).toBeNull();
+    expect(bannerView({ ...banner, cta: { ar: "" } }, "ar", null, at)).toBeNull();
+  });
+
+  it("برا الجدولة ← مخفي", () => {
+    const window = { startsAt: "2026-12-01T06:00:00.000Z", endsAt: "2026-12-08T06:00:00.000Z" };
+    expect(bannerView({ ...banner, ...window }, "ar", null, at)).not.toBeNull();
+    expect(
+      bannerView({ ...banner, ...window }, "ar", null, {
+        ...at,
+        now: new Date("2026-11-30T00:00:00Z"),
+      }),
+    ).toBeNull();
+    expect(
+      bannerView({ ...banner, ...window }, "ar", null, {
+        ...at,
+        now: new Date("2026-12-09T00:00:00Z"),
+      }),
+    ).toBeNull();
   });
 });
 

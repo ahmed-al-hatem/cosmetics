@@ -2,6 +2,7 @@ import "@/i18n/zod";
 import { z } from "zod";
 import { phoneSchema } from "@/features/checkout/schemas";
 import { parseUsdCents } from "@/utils/money";
+import { istanbulInputToIso } from "./banner-schedule";
 
 /** حقل اختياري بالفورم: "" (حقل فاضي) ← undefined، حتى ما ينحفظ نص فاضي */
 const optional = <T extends z.ZodType>(schema: T) =>
@@ -76,6 +77,24 @@ const optionalLocalizedText = (max: number) =>
     .optional()
     .transform((v) => (v?.ar ? v : undefined));
 
+/** وقت بتوقيت إسطنبول من `datetime-local` ← ISO. "" ← null (بدون حد) */
+const istanbulDateTime = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    const iso = istanbulInputToIso(v);
+    if (!iso) {
+      ctx.addIssue({ code: "custom", message: "invalid_datetime" });
+      return z.NEVER;
+    }
+    return iso;
+  });
+
+/** صورة البانر: مفتاح رفعه `uploadBannerImageAction` بس (ما منقبل أي مفتاح تاني بالـ bucket) */
+export const BANNER_IMAGE_KEY = /^banners\/[0-9a-f-]{36}\.webp$/;
+
 /** بانر الرئيسية (settings.home_banner). العنوان والزر إلزاميين لما يكون مفعّل بس */
 export const homeBannerSchema = z
   .object({
@@ -90,8 +109,19 @@ export const homeBannerSchema = z
       z.object({ kind: z.literal("category"), categoryId: z.coerce.number().int().positive() }),
       z.object({ kind: z.literal("product"), productId: z.coerce.number().int().positive() }),
     ]),
+    theme: z.enum(["brand", "buy", "sale", "dark"]).default("brand"),
+    align: z.enum(["start", "center"]).default("start"),
+    size: z.enum(["compact", "large"]).default("compact"),
+    button: z.enum(["light", "buy"]).default("light"),
+    imageKey: optional(z.string().regex(BANNER_IMAGE_KEY)),
+    imageLayout: z.enum(["background", "side"]).default("background"),
+    startsAt: istanbulDateTime,
+    endsAt: istanbulDateTime,
   })
   .superRefine((b, ctx) => {
+    if (b.startsAt && b.endsAt && b.endsAt <= b.startsAt) {
+      ctx.addIssue({ code: "custom", path: ["endsAt"], message: "invalid_banner_schedule" });
+    }
     if (!b.enabled) return;
     for (const key of ["title", "cta"] as const) {
       if (!b[key].ar)

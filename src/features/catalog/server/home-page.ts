@@ -29,7 +29,11 @@ export async function loadHomePage(locale: Locale) {
     getTranslations("site"),
   ]);
   const storeName = profile.name[locale] || profile.name.ar || tSite("name");
-  const banner = bannerView(bannerSetting, locale, await bannerHref(locale, bannerSetting));
+  // الجدولة بتنحسب وقت توليد الصفحة (ISR كل 10 دقايق) ← البانر بيظهر/بيختفي خلال 10 دقايق من الموعد
+  const banner = bannerView(bannerSetting, locale, await bannerHref(locale, bannerSetting), {
+    now: new Date(),
+    imageUrl: bannerSetting.imageKey ? publicUrl(bannerSetting.imageKey) : null,
+  });
 
   return {
     storeName,

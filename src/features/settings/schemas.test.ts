@@ -214,3 +214,43 @@ describe("bankAccountSchema", () => {
     });
   });
 });
+
+describe("homeBannerSchema — الشكل والصورة والجدولة", () => {
+  it("الافتراضي لصف قديم، والجدولة بتوقيت إسطنبول ← ISO", () => {
+    const out = homeBannerSchema.parse({
+      ...banner,
+      startsAt: "2026-12-01T09:00",
+      endsAt: "",
+    });
+    expect(out).toMatchObject({
+      theme: "brand",
+      align: "start",
+      size: "compact",
+      button: "light",
+      imageLayout: "background",
+      startsAt: "2026-12-01T06:00:00.000Z",
+      endsAt: null,
+    });
+    expect(out.imageKey).toBeUndefined();
+  });
+
+  it("النهاية قبل البداية ← invalid_banner_schedule", () => {
+    const r = homeBannerSchema.safeParse({
+      ...banner,
+      startsAt: "2026-12-08T09:00",
+      endsAt: "2026-12-01T09:00",
+    });
+    expect(r.error?.issues[0]).toMatchObject({
+      path: ["endsAt"],
+      message: "invalid_banner_schedule",
+    });
+  });
+
+  it("مفتاح صورة مش من رفع البانر مرفوض", () => {
+    const ok = "banners/0b6f2a1e-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp";
+    expect(homeBannerSchema.parse({ ...banner, imageKey: ok }).imageKey).toBe(ok);
+    for (const imageKey of ["products/1/x.webp", "receipts/a/b.pdf", "banners/../x.webp"]) {
+      expect(homeBannerSchema.safeParse({ ...banner, imageKey }).success).toBe(false);
+    }
+  });
+});

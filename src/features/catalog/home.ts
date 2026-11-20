@@ -1,4 +1,5 @@
-import type { HomeBanner, LocalizedText, StoreProfile } from "@/db/schema";
+import type { BannerTheme, HomeBanner, LocalizedText, StoreProfile } from "@/db/schema";
+import { bannerScheduleState } from "@/features/settings/banner-schedule";
 import type { Locale } from "@/config/site";
 import type { AppHref } from "@/i18n/absolute-url";
 
@@ -12,6 +13,11 @@ export type HomeBannerView = {
   cta: string;
   /** null ← الهدف مش ظاهر بالمتجر (منتج مؤرشف، تصنيف معطّل): البانر بدون زر */
   href: AppHref | null;
+  theme: BannerTheme;
+  align: "start" | "center";
+  size: "compact" | "large";
+  button: "light" | "buy";
+  image: { url: string; layout: "background" | "side" } | null;
 };
 
 /** النص باللغة، وإلا العربي (الإلزامي) */
@@ -20,15 +26,19 @@ export function localized(text: LocalizedText | undefined, locale: Locale): stri
   return text[locale]?.trim() || text.ar.trim() || null;
 }
 
-/** null ← البانر مخفي (معطّل، أو العنوان/الزر فاضي) */
-export function bannerView(
+/**
+ * محتوى البانر وشكله بدون فحص الظهور (معاينة اللوحة بتعرضه حتى لو مطفي). null ← عنوان أو زر فاضي.
+ * `imageUrl` = رابط `imageKey` العام (الحساب بالسيرفر — هاد الملف نقي).
+ */
+export function bannerContent(
   banner: HomeBanner,
   locale: Locale,
   href: AppHref | null,
+  imageUrl: string | null,
 ): HomeBannerView | null {
   const title = localized(banner.title, locale);
   const cta = localized(banner.cta, locale);
-  if (!banner.enabled || !title || !cta) return null;
+  if (!title || !cta) return null;
   return {
     badge: localized(banner.badge, locale),
     headline: localized(banner.headline, locale),
@@ -36,7 +46,23 @@ export function bannerView(
     note: localized(banner.note, locale),
     cta,
     href,
+    theme: banner.theme ?? "brand",
+    align: banner.align ?? "start",
+    size: banner.size ?? "compact",
+    button: banner.button ?? "light",
+    image: imageUrl ? { url: imageUrl, layout: banner.imageLayout ?? "background" } : null,
   };
+}
+
+/** البانر بالرئيسية: null ← مخفي (معطّل، برا الجدولة، أو العنوان/الزر فاضي) */
+export function bannerView(
+  banner: HomeBanner,
+  locale: Locale,
+  href: AppHref | null,
+  { now, imageUrl }: { now: Date; imageUrl: string | null },
+): HomeBannerView | null {
+  if (!banner.enabled || bannerScheduleState(banner, now) !== "live") return null;
+  return bannerContent(banner, locale, href, imageUrl);
 }
 
 /**

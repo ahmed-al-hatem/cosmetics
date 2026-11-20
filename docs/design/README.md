@@ -73,7 +73,7 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 | Four Telegram toggles (`A-Settings`) | Two: new order, receipt uploaded — plus the chat id field. Low stock and expiring reservation are not sent yet | Owner, 2026-11-20 — later task |
 | «إعادة تعيين كلمة المرور» for the other admin | Sends that admin the normal reset email (confirm dialog); hidden when email isn't configured | Owner, 2026-11-20 — nobody sets another admin's password |
 | Store info: name, WhatsApp, address | Also phone, email, hours, map link, social links and footer text (all of `store_profile`); only the name is required | The footer and JSON-LD read them (Claude, session 8.5) |
-| No home banner in settings | A «بانر الرئيسية» card (show/hide, texts, button target: all / category / product) | Decided 2026-11-17 to edit it in settings (Claude, session 8.5) |
+| No home banner in settings | A «بانر الرئيسية» card (show/hide, texts, button target) with a live preview (phone / wide), colour theme (green, orange, red, dark), alignment, size, button colour, an optional photo (background or beside the text) and a start/end schedule | Decided 2026-11-17 to edit it in settings; the extra options and preview by the owner (2026-11-20) |
 
 ## Open points — ask the owner at the start of the session that needs them
 
