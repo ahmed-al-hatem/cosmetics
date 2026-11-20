@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, inventory, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -100,7 +100,7 @@ src/
 │   │       ├── products/            # /admin/products (list, filters in the URL) + /new + /[id] (the form)
 │   │       ├── categories/          # /admin/categories (tree, arrows, dialogs) — under «المنتجات» in the nav
 │   │       ├── brands/              # /admin/brands (list, dialogs; delete only with no products)
-│   │       ├── inventory/
+│   │       ├── inventory/           # /admin/inventory (summary, restock, expiry batches, movements log; ?variant=&page=)
 │   │       └── settings/
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts   # Better Auth (toNextJsHandler) — the only path the rate limit covers
@@ -141,6 +141,11 @@ src/
 │   #   payments/errors.ts              — receipt error codes (pure)
 │   #   payments/server/{receipts, receipt-actions}.ts, payments/schemas.ts
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock
+│   #   inventory/{admin, errors, schemas}.ts — manual movement types + sign rule, URL query (pure);
+│   #                                    stockAdjustSchema (signed quantity text + type + note)
+│   #   inventory/server/{inventory, actions}.ts — loadInventoryPage, countLowStock (nav badge),
+│   #                                    adjustStock (lock → ≥ reserved → applyStockMovement), setBatchDepleted
+│   #   inventory/components/admin-inventory-{page,actions} — A-Inventory: cards, tables/cards, dialogs
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
 │   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal}.ts
 │   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage, requireUser,
@@ -160,7 +165,8 @@ src/
 │   #                                    save/upload-image/featured/archive actions + storefront revalidation
 │   #   catalog/server/{structure, structure-actions}.ts — categories (2 levels, sortOrder, archive) and brands
 │   #                                    (CRUD, reindexSearchText on rename); categoryPaths = pages to revalidate
-│   #   catalog/components/admin-{categories,brands,field}.tsx — dialogs; components/admin/catalog-nav (المنتجات/التصنيفات/الماركات)
+│   #   catalog/components/admin-{categories,brands}.tsx — dialogs; components/admin/catalog-nav (المنتجات/التصنيفات/الماركات),
+│   #                                    components/admin/admin-field (AdminField, TEXTAREA — shared by admin dialogs)
 │   #   catalog/compress-product-image.ts — client-side downscale before upload (canvas → JPEG ≤ 1600px)
 │   #   catalog/components/admin-*      — /admin/products (S: A-Products/M-Products), form (M-Add/M-AddFilled/M-AddErrors)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
@@ -292,6 +298,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 | → `returned` | +qty | 0 | `order_returned` |
 
 - `returned` with `restock: false` (opened/unsellable items): the `order_returned` movement is still written, with `onHand` 0.
+- **Manual adjustments** (`/admin/inventory`, session 8.4): a signed quantity + a type + a required note (≥ 3 chars), written as a movement with `createdBy` = the admin. Types and signs (`MANUAL_MOVEMENT_TYPES`): `restock` +, `store_sale`/`damaged`/`expired` −, `count_adjustment` ±; order movement types are never manual. On hand after the change < reserved → `STOCK_BELOW_RESERVED` (nothing written). Low stock = available ≤ `lowStockThreshold` ?? `settings.inventory.defaultLowStockThreshold`, active sizes of non-archived products only. Near-expiry batches = not depleted, `expiryDate` within `settings.inventory.expiryWarningDays` (Istanbul day, expired ones included); «خلصت» sets `isDepleted` (display only, stock unchanged). After an adjustment: `updateTag(tags.catalog)` + the product's `storefrontPaths`.
 - `products.salesCount` (best sellers) counts **delivered** orders only: +qty on `delivered`, −qty on `delivered → returned`. It is not stock and is updated in `transition.ts`.
 
 ### Orders

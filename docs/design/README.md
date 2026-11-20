@@ -64,6 +64,10 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 | Product status filter «الكل» includes archived (`A-Products`) | «الكل» hides archived products; they have their own «مؤرشف» tab (restore as draft from there) | Archived products are gone from the store; the default list is what is on sale or being prepared (Claude, session 8.2) |
 | Archive only in the desktop table (`A-Products`) | Also at the bottom of the product form, so it works from a phone | The mobile cards have no actions besides the star (Claude, session 8.2) |
 | One "description" field (`M-Add`) | Description, how to use, ingredients and warnings in the «الوصف» section; a brand select when brands exist | The store's product page shows all four (session 6.2) |
+| Adjust-stock dialog: quantity + reason (`A-Inventory`) | Also a movement type (توريد، جرد، بيع بالمحل، تالف، منتهي الصلاحية) that fixes the sign; a live «after the change» line; on hand never below reserved | The type goes into `stock_movements.type`, so the log says what happened, not just a note (Claude, session 8.4) |
+| Restock table and batches side by side (`A-Inventory`) | Side by side from 1400px; stacked below (and cards on mobile — no mobile design for inventory) | At 1280 the restock table would scroll sideways (Claude, session 8.4) |
+| Batches near expiry: read-only list (`A-Inventory`) | A «خلصت» button per batch (confirm) hides it; a «السجل» link per restock row filters the movements log (`?variant=`) | Batches are display only — without it a used-up batch would stay listed forever (Claude, session 8.4) |
+| Low-stock card says «خمس قطع أو أقل» | Per-size threshold, or the default from settings (3) | Roadmap rule; `lowStockThreshold` per size (Claude, session 8.4) |
 
 ## Open points — ask the owner at the start of the session that needs them
 
