@@ -172,7 +172,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Ask first:** threshold in TRY (canvas) or USD cents (code); one bank account or several; whether one admin may reset the other's password.
 - **Done when:** a new exchange rate adds a row and refreshes every price; disabling a payment method hides it at checkout; the footer shows the saved profile.
 
-### 8.6 Overview
+### 8.6 Overview ✅
 - **Goal:** the dashboard home.
 - **Screens:** `Admin` (`start="overview"`), `M-Home`.
 - **Touches:** today's figures vs yesterday, "needs action now" cards linking to filtered lists, daily sales for 7 days (CSS bars with a table view — no chart library), orders by status, best sellers of the week, current exchange rate, recent activity.
