@@ -16,6 +16,7 @@ import {
   PRODUCT_ERROR_CODES,
 } from "@/features/catalog/errors";
 import { ACCOUNT_ERROR_CODES } from "@/features/account/errors";
+import { INVENTORY_ERROR_CODES } from "@/features/inventory/errors";
 
 /** كل كود ممكن يوصل للواجهة لازم إله رسالة عربية */
 const ALL_CODES = [
@@ -30,6 +31,7 @@ const ALL_CODES = [
   ...CATEGORY_ERROR_CODES,
   ...BRAND_ERROR_CODES,
   ...ACCOUNT_ERROR_CODES,
+  ...INVENTORY_ERROR_CODES,
 ];
 
 const errors: Record<string, string> = ar.errors;

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
 import { initLocale } from "@/i18n/locale";
 import { requireAdminPage } from "@/features/auth/server/guard";
+import { countLowStock } from "@/features/inventory/server/inventory";
 import { countOrdersNeedingAction } from "@/features/orders/server/admin-orders";
 import { AdminShell } from "@/components/admin/admin-shell";
 
@@ -22,7 +23,7 @@ export async function generateMetadata({
 
 /**
  * كل صفحات اللوحة تحت هالـ layout — الصلاحية من الـ DB (requireAdminPage)، مش من الكوكي بس.
- * الشارة = طلبات بتحتاج إجراء (إشعارات للمراجعة + بانتظار الدفع + جديد).
+ * الشارات = طلبات بتحتاج إجراء (إشعارات للمراجعة + بانتظار الدفع + جديد)، وأحجام بحد تنبيه المخزون.
  */
 export default async function AdminLayout({
   children,
@@ -33,9 +34,9 @@ export default async function AdminLayout({
 }) {
   await initLocale(params);
   const admin = await requireAdminPage();
-  const badge = await countOrdersNeedingAction();
+  const [orders, inventory] = await Promise.all([countOrdersNeedingAction(), countLowStock()]);
   return (
-    <AdminShell admin={admin} badge={badge}>
+    <AdminShell admin={admin} badges={{ orders, inventory }}>
       {children}
       <Toaster />
     </AdminShell>

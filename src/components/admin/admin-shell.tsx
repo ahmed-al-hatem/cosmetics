@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import { AdminBottomTabs, AdminSidebarNav } from "./admin-nav";
+import { AdminBottomTabs, AdminSidebarNav, type AdminNavBadges } from "./admin-nav";
 
 /**
  * هيكل اللوحة (canvas `Admin` / `AdminMobile`): قائمة جانبية خضرا على سطح المكتب (`md`+)،
@@ -9,11 +9,11 @@ import { AdminBottomTabs, AdminSidebarNav } from "./admin-nav";
  */
 export async function AdminShell({
   admin,
-  badge,
+  badges,
   children,
 }: {
   admin: { name: string; email: string };
-  badge: number;
+  badges: AdminNavBadges;
   children: ReactNode;
 }) {
   const t = await getTranslations("admin.shell");
@@ -28,7 +28,7 @@ export async function AdminShell({
           </span>
           <span className="text-xs">{t("subtitle")}</span>
         </div>
-        <AdminSidebarNav badge={badge} />
+        <AdminSidebarNav badges={badges} />
         <div className="mt-auto flex items-center gap-2.5 rounded-lg bg-white/12 p-3">
           <span
             aria-hidden="true"
@@ -51,7 +51,7 @@ export async function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {children}
-        <AdminBottomTabs badge={badge} />
+        <AdminBottomTabs badges={badges} />
       </div>
     </div>
   );

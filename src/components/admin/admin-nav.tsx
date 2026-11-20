@@ -1,17 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { LayoutDashboardIcon, PackageIcon, ShoppingBagIcon, type LucideIcon } from "lucide-react";
+import {
+  LayoutDashboardIcon,
+  PackageIcon,
+  ShoppingBagIcon,
+  WarehouseIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 
 /**
  * أقسام اللوحة — القائمة الجانبية (سطح المكتب) والتبويبات السفلية (موبايل) من نفس القائمة.
- * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (المخزون، الإعدادات). التصنيفات والماركات تحت «المنتجات» (`CatalogNav`).
+ * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (الإعدادات). التصنيفات والماركات تحت «المنتجات» (`CatalogNav`).
  */
 type AdminNavItem = {
-  key: "overview" | "orders" | "products";
-  href: "/admin" | "/admin/orders" | "/admin/products";
+  key: "overview" | "orders" | "products" | "inventory";
+  href: "/admin" | "/admin/orders" | "/admin/products" | "/admin/inventory";
   icon: LucideIcon;
   /** مسارات تانية تابعة للقسم (التصنيفات والماركات تحت «المنتجات») */
   also?: readonly string[];
@@ -26,7 +32,17 @@ const ITEMS: readonly AdminNavItem[] = [
     icon: ShoppingBagIcon,
     also: ["/admin/categories", "/admin/brands"],
   },
+  { key: "inventory", href: "/admin/inventory", icon: WarehouseIcon },
 ];
+
+/** الشارات: طلبات بتحتاج إجراء، وأحجام بحد تنبيه المخزون */
+export type AdminNavBadges = { orders: number; inventory: number };
+
+function badgeOf(item: AdminNavItem, badges: AdminNavBadges) {
+  if (item.key === "orders") return { n: badges.orders, label: "badgeLabel" } as const;
+  if (item.key === "inventory") return { n: badges.inventory, label: "lowBadgeLabel" } as const;
+  return null;
+}
 
 function isActive(item: AdminNavItem, pathname: string) {
   if (item.href === "/admin") return pathname === "/admin";
@@ -36,7 +52,7 @@ function isActive(item: AdminNavItem, pathname: string) {
 /** صفحة تفاصيل (طلب، فورم منتج): بدون تبويبات سفلية، الشريط السفلي للإجراءات */
 const isDetailPage = (pathname: string) => /^\/admin\/(orders|products)\/[^/]+/.test(pathname);
 
-export function AdminSidebarNav({ badge }: { badge: number }) {
+export function AdminSidebarNav({ badges }: { badges: AdminNavBadges }) {
   const t = useTranslations("admin.shell");
   const pathname = usePathname();
 
@@ -46,6 +62,7 @@ export function AdminSidebarNav({ badge }: { badge: number }) {
         {ITEMS.map((item) => {
           const active = isActive(item, pathname);
           const Icon = item.icon;
+          const badge = badgeOf(item, badges);
           return (
             <li key={item.key}>
               <Link
@@ -58,12 +75,12 @@ export function AdminSidebarNav({ badge }: { badge: number }) {
               >
                 <Icon className="size-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 <span className="flex-1">{t(`nav.${item.key}`)}</span>
-                {item.key === "orders" && badge > 0 && (
+                {badge && badge.n > 0 && (
                   <span
                     className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-background px-1.5 text-xs font-bold text-foreground tabular-nums"
-                    aria-label={t("badgeLabel", { count: badge })}
+                    aria-label={t(badge.label, { count: badge.n })}
                   >
-                    {badge}
+                    {badge.n}
                   </span>
                 )}
               </Link>
@@ -75,7 +92,7 @@ export function AdminSidebarNav({ badge }: { badge: number }) {
   );
 }
 
-export function AdminBottomTabs({ badge }: { badge: number }) {
+export function AdminBottomTabs({ badges }: { badges: AdminNavBadges }) {
   const t = useTranslations("admin.shell");
   const pathname = usePathname();
 
@@ -92,6 +109,7 @@ export function AdminBottomTabs({ badge }: { badge: number }) {
           {ITEMS.map((item) => {
             const active = isActive(item, pathname);
             const Icon = item.icon;
+            const badge = badgeOf(item, badges);
             return (
               <li key={item.key} className="flex min-w-0 flex-1">
                 <Link
@@ -111,12 +129,12 @@ export function AdminBottomTabs({ badge }: { badge: number }) {
                     <Icon className="size-[22px]" strokeWidth={1.8} aria-hidden="true" />
                   </span>
                   {t(`nav.${item.key}`)}
-                  {item.key === "orders" && badge > 0 && (
+                  {badge && badge.n > 0 && (
                     <span
                       className="absolute start-1/2 top-1 ms-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sale-flag px-1 text-[11px] font-bold text-white tabular-nums"
-                      aria-label={t("badgeLabel", { count: badge })}
+                      aria-label={t(badge.label, { count: badge.n })}
                     >
-                      {badge}
+                      {badge.n}
                     </span>
                   )}
                 </Link>

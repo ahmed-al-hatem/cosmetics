@@ -147,7 +147,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Manual:** none.
 - **Done when:** a published product appears on the storefront without a redeploy; images land in R2 as WebP with no EXIF; archiving returns 404 on the storefront; initial stock goes through `applyStockMovement`.
 
-### 8.3 Categories and brands
+### 8.3 Categories and brands ✅
 - **Goal:** manage the catalog structure.
 - **Screens:** derived.
 - **Touches:** category CRUD (2 levels), brand CRUD, ordering, archive.

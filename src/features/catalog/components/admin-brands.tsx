@@ -32,7 +32,7 @@ import { deleteBrandAction, saveBrandAction } from "@/features/catalog/server/st
 import { useRouter } from "@/i18n/navigation";
 import { normalizeArabic, slugifyArabic } from "@/utils/arabic";
 import { useAdminRun } from "./admin-product-controls";
-import { AdminField } from "./admin-field";
+import { AdminField } from "@/components/admin/admin-field";
 
 /** اسم لاتيني جوا جملة عربية (« » والـ ؟ ما بيتلخبطوا) */
 const isolate = (s: string) => `⁨${s}⁩`;

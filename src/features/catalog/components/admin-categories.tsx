@@ -48,7 +48,7 @@ import { useRouter } from "@/i18n/navigation";
 import { slugifyArabic } from "@/utils/arabic";
 import { cn } from "@/utils/cn";
 import { useAdminRun } from "./admin-product-controls";
-import { AdminField, TEXTAREA } from "./admin-field";
+import { AdminField, TEXTAREA } from "@/components/admin/admin-field";
 
 /** النافذة المفتوحة: تصنيف جديد (مستوى أول أو تحت أب) أو تعديل */
 type Editing = { kind: "new"; parentId: number | null } | { kind: "edit"; category: AdminCategory };
