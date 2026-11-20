@@ -3,9 +3,12 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { serverEnv } from "@/config/env";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendEmail } from "./email";
+import { buildResetPasswordEmail, RESET_LINK_MINUTES } from "./reset-password-email";
 
 export const auth = betterAuth({
   secret: serverEnv.BETTER_AUTH_SECRET,
@@ -31,16 +34,41 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": { window: 600, max: 5 },
       "/sign-up/email": { window: 600, max: 5 },
+      // كل طلب = إيميل لصاحب العنوان — حد أضيق حتى ما ينستعمل لإزعاجه
+      "/request-password-reset": { window: 600, max: 3 },
+      "/reset-password": { window: 600, max: 5 },
     },
   },
   advanced: {
     // مربوط بالـ URL مش بـ NODE_ENV: https ← Secure + بادئة __Secure- (Vercel و VPS)
     useSecureCookies: serverEnv.BETTER_AUTH_URL.startsWith("https://"),
+    // إيميل الاسترجاع بعد الرد (after): نفس زمن الرد سواء الإيميل مسجّل أو لأ (ما بيكشف
+    // الحسابات). برا request (اختبار integration) ← بيكمل لحاله
+    backgroundTasks: {
+      handler: (task) => {
+        try {
+          after(task);
+        } catch {
+          void task;
+        }
+      },
+    },
   },
-  emailAndPassword: { enabled: true },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+    // الرابط بالإيميل ← /api/auth/reset-password/<token> ← /reset-password?token=… (صفحتنا)
+    resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendEmail(buildResetPasswordEmail({ to: user.email, name: user.name, url }));
+    },
+  },
   user: {
     additionalFields: {
-      phone: { type: "string", required: false },
+      // input: false ← ما بينكتب من sign-up / update-user (الهاتف بالعناوين والطلبات)
+      phone: { type: "string", required: false, input: false },
     },
   },
   plugins: [admin({ defaultRole: "customer", adminRoles: ["admin"] }), nextCookies()],

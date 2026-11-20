@@ -51,6 +51,7 @@ export const INNER_PAGES = {
   "/checkout": { title: "checkout.headerTitle", fallback: "/cart" },
   "/order/[token]": { title: "order.headerTitle", fallback: "/" },
   "/track": { title: "track.headerTitle", fallback: "/" },
+  "/account": { title: "account.headerTitle", fallback: "/" },
 } as const satisfies Partial<
   Record<AppPathname, { title: string; fallback: "/" | "/products" | "/cart" }>
 >;

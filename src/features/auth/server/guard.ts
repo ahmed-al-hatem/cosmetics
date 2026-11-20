@@ -30,6 +30,28 @@ export async function requireAdmin(): Promise<AdminUser> {
   return { id, email, name };
 }
 
+export type SignedInUser = { id: string; email: string; name: string };
+
+/** للـ server actions تبع الزبون (الحساب): بدون جلسة ← AuthError UNAUTHORIZED */
+export async function requireUser(): Promise<SignedInUser> {
+  const session = await getSession();
+  if (!session) throw new AuthError("UNAUTHORIZED");
+  const { id, email, name } = session.user;
+  return { id, email, name };
+}
+
+/** لصفحات الزبون (`/account`): بدون جلسة ← /login?next=<الصفحة> */
+export async function requireUserPage(href: "/account"): Promise<SignedInUser> {
+  const session = await getSession();
+  if (!session) {
+    const locale = await getLocale();
+    const next = getPathname({ href, locale });
+    return redirect({ href: { pathname: "/login", query: { next } }, locale });
+  }
+  const { id, email, name } = session.user;
+  return { id, email, name };
+}
+
 /**
  * للصفحات والـ layouts: بدون جلسة ← /login?next=/admin، وغير الأدمن (أو المحظور) ← 404
  * (ما منكشف إنه في لوحة).

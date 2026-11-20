@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AuthFooterLine, AuthShell } from "@/features/auth/components/auth-shell";
+import { KeepNextLink } from "@/features/auth/components/keep-next-link";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { Link } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/locale";
+
+const LINK =
+  "inline-flex min-h-11 items-center px-1 font-bold text-link underline underline-offset-4 hover:text-link-hover";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -17,12 +23,24 @@ export default async function LoginPage({ params }: Props) {
   const t = await getTranslations("auth.login");
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-8 md:py-12">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl leading-snug font-bold">{t("title")}</h1>
-        <p className="leading-relaxed text-muted-foreground">{t("intro")}</p>
-      </div>
+    <AuthShell
+      title={t("title")}
+      intro={t("intro")}
+      footer={
+        <>
+          <Link href="/forgot-password" className={LINK}>
+            {t("forgot")}
+          </Link>
+          <AuthFooterLine>
+            {t("noAccount")}
+            <KeepNextLink href="/register" className={LINK}>
+              {t("register")}
+            </KeepNextLink>
+          </AuthFooterLine>
+        </>
+      }
+    >
       <LoginForm />
-    </main>
+    </AuthShell>
   );
 }

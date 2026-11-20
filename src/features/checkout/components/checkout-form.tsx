@@ -30,6 +30,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { addressLines } from "@/features/account/address";
+import { MAX_ADDRESSES } from "@/features/account/errors";
+import { type CheckoutAccount, getCheckoutAccountAction } from "@/features/account/server/actions";
 import { useCartActions, useCartHydrated, useCartItems } from "@/features/cart/hooks";
 import type { PricedCart } from "@/features/cart/server/price-cart";
 import { useCartPricing } from "@/features/cart/use-cart-pricing";
@@ -39,6 +42,7 @@ import {
   type CheckoutInput,
 } from "@/features/checkout/schemas";
 import type { CheckoutOptions } from "@/features/checkout/server/checkout-page";
+import type { SavedAddress } from "@/features/account/server/account";
 import type { OutOfStockLine } from "@/features/orders/server/pricing";
 import { saveLastOrderToken } from "@/features/orders/last-order";
 import { createOrderAction } from "@/features/orders/server/actions";
@@ -53,6 +57,7 @@ type Path = FieldPath<CheckoutFormInput>;
 const FIELD_ORDER = [
   "customer.fullName",
   "customer.phone",
+  "address.addressId",
   "address.fields.provinceId",
   "address.fields.districtId",
   "address.fields.neighborhood",
@@ -83,6 +88,9 @@ function Money({ tryAmount, usdCents }: { tryAmount: number; usdCents: number })
     </span>
   );
 }
+
+const CHOICE =
+  "flex cursor-pointer items-start gap-3 rounded-lg border border-input bg-background p-3 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:ring-1 has-[:checked]:ring-primary";
 
 const SELECT =
   "h-12 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-background px-2 text-base text-foreground transition-colors focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-disabled-field aria-invalid:border-destructive";
@@ -121,6 +129,8 @@ export function CheckoutForm({
   const [done, setDone] = useState(false);
   /** الإجمالي اللي وافق عليه الزبون بنافذة "تغيّر الإجمالي" — بيتبعت بدل الظاهر مرة وحدة */
   const acceptedTotal = useRef<number | null>(null);
+  /** الحساب (مسجّل دخول؟ وعناوينه) — الصفحة ● فبيجي من action بعد التحميل. null = لسا */
+  const [account, setAccount] = useState<CheckoutAccount | null>(null);
 
   const defaultMethod = options.paymentMethods[0]?.method;
   const form = useForm<CheckoutFormInput, unknown, CheckoutInput>({
@@ -150,9 +160,57 @@ export function CheckoutForm({
   });
   const { errors, isSubmitting } = form.formState;
 
+  const addressKind = useWatch({ control: form.control, name: "address.kind" });
+  const addressId = useWatch({ control: form.control, name: "address.addressId" });
   const provinceId = useWatch({ control: form.control, name: "address.fields.provinceId" });
   const province = options.provinces.find((p) => p.id === provinceId);
-  const pricing = useCartPricing(hydrated ? items : null, province?.id);
+  const savedAddresses = account?.signedIn ? account.addresses : [];
+  const savedAddress =
+    addressKind === "saved" ? savedAddresses.find((a) => a.id === addressId) : undefined;
+  // الشحن حسب ولاية العنوان المختار (المحفوظ أو الجديد)
+  const pricing = useCartPricing(
+    hydrated ? items : null,
+    addressKind === "saved" ? savedAddress?.provinceId : province?.id,
+  );
+
+  /** عنوان محفوظ: الاسم والهاتف منه إذا حقول التواصل فاضية */
+  function chooseSaved(address: SavedAddress) {
+    form.setValue("address.kind", "saved");
+    form.setValue("address.addressId", address.id, {
+      shouldValidate: form.formState.isSubmitted,
+    });
+    if (!form.getValues("customer.fullName")) form.setValue("customer.fullName", address.fullName);
+    if (!form.getValues("customer.phone")) {
+      form.setValue(
+        "customer.phone",
+        address.phone.startsWith("+90") ? address.phone.slice(3) : address.phone,
+      );
+    }
+  }
+
+  function chooseNew() {
+    form.setValue("address.kind", "new");
+    form.clearErrors("address.addressId");
+  }
+
+  // عناوين الحساب مرة وحدة عند التحميل: الافتراضي (الأول) مختار
+  const chooseSavedRef = useRef(chooseSaved);
+  chooseSavedRef.current = chooseSaved;
+  useEffect(() => {
+    let active = true;
+    getCheckoutAccountAction()
+      .then((result) => {
+        if (!active) return;
+        setAccount(result);
+        const first = result.signedIn ? result.addresses[0] : undefined;
+        if (first) chooseSavedRef.current(first);
+      })
+      // الشبكة — الـ checkout كضيف شغّال
+      .catch(() => active && setAccount({ signedIn: false }));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // البنود من الـ store (المصدر الوحيد) — بالفورم بس حتى الـ schema يتحقق منها
   useEffect(() => {
@@ -351,100 +409,196 @@ export function CheckoutForm({
           </Section>
 
           <Section legend={t("address.legend")}>
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                id={id("address.fields.provinceId")}
-                label={t("address.province")}
-                error={fieldError("address.fields.provinceId")}
+            {account && !account.signedIn && (
+              <p className="text-sm leading-relaxed text-foreground-soft">
+                {t.rich("address.haveAccount", {
+                  link: (chunks) => (
+                    <Link
+                      href={{ pathname: "/login", query: { next: "/checkout" } }}
+                      className="font-bold text-link underline underline-offset-4"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
+            {savedAddresses.length > 0 && (
+              <div
+                role="radiogroup"
+                aria-label={t("address.saved")}
+                className="flex flex-col gap-2"
               >
-                {(aria) => (
-                  <select
-                    {...aria}
-                    className={SELECT}
-                    {...form.register("address.fields.provinceId", {
-                      setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
-                      onChange: () =>
-                        form.setValue("address.fields.districtId", undefined as unknown as number),
-                    })}
+                {savedAddresses.map((a) => {
+                  const [line1, line2] = addressLines(a);
+                  return (
+                    <label key={a.id} className={CHOICE}>
+                      <input
+                        type="radio"
+                        name={id("address-choice")}
+                        checked={addressKind === "saved" && addressId === a.id}
+                        onChange={() => chooseSaved(a)}
+                        className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
+                      />
+                      <span className="flex min-w-0 flex-col gap-0.5 text-sm leading-relaxed">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-bold" dir="auto">
+                            {a.label || a.fullName}
+                          </span>
+                          {a.isDefault && (
+                            <span className="rounded-sm bg-accent px-2 text-caption font-bold text-primary">
+                              {t("address.defaultBadge")}
+                            </span>
+                          )}
+                        </span>
+                        <span dir="auto" className="text-foreground-soft">
+                          {line1}
+                        </span>
+                        <span dir="auto" className="text-foreground-soft">
+                          {line2}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+                <label className={CHOICE}>
+                  <input
+                    type="radio"
+                    name={id("address-choice")}
+                    checked={addressKind === "new"}
+                    onChange={chooseNew}
+                    className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
+                  />
+                  <span className="text-base font-bold">{t("address.newAddress")}</span>
+                </label>
+                {fieldError("address.addressId") && (
+                  <p className="text-caption text-destructive">{fieldError("address.addressId")}</p>
+                )}
+              </div>
+            )}
+            {addressKind === "new" && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    id={id("address.fields.provinceId")}
+                    label={t("address.province")}
+                    error={fieldError("address.fields.provinceId")}
                   >
-                    <option value="">{t("address.choose")}</option>
-                    {options.provinces.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <Field
-                id={id("address.fields.districtId")}
-                label={t("address.district")}
-                error={fieldError("address.fields.districtId")}
-              >
-                {(aria) => (
-                  <select
-                    {...aria}
-                    disabled={!province}
-                    className={SELECT}
-                    {...form.register("address.fields.districtId", {
-                      setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
-                    })}
+                    {(aria) => (
+                      <select
+                        {...aria}
+                        className={SELECT}
+                        {...form.register("address.fields.provinceId", {
+                          setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+                          onChange: () =>
+                            form.setValue(
+                              "address.fields.districtId",
+                              undefined as unknown as number,
+                            ),
+                        })}
+                      >
+                        <option value="">{t("address.choose")}</option>
+                        {options.provinces.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <Field
+                    id={id("address.fields.districtId")}
+                    label={t("address.district")}
+                    error={fieldError("address.fields.districtId")}
                   >
-                    <option value="">
-                      {province ? t("address.choose") : t("address.chooseProvinceFirst")}
-                    </option>
-                    {province?.districts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
+                    {(aria) => (
+                      <select
+                        {...aria}
+                        disabled={!province}
+                        className={SELECT}
+                        {...form.register("address.fields.districtId", {
+                          setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+                        })}
+                      >
+                        <option value="">
+                          {province ? t("address.choose") : t("address.chooseProvinceFirst")}
+                        </option>
+                        {province?.districts.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                </div>
+                <Field
+                  id={id("address.fields.neighborhood")}
+                  label={t("address.neighborhood")}
+                  error={fieldError("address.fields.neighborhood")}
+                >
+                  {(aria) => (
+                    <Input {...aria} dir="auto" {...form.register("address.fields.neighborhood")} />
+                  )}
+                </Field>
+                <Field
+                  id={id("address.fields.street")}
+                  label={t("address.street")}
+                  error={fieldError("address.fields.street")}
+                >
+                  {(aria) => (
+                    <Input
+                      {...aria}
+                      dir="auto"
+                      autoComplete="address-line1"
+                      {...form.register("address.fields.street")}
+                    />
+                  )}
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    id={id("address.fields.buildingNo")}
+                    label={t("address.buildingNo")}
+                    error={fieldError("address.fields.buildingNo")}
+                  >
+                    {(aria) => (
+                      <Input {...aria} dir="auto" {...form.register("address.fields.buildingNo")} />
+                    )}
+                  </Field>
+                  <Field
+                    id={id("address.fields.apartmentNo")}
+                    label={t("address.apartmentNo")}
+                    error={fieldError("address.fields.apartmentNo")}
+                  >
+                    {(aria) => (
+                      <Input
+                        {...aria}
+                        dir="auto"
+                        {...form.register("address.fields.apartmentNo")}
+                      />
+                    )}
+                  </Field>
+                </div>
+                {account?.signedIn && account.addresses.length < MAX_ADDRESSES && (
+                  <Controller
+                    control={form.control}
+                    name="address.saveToAccount"
+                    render={({ field }) => (
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox
+                          ref={field.ref}
+                          checked={field.value === true}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                          onBlur={field.onBlur}
+                          className="size-[22px]"
+                        />
+                        {t("address.saveToAccount")}
+                      </label>
+                    )}
+                  />
                 )}
-              </Field>
-            </div>
-            <Field
-              id={id("address.fields.neighborhood")}
-              label={t("address.neighborhood")}
-              error={fieldError("address.fields.neighborhood")}
-            >
-              {(aria) => (
-                <Input {...aria} dir="auto" {...form.register("address.fields.neighborhood")} />
-              )}
-            </Field>
-            <Field
-              id={id("address.fields.street")}
-              label={t("address.street")}
-              error={fieldError("address.fields.street")}
-            >
-              {(aria) => (
-                <Input
-                  {...aria}
-                  dir="auto"
-                  autoComplete="address-line1"
-                  {...form.register("address.fields.street")}
-                />
-              )}
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                id={id("address.fields.buildingNo")}
-                label={t("address.buildingNo")}
-                error={fieldError("address.fields.buildingNo")}
-              >
-                {(aria) => (
-                  <Input {...aria} dir="auto" {...form.register("address.fields.buildingNo")} />
-                )}
-              </Field>
-              <Field
-                id={id("address.fields.apartmentNo")}
-                label={t("address.apartmentNo")}
-                error={fieldError("address.fields.apartmentNo")}
-              >
-                {(aria) => (
-                  <Input {...aria} dir="auto" {...form.register("address.fields.apartmentNo")} />
-                )}
-              </Field>
-            </div>
+              </>
+            )}
           </Section>
 
           <Section legend={t("payment.legend")} gap="gap-2">

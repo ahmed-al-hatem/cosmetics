@@ -123,7 +123,8 @@ The session reads `CLAUDE.md`, then `docs/PROJECT-BRIEF.md`, this file and `docs
 - **Touches:** sign-up, `/account` (orders, addresses), saved address in checkout.
 - **Skills:** `rtl-ui`, `client-state`.
 - **Manual:** none.
-- **Ask first:** password reset — there is no email provider in the stack. Add one, or reset through the admins.
+- **Ask first:** password reset — there is no email provider in the stack. Add one, or reset through the admins. → an email provider: Resend over direct fetch (owner, 2026-11-20).
+- **Manual (owner, before launch):** create a Resend account, verify the sending domain, set `RESEND_API_KEY` and `EMAIL_FROM` on the host — until then reset emails are not sent.
 - **Done when:** a customer sees only their own orders and addresses; a saved address works at checkout; sign-up is rate-limited.
 
 ## Phase 8 — admin dashboard

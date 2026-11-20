@@ -1,4 +1,4 @@
-import { ShoppingCartIcon } from "lucide-react";
+import { ShoppingCartIcon, UserRoundIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CartBadge } from "@/features/cart/components/cart-badge";
 import type { Currency } from "@/config/site";
@@ -9,7 +9,7 @@ import { ShippingStrip } from "./shipping-strip";
 
 /**
  * رأس المتجر الثابت: شريط الشحن (40px) + الشريط الأخضر (56px، 64px من lg) — DESIGN.md §4.
- * الموبايل: الاسم بالبداية والسلة بالنهاية. سطح المكتب: روابط التبويبات بالنص.
+ * الموبايل: الاسم بالبداية والحساب والسلة بالنهاية (الحساب بدون جلسة ← /login). سطح المكتب: روابط التبويبات بالنص.
  * الصفحات الداخلية (`INNER_PAGES`) بتبدّل الاسم بزر رجوع + عنوان على الموبايل (`HeaderBrand`).
  */
 export function SiteHeader({
@@ -35,14 +35,23 @@ export function SiteHeader({
 
           <HeaderNav />
 
-          <Link
-            href="/cart"
-            aria-label={t("cart")}
-            className="relative flex size-11 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-          >
-            <ShoppingCartIcon className="size-6" strokeWidth={1.8} aria-hidden="true" />
-            <CartBadge tone="onBrand" className="absolute end-0 top-0.5" />
-          </Link>
+          <div className="flex items-center">
+            <Link
+              href="/account"
+              aria-label={t("account")}
+              className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+            >
+              <UserRoundIcon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+            <Link
+              href="/cart"
+              aria-label={t("cart")}
+              className="relative flex size-11 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+            >
+              <ShoppingCartIcon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+              <CartBadge tone="onBrand" className="absolute end-0 top-0.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </header>

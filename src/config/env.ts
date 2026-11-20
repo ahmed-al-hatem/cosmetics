@@ -57,6 +57,13 @@ export const booleanFlag = z
   .optional()
   .transform((value) => value === "true");
 
+/** مرسل الإيميل: `name@domain` أو `Name <name@domain>` */
+export const emailSender = z
+  .string()
+  .regex(/^(?:[^<>@]+<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/, {
+    message: 'expected "name@domain" or "Name <name@domain>"',
+  });
+
 const required = z.string().min(1);
 
 export class EnvError extends Error {
@@ -140,6 +147,10 @@ const server = createEnv(
     R2_PUBLIC_URL: siteUrl,
     // اختياري: بدون token ما في إشعارات تيليجرام (متل chatId الفاضي بالإعدادات)
     TELEGRAM_BOT_TOKEN: z.string().optional(),
+    // اختياري: إيميل استرجاع كلمة السر عبر Resend (lib/email.ts) — الاتنين سوا، وإلا ما في إرسال
+    RESEND_API_KEY: z.string().startsWith("re_", 'expected a Resend API key ("re_…")').optional(),
+    // المرسل من دومين موثّق بـ Resend: "SAM Kozmetik <no-reply@example.com>" أو العنوان لحاله
+    EMAIL_FROM: emailSender.optional(),
     CRON_SECRET: z.string().min(16),
   },
   () => process.env,

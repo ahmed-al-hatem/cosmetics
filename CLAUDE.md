@@ -30,6 +30,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Markdown | `react-markdown` (approved 2026-11-17, session 6.5) | Legal pages only (`features/settings/components/legal-document.tsx`), server-rendered, raw HTML skipped |
 | Toasts | `sonner` (via `shadcn add sonner`, approved 2026-11-17) | Only through `useToast()` in `components/states/toast.tsx`; `<Toaster>` lives in the `(store)` layout |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
+| Email | Resend REST API (direct fetch, approved 2026-11-20, session 7.5) | Password-reset emails only (`lib/email.ts`, `lib/reset-password-email.ts`). No SDK |
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
 
@@ -39,7 +40,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 - Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
 - Errors name the variable and the reason, never the value.
 - `optionalServerEnv(key)` is only for `next.config.ts` (missing → `undefined`, invalid → error).
-- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). Optional vars: `TELEGRAM_BOT_TOKEN`, `BETTER_AUTH_TRUSTED_ORIGINS` (comma list of `siteUrl`, missing → `[]`), `CSP_ENFORCE` (`true`/`false`, missing → false).
+- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). Optional vars: `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM` (both or neither; missing → no reset email, a server warning only), `BETTER_AUTH_TRUSTED_ORIGINS` (comma list of `siteUrl`, missing → `[]`), `CSP_ENFORCE` (`true`/`false`, missing → false).
 
 ## Database & Neon
 
@@ -76,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order and track pages, `/login`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin layout/home, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -136,9 +137,14 @@ src/
 │   #   inventory/server/movements.ts   — the only code allowed to modify stock
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
 │   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal}.ts
-│   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage (the DAL)
+│   #   auth/server/guard.ts            — getSession, requireAdmin, requireAdminPage, requireUser,
+│   #                                    requireUserPage (the DAL)
+│   #   account/server/{account, actions}.ts — addresses CRUD + default, account orders (all scoped by
+│   #                                    the session's user id), getCheckoutAccountAction (checkout)
+│   #   account/{schemas, errors, address}.ts, account/components/{account-page, address-book, address-form}
 │   #   auth/{roles, errors, schemas}.ts — isActiveAdmin, AuthError, signInSchema (pure)
-#   auth/components/{login-form, sign-out-button}.tsx — via lib/auth-client (browser → /api/auth/*)
+#   auth/components/{login,register,forgot-password,reset-password}-form, auth-shell, keep-next-link,
+#                                    sign-out-button — via lib/auth-client (browser → /api/auth/*)
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   catalog/server/queries.ts       — getCategoryTree, findCategory, listProducts, getBrand (cached: tags.catalog)
@@ -199,6 +205,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Heavy admin components (SheetJS, image editor, charts) → `next/dynamic` with `ssr: false`.
 - `error.tsx`/`global-error.tsx` never show `error.message` or the `digest` — a title and a retry button only.
 - **Sign-in** goes from the browser through `authClient` (`lib/auth-client.ts`) to `/api/auth/*` — never a server action calling `auth.api.signInEmail` (that skips the rate limit). After sign-in, `?next=` passes through `safeNextPath()` (`@/utils/safe-redirect`: internal paths only, no `//`, backslash, control chars or `/api`), then a full page load. `/login` reads `next` from `location` at submit, so the page stays ●.
+- **Customer account** (session 7.5): sign-up, password reset and sign-in all go through `authClient` → `/api/auth/*` (rate limits in `lib/auth.ts`: sign-in/sign-up 5, `request-password-reset` 3, `reset-password` 5 per 10 min per IP). Reset email via Resend, sent with `after()` so the response time doesn't reveal whether the email exists; the link (60 min) → `/api/auth/reset-password/<token>` → `/reset-password?token=`; a reset revokes every session. `user.phone` is `input: false` (never written by sign-up/update-user). `/account` is ƒ (`requireUserPage` → `/login?next=/account`); every account query/action takes the user id from the session (`requireUser`), never from input. Max 10 addresses (`MAX_ADDRESSES`; checkout's "save to account" silently skips at the limit), exactly one default. Checkout (●) loads the account with `getCheckoutAccountAction` after mount and preselects the default address.
 - Admin `generateMetadata` runs apart from the layout, so the admin layout's `generateMetadata` calls `requireAdminPage()` too — otherwise a customer's 404 carries the admin page's title.
 - `proxy.ts` is UX, **not security**: it only checks that a session cookie exists. Every admin page and action checks the role on the server: `requireAdminPage()` in `app/[locale]/(admin)/admin/layout.tsx` (no session → `/login`, otherwise not an active admin → `notFound()`), and `requireAdmin()` as the first line inside the action's `try` (`AuthError` `UNAUTHORIZED`/`FORBIDDEN` → `ActionResult`). "Active admin" = `role = admin` **and** not `banned`.
 - `<body suppressHydrationWarning>` in `[locale]/layout.tsx` only (browser extensions add attributes to it) — never on `<html>` or anything else.

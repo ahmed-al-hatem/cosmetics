@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { booleanFlag, createEnv, originList, r2AccountId, siteUrl } from "./env";
+import { booleanFlag, createEnv, emailSender, originList, r2AccountId, siteUrl } from "./env";
 
 const R2_ID = "0123456789abcdef0123456789abcdef";
 
@@ -138,5 +138,15 @@ describe("booleanFlag", () => {
 
   it.each(["yes", "1", "TRUE"])("rejects %s", (value) => {
     expect(booleanFlag.safeParse(value).success).toBe(false);
+  });
+});
+
+describe("emailSender", () => {
+  it.each(["no-reply@example.com", "SAM Kozmetik <no-reply@example.com>"])("✓ %s", (value) => {
+    expect(emailSender.safeParse(value).success).toBe(true);
+  });
+
+  it.each(["example.com", "SAM <no-reply>", "a b@example.com", "<x@y.com"])("✗ %s", (value) => {
+    expect(emailSender.safeParse(value).success).toBe(false);
   });
 });

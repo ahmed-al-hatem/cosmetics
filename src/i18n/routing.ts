@@ -4,7 +4,7 @@ import { defaultLocale, enabledLocales } from "@/config/site";
 /**
  * المسارات الداخلية (أسماء المجلدات بـ app/) إنجليزي، والظاهرة حسب اللغة.
  * - صفحات الـ SEO (منتج، تصنيف، ماركة، قانونية): مسار مترجم.
- * - صفحات الوظائف (cart، checkout، order، account، login): ASCII بكل اللغات — noindex أصلاً،
+ * - صفحات الوظائف (cart، checkout، order، account، login، register…): ASCII بكل اللغات — noindex أصلاً،
  *   ورابط تتبع الطلب بينبعت بالواتساب/تيليجرام، والمسار العربي المشفّر (%D8%B7…) بيطلع مريب.
  * - `/[category]`: الـ slug نفسه عربي (`slugifyArabic`)، فالمسار ما بيتترجم.
  *
@@ -35,6 +35,10 @@ export const routing = defineRouting({
     "/track": "/track",
     "/account": "/account",
     "/login": "/login",
+    "/register": "/register",
+    "/forgot-password": "/forgot-password",
+    // هدف رابط الإيميل (Better Auth بيحوّل لهون مع ?token= أو ?error=INVALID_TOKEN)
+    "/reset-password": "/reset-password",
 
     "/privacy": { ar: "/سياسة-الخصوصية", tr: "/gizlilik-politikasi" },
     "/returns": { ar: "/الإرجاع-والاستبدال", tr: "/iade-ve-degisim" },

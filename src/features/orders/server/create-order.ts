@@ -13,6 +13,7 @@ import {
   type AddressSnapshot,
 } from "@/db/schema";
 import type { CheckoutInput } from "@/features/checkout/schemas";
+import { MAX_ADDRESSES } from "@/features/account/errors";
 import { INITIAL_STATUS } from "@/features/orders/status";
 import {
   getCurrentRate,
@@ -199,12 +200,15 @@ export async function createOrder(
         source: "customer",
       });
 
-      // 15) حفظ العنوان بالحساب (اختياري)
-      if (input.address.kind === "new" && input.address.saveToAccount && ctx.userId) {
-        const [{ n }] = await tx
-          .select({ n: count() })
-          .from(customerAddresses)
-          .where(eq(customerAddresses.userId, ctx.userId));
+      // 15) حفظ العنوان بالحساب (اختياري). عند الحد (MAX_ADDRESSES) ما بينحفظ — الطلب أهم
+      const [{ n }] =
+        input.address.kind === "new" && input.address.saveToAccount && ctx.userId
+          ? await tx
+              .select({ n: count() })
+              .from(customerAddresses)
+              .where(eq(customerAddresses.userId, ctx.userId))
+          : [{ n: MAX_ADDRESSES }];
+      if (input.address.kind === "new" && ctx.userId && n < MAX_ADDRESSES) {
         const f = input.address.fields;
         await tx.insert(customerAddresses).values({
           userId: ctx.userId,
