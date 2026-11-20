@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDayHeading,
   formatIban,
   formatPhone,
   formatRelative,
   formatTry,
   formatUsdCents,
+  formatWeekday,
 } from "./format";
 
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
@@ -29,6 +31,18 @@ describe("formatDate / formatDateTime", () => {
   it("أرقام لاتينية", () => {
     expect(formatDate(lateNightOrder)).not.toMatch(ARABIC_INDIC_DIGITS);
     expect(formatDateTime(lateNightOrder)).not.toMatch(ARABIC_INDIC_DIGITS);
+  });
+});
+
+describe("formatWeekday / formatDayHeading", () => {
+  // السبت 00:30 بإسطنبول = الجمعة 21:30 UTC
+  const lateNight = new Date("2026-03-13T21:30:00Z");
+
+  it("اسم يوم إسطنبول", () => {
+    expect(formatWeekday(lateNight)).toBe("السبت");
+    expect(formatDayHeading(lateNight)).toContain("السبت");
+    expect(formatDayHeading(lateNight)).toContain("14");
+    expect(formatDayHeading(lateNight)).not.toMatch(ARABIC_INDIC_DIGITS);
   });
 });
 

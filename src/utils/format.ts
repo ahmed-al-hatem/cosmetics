@@ -45,6 +45,21 @@ export const formatDate = (date: Date) => dateFormatter.format(date);
 /** التاريخ والساعة بتوقيت إسطنبول */
 export const formatDateTime = (date: Date) => dateTimeFormatter.format(date);
 
+const weekdayFormatter = new Intl.DateTimeFormat(LOCALE, { timeZone, weekday: "long" });
+
+const dayHeadingFormatter = new Intl.DateTimeFormat(LOCALE, {
+  timeZone,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** "الجمعة" (يوم إسطنبول) */
+export const formatWeekday = (date: Date) => weekdayFormatter.format(date);
+
+/** "الجمعة، 20 نوفمبر" (يوم إسطنبول) */
+export const formatDayHeading = (date: Date) => dayHeadingFormatter.format(date);
+
 const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

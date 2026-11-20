@@ -10,6 +10,7 @@ const DOMAINS = [
   "orders",
   "payments",
   "inventory",
+  "overview",
   "settings",
   "auth",
 ];

@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) products (list + new/edit form), categories and brands, inventory, settings, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + overview at `/admin`), orders (list + order page) products (list + new/edit form), categories and brands, inventory, settings, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -179,6 +179,10 @@ src/
 │   #   catalog/{listing, slugs, search}.ts — applyListing, RESERVED_SLUGS, buildSearchText/parseSearchQuery (pure)
 │   #   catalog/components/{product-card, product-listing, catalog-page, home-page}.tsx
 │   #   catalog/home.ts, catalog/server/home-page.ts — home banner view + store JSON-LD (pure), loadHomePage
+│   #   overview/overview.ts           — /admin overview (pure): ranges, Istanbul-day periods, deltas, niceMax
+│   #   overview/server/overview.ts    — loadOverview(range, now): KPIs, daily sales, statuses, top, needs action,
+│   #                                    rate, admin activity (one round of parallel reads, no cache)
+│   #   overview/components/{admin-overview-page, sales-chart} — A-Overview / M-Home (CSS bars + table view)
 │   #   checkout/{schemas, shipping}.ts — shipping is pure (not server/)
 │   #   checkout/server/checkout-page.ts — getCheckoutOptions: provinces + districts, enabled payment methods
 │   #   checkout/components/{checkout-page, checkout-form, consent-text}.tsx — /checkout (S-Checkout/Errors/Alert)
@@ -248,6 +252,11 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Only the name is required (empty strings until the owner's real values arrive; the footer hides empty ones). Read with `getStoreProfile()`, written from `/admin/settings`. `store_profile.whatsapp` is the store's WhatsApp everywhere (product page, order page, WhatsApp orders) — the old `store_whatsapp` key was merged into it (session 8.5; the first save deletes the old row).
 - `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Edited in `/admin/settings`; title and button text are required only while `enabled`. Look (owner, 2026-11-20): `theme` (brand/buy/sale/dark — store tokens only), `align`, `size`, `button`, an image (`imageKey` = `banners/<uuid>.webp` from `uploadBannerImageAction` only, `imageLayout` background/side; a replaced or removed image is deleted from R2 after the save) and a schedule (`startsAt`/`endsAt` ISO, entered in Istanbul time — `features/settings/banner-schedule.ts`). Missing fields (old row) = defaults. The schedule is checked when the ISR home page regenerates (`revalidate = 600`), so it switches within ~10 minutes. `<PromoBanner>` (`components/promo`) renders both the home banner and the live preview in settings; its sizes use container queries (`@xl`), so the phone/wide preview frames match the real page.
 - Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). The page title (h1 + `<title>`) is the file's first `# ` heading and the meta description its first paragraph (`parseLegalDoc`, `features/settings/legal.ts`); `LEGAL_PATHNAMES` maps each doc to its route (footer, sitemap, checkout `<ConsentText>`). The four pages (`/privacy`, `/returns`, `/distance-sales`, `/kvkk`) are static (●), so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with those four routes' server trace only.
+
+### Overview (`/admin`, session 8.6)
+- ƒ, `?range=today|week|month`. Figures are orders **created** in the period, Istanbul days (fixed +03:00, like the banner schedule). Sales = `totalTry` of orders not `cancelled`/`returned`; paid = `paymentStatus = verified` or `delivered`. The previous period is the same length right before, up to the same hour (today until now vs yesterday until now − 24h).
+- The daily chart and best sellers always cover the last 7 days; status counts follow the range (every status, cancelled too). «يحتاج إجراء» is current state: review, reservations due within `DUE_SOON_MS`, new, processing, low stock (`countLowStock`) — each links to the filtered list.
+- Activity = admin rows only: `order_status_history.changedBy`, manual `stock_movements`, `exchange_rates.createdBy`.
 
 ### Settings page (`/admin/settings`, session 8.5)
 - One form (`settingsFormSchema`) → `saveSettingsAction` → `saveSettings`: every settings key upserted with `updatedBy` in one transaction; a new exchange rate is a **new row** only when the value changed. Then `updateTag(settings)` (+ `exchangeRate` when the rate changed) and `revalidateAllPages()` (the footer is on every page).
