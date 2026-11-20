@@ -155,7 +155,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Manual:** none.
 - **Done when:** a reserved slug is refused; a third level is refused; editing a category refreshes its page.
 
-### 8.4 Inventory
+### 8.4 Inventory ✅
 - **Goal:** keep stock correct.
 - **Screens:** `A-Inventory`.
 - **Touches:** summary cards (low stock, out of stock, reserved, batches near expiry), needs-restock table (on hand / reserved / available), adjust-stock dialog (signed quantity + reason), expiry batches (admin only), movements log with who and why.
