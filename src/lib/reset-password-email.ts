@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import ar from "../../messages/ar.json";
 import { type Email, escapeHtml } from "./email";
 
@@ -7,8 +6,16 @@ export const RESET_LINK_MINUTES = 60;
 
 /**
  * إيميل «تغيير كلمة السر» بالعربي (نصوص `emails.resetPassword` بـ ar.json). خارج request
- * (callback تبع Better Auth) فالترجمة من الملف مباشرة. الاسم من الزبون ← escape بالـ HTML.
+ * (callback تبع Better Auth) فالنصوص من الملف مباشرة. الاسم من الزبون ← escape بالـ HTML.
+ * بدون next-intl هون: lib/auth.ts بينستورد من سكربت الـ seed (برا Next)، و `createTranslator` من
+ * "next-intl" بيجيب نسخة React تبعه وبيكسر السكربت.
  */
+function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match,
+  );
+}
+
 export function buildResetPasswordEmail({
   to,
   name,
@@ -18,13 +25,13 @@ export function buildResetPasswordEmail({
   name: string;
   url: string;
 }): Email {
-  const t = createTranslator({ locale: "ar", messages: ar, namespace: "emails.resetPassword" });
+  const m = ar.emails.resetPassword;
   const store = ar.site.name;
   const lines = {
-    greeting: t("greeting", { name }),
-    body: t("body", { store, minutes: RESET_LINK_MINUTES }),
-    button: t("button"),
-    ignore: t("ignore"),
+    greeting: fill(m.greeting, { name }),
+    body: fill(m.body, { store, minutes: RESET_LINK_MINUTES }),
+    button: m.button,
+    ignore: m.ignore,
   };
 
   const text = [lines.greeting, "", lines.body, url, "", lines.ignore, "", store].join("\n");
@@ -42,5 +49,5 @@ export function buildResetPasswordEmail({
 </body>
 </html>`;
 
-  return { to, subject: t("subject", { store }), text, html };
+  return { to, subject: fill(m.subject, { store }), text, html };
 }
