@@ -61,3 +61,4 @@ Nothing is deployed yet.
 - `CSP_ENFORCE=true` once the production console is clean and the owner approves.
 - Real legal texts and `store_profile`.
 - A scheduler calling `/api/cron/expire-orders` every 15 minutes.
+- Email (password reset): add the store domain in Resend (region `eu-west-1`), put its DNS records (DKIM, SPF/MX on the `send` subdomain) at the DNS provider, wait for "verified"; create a production sending-only key restricted to that domain; set `RESEND_API_KEY` and `EMAIL_FROM` (`SAM Kozmetik <no-reply@<domain>>`) on Vercel and redeploy; a real reset from `/forgot-password` arrives in the inbox (not spam). Then delete the dev key `sam-kozmetik-dev` (sandbox sender `onboarding@resend.dev`, `.env.local` only).

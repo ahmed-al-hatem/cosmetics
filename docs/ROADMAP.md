@@ -192,7 +192,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 ## Phase 9 — launch
 
 - **Goal:** the store is live and safe.
-- **Touches:** Vercel project and env vars, the cron scheduler, DNS, CSP enforcement.
+- **Touches:** Vercel project and env vars, the cron scheduler, DNS, CSP enforcement, the email sending domain (Resend).
 - **Skills:** none.
-- **Manual:** Vercel project, domain and DNS, real Turnstile keys, the scheduler, real legal texts and store profile.
+- **Manual:** Vercel project, domain and DNS, real Turnstile keys, the Resend DNS records (Claude adds the domain in Resend and lists the records; the owner adds them at the DNS provider), the scheduler, real legal texts and store profile.
 - **Done when:** every item under "After deploy" in `docs/PROJECT-BRIEF.md` is ticked; a real test order goes through each payment method; Turkish and English stay off until their translations exist.
