@@ -50,6 +50,10 @@ export const routing = defineRouting({
     "/admin/orders": "/admin/orders",
     // رقم الطلب (10482) مش الـ uuid — رابط بيتقرا وبينحكى بالتلفون
     "/admin/orders/[number]": "/admin/orders/[number]",
+    "/admin/products": "/admin/products",
+    "/admin/products/new": "/admin/products/new",
+    // id المنتج (الـ slug بيتغيّر مع الاسم وهو مسودة)
+    "/admin/products/[id]": "/admin/products/[id]",
   },
 });
 

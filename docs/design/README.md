@@ -60,6 +60,10 @@ The prototype exposes the brand colour as a tweak with four options; `#0F6B5C` i
 | Tracking by order number + phone | Built as designed, **with** an attempt limit | New server feature (session 7.4) |
 | Product accordion: description, how to use, ingredients… | New translation columns `usage` and `ingredients` (nullable) next to `description` and `warnings` | Non-destructive migration (session 6.2) |
 | Desktop order details in a drawer over the list (`A-Order`) | A page `/admin/orders/<number>` (two columns on desktop, the canvas layout on mobile); back returns to the list | A real URL the two admins can share; same page on both sizes (Claude, session 8.1) |
+| Product draft saves with a name only (`M-Add`) | A draft needs the name, a category (with its sub-category) and a price, like publishing; publishing also needs a photo | The DB requires `category_id` and a positive price — no migration (Claude, session 8.2) |
+| Product status filter «الكل» includes archived (`A-Products`) | «الكل» hides archived products; they have their own «مؤرشف» tab (restore as draft from there) | Archived products are gone from the store; the default list is what is on sale or being prepared (Claude, session 8.2) |
+| Archive only in the desktop table (`A-Products`) | Also at the bottom of the product form, so it works from a phone | The mobile cards have no actions besides the star (Claude, session 8.2) |
+| One "description" field (`M-Add`) | Description, how to use, ingredients and warnings in the «الوصف» section; a brand select when brands exist | The store's product page shows all four (session 6.2) |
 
 ## Open points — ask the owner at the start of the session that needs them
 

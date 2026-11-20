@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { LayoutDashboardIcon, PackageIcon, type LucideIcon } from "lucide-react";
+import { LayoutDashboardIcon, PackageIcon, ShoppingBagIcon, type LucideIcon } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 
@@ -10,22 +10,23 @@ import { cn } from "@/utils/cn";
  * كل جلسة من المرحلة 8 بتضيف قسمها هون لما تنبني صفحته (المنتجات، المخزون، الإعدادات).
  */
 type AdminNavItem = {
-  key: "overview" | "orders";
-  href: "/admin" | "/admin/orders";
+  key: "overview" | "orders" | "products";
+  href: "/admin" | "/admin/orders" | "/admin/products";
   icon: LucideIcon;
 };
 
 const ITEMS: readonly AdminNavItem[] = [
   { key: "overview", href: "/admin", icon: LayoutDashboardIcon },
   { key: "orders", href: "/admin/orders", icon: PackageIcon },
+  { key: "products", href: "/admin/products", icon: ShoppingBagIcon },
 ];
 
 function isActive(item: AdminNavItem, pathname: string) {
   return item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
 }
 
-/** صفحة تفاصيل (طلب واحد): بدون تبويبات سفلية، الشريط السفلي للإجراءات */
-const isDetailPage = (pathname: string) => /^\/admin\/orders\/[^/]+/.test(pathname);
+/** صفحة تفاصيل (طلب، فورم منتج): بدون تبويبات سفلية، الشريط السفلي للإجراءات */
+const isDetailPage = (pathname: string) => /^\/admin\/(orders|products)\/[^/]+/.test(pathname);
 
 export function AdminSidebarNav({ badge }: { badge: number }) {
   const t = useTranslations("admin.shell");

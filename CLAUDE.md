@@ -77,7 +77,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder) and orders (list + order page), the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + home placeholder), orders (list + order page) and products (list + new/edit form), the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -97,7 +97,7 @@ src/
 │   │   │   └── login/               # /login — target of the /admin redirect in proxy.ts
 │   │   └── (admin)/admin/           # Admin dashboard — protected by role = admin
 │   │       ├── orders/              # /admin/orders (list, filters in the URL) + /admin/orders/[number]
-│   │       ├── products/
+│   │       ├── products/            # /admin/products (list, filters in the URL) + /new + /[id] (the form)
 │   │       ├── categories/
 │   │       ├── inventory/
 │   │       └── settings/
@@ -151,6 +151,14 @@ src/
 #   auth/components/{login,register,forgot-password,reset-password}-form, auth-shell, keep-next-link,
 #                                    sign-out-button — via lib/auth-client (browser → /api/auth/*)
 │   #   catalog/server/images.ts        — processProductImage (sharp → WebP → R2 public)
+│   #   catalog/{admin, schemas}.ts     — admin list tabs/URL filters, form limits, expiry MM/YYYY, slug (pure);
+│   #                                    productFormSchema (draft/publish), featured/status schemas
+│   #   catalog/server/{admin-products, product-write, admin-actions}.ts — admin list + form reads;
+│   #                                    saveProduct (one transaction: product, translation + reindexSearchText,
+│   #                                    variants, stock via applyStockMovement, expiry batch, images);
+│   #                                    save/upload-image/featured/archive actions + storefront revalidation
+│   #   catalog/compress-product-image.ts — client-side downscale before upload (canvas → JPEG ≤ 1600px)
+│   #   catalog/components/admin-*      — /admin/products (S: A-Products/M-Products), form (M-Add/M-AddFilled/M-AddErrors)
 │   #   catalog/{constants, errors}.ts  — PRODUCT_IMAGE_MAX_BYTES (4MB), ImageError (pure)
 │   #   catalog/server/queries.ts       — getCategoryTree, findCategory, listProducts, getBrand (cached: tags.catalog)
 │   #   catalog/server/search.ts        — searchProducts (/search, pg_trgm), reindexSearchText
@@ -234,6 +242,8 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 
 ### Product images
 - `processProductImage(bytes, productId)`: magic bytes (JPEG/PNG/WebP; PDF rejected), max 4 MB (`PRODUCT_IMAGE_MAX_BYTES` — Vercel's body limit), `.rotate()` by EXIF, fit inside 1600×1600 without enlarging, WebP q80, **no metadata** (EXIF/GPS stripped) → `products/<productId>/<uuid>.webp` on the public bucket → `{ storageKey, width, height }` for `product_images`.
+- The admin form uploads each photo the moment it is picked (`uploadProductImageAction`), before the product is saved: a new product has no id yet, so its photos go to `products/new/<uuid>.webp`. `saveProduct` only accepts keys of that product or `new` (`isOwnImageKey`). A photo removed in the form is deleted from R2 after the save (`after()`); a photo uploaded to a form that is never saved stays orphaned in `products/new/`.
+- **Admin product rules (session 8.2):** draft and publish need the same fields — name, a leaf category (a category with children needs its sub-category), a price per size (the DB requires `category_id` and `price_positive`); publish also needs one photo. The slug comes from the name while the product is a draft and is frozen after the first publish (`uniqueSlug` adds `-2`…). Removing a size sets `isActive = false`. Stock edits in the form send `stockBefore`: a mismatch with the DB → `STOCK_CHANGED`, below reserved → `STOCK_BELOW_RESERVED`. An expiry date (MM/YYYY → last day of the month) records a `stock_batches` row for the stock added in that save (`EXPIRY_NEEDS_STOCK` without added stock). Every product write → `updateTag(tags.catalog)` + `revalidateLocalePath` for the product, its category (and parent), `/products`, `/` and its brand page (`storefrontPaths`).
 - `next/image` `remotePatterns` come from `R2_PUBLIC_URL` via `optionalServerEnv` (empty in CI builds; required at boot in production).
 
 ### Security

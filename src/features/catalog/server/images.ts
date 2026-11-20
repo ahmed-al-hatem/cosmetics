@@ -10,12 +10,13 @@ export type ProcessedImage = { storageKey: string; width: number; height: number
 
 /**
  * صورة منتج ← WebP على الـ bucket العام، والنتيجة بتنحفظ بـ product_images.
+ * `productId` = null: منتج جديد لسا ما انحفظ (اللوحة بترفع الصورة لحظة اختيارها) ← `products/new/…`.
  * النوع من magic bytes بس. `.rotate()` بيطبّق اتجاه الـ EXIF، والناتج بدون أي metadata
  * (sharp ما بينسخ EXIF/GPS/ICC إلا مع withMetadata/keepExif — ما منستدعيهم).
  */
 export async function processProductImage(
   bytes: Uint8Array,
-  productId: number,
+  productId: number | null,
 ): Promise<ProcessedImage> {
   if (bytes.length === 0) throw new ImageError("IMAGE_EMPTY");
   if (bytes.length > PRODUCT_IMAGE_MAX_BYTES) throw new ImageError("IMAGE_TOO_LARGE");
@@ -37,7 +38,7 @@ export async function processProductImage(
     throw new ImageError("IMAGE_INVALID");
   }
 
-  const storageKey = `products/${productId}/${randomUUID()}.webp`;
+  const storageKey = `products/${productId ?? "new"}/${randomUUID()}.webp`;
   await getStorage().put("public", storageKey, output.data, "image/webp");
   return { storageKey, width: output.info.width, height: output.info.height };
 }

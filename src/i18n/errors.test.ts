@@ -9,7 +9,7 @@ import {
 } from "@/features/orders/errors";
 import { RECEIPT_ERROR_CODES } from "@/features/payments/errors";
 import { AUTH_ERROR_CODES } from "@/features/auth/errors";
-import { IMAGE_ERROR_CODES } from "@/features/catalog/errors";
+import { IMAGE_ERROR_CODES, PRODUCT_ERROR_CODES } from "@/features/catalog/errors";
 import { ACCOUNT_ERROR_CODES } from "@/features/account/errors";
 
 /** كل كود ممكن يوصل للواجهة لازم إله رسالة عربية */
@@ -21,6 +21,7 @@ const ALL_CODES = [
   ...RECEIPT_ERROR_CODES,
   ...AUTH_ERROR_CODES,
   ...IMAGE_ERROR_CODES,
+  ...PRODUCT_ERROR_CODES,
   ...ACCOUNT_ERROR_CODES,
 ];
 
