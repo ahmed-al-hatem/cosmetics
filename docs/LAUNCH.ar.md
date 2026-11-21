@@ -21,7 +21,9 @@
 - ما في دومين لسا ← المتجر بيطلع أول شي على `https://sam-kozmetik.vercel.app`؛ خطوات الدومين و Resend والـ DNS بتستنى لتشتريه (الـ DNS رح يكون على Cloudflare).
 - مشروع Vercel `sam-kozmetik` مربوط بـ GitHub (`main`)، Next.js، Node 24، المنطقة `fra1`. حماية Vercel على نسخ المعاينة بس. ما في deploy لسا.
 - Claude حط: `NEXT_PUBLIC_SITE_URL` و `BETTER_AUTH_URL` = رابط vercel.app، وأسماء الـ buckets، ومفاتيح Turnstile التجريبية على Preview.
-- الأسرار بتحطها أنت بلوحة Vercel: خطوة خطوة بـ `docs/LAUNCH-STEPS.ar.md`.
+- الأسرار بتحطها أنت بلوحة Vercel: خطوة خطوة بـ `docs/LAUNCH-STEPS.ar.md`. الصور على الـ buckets الموجودة `cosmetics-public` / `cosmetics-receipts`.
+- **المتجر شغّال من 2026-11-21** (`bc21e5a`): `pnpm launch:site` ← ولا ✗، وتحذير واحد (الـ CSP لسا Report-Only). ما في أخطاء بالسيرفر. ما في Resend لسا (بده دومين) ← ما في إيميل استرجاع كلمة السر لهلق.
+- قبل الخطوة 8: المتصفح سجّل خرق Report-Only واحد بـ `/checkout` (`unsafe-eval`) — لازم نعرف مصدره قبل التفعيل.
 
 ## 1. المحتوى والإعدادات (صاحب المتجر، من `/admin`)
 

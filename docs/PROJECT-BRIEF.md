@@ -51,7 +51,7 @@ Not built:
 - The admin dashboard (placeholder home only).
 - Currency switch, a shipping quote for checkout (shipping is computed only inside `createOrder`).
 
-Nothing is deployed yet.
+Deployed 2026-11-21 on `https://sam-kozmetik.vercel.app` (Vercel project `sam-kozmetik`, no custom domain yet) — see `docs/LAUNCH.md` → Current setup.
 
 ## After deploy
 
