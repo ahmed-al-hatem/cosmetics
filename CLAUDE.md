@@ -32,7 +32,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Spreadsheets | `exceljs` (approved 2026-11-21, session 8.7) | Server only, behind `lib/spreadsheet.ts` (`readFirstSheet`, `writeSheet`) — never imported by client code. Files go to the browser as base64 from a server action (`components/admin/download-file.ts`) |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
 | Email | Resend REST API (direct fetch, approved 2026-11-20, session 7.5) | Password-reset emails only (`lib/email.ts`, `lib/reset-password-email.ts`). No SDK |
-| Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent |
+| Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent. `vercel.json` only pins `regions: ["fra1"]` (a VPS ignores it). Launch steps: `docs/LAUNCH.md` |
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
 
 ## Environment variables
@@ -385,6 +385,8 @@ pnpm test            # vitest — money, inventory and transition logic must hav
 pnpm test:unit       # *.test.ts only (no DB)
 pnpm test:int        # *.int.test.ts against the Neon test branch
 pnpm r2:smoke        # real R2 round trip (put → signed/public GET → delete) — not part of pnpm test
+pnpm launch:ready    # launch readiness: production DB (read-only transaction) + legal texts (DB_TARGET=test for test)
+pnpm launch:site <url> # live site: headers, robots/sitemap, tr/en off, 404s, /admin + cron protection
 ```
 
 ## Working style

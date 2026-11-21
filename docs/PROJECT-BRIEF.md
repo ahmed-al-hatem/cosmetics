@@ -55,6 +55,8 @@ Nothing is deployed yet.
 
 ## After deploy
 
+Step by step in `docs/LAUNCH.md`; `pnpm launch:ready` (production DB + legal texts) and `pnpm launch:site https://<domain>` (the live site) check most of these.
+
 - `rate_limit` keys hold real IPs, not `no-trusted-ip`.
 - Real Turnstile keys (local uses Cloudflare's test keys).
 - `BETTER_AUTH_TRUSTED_ORIGINS` if there is a second domain.

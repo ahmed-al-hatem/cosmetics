@@ -192,6 +192,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 ## Phase 9 — launch
 
 - **Goal:** the store is live and safe.
+- **Runbook:** `docs/LAUNCH.md` (owner/Claude steps in order) + `pnpm launch:ready` / `pnpm launch:site` (2026-11-21: scripts, runbook and the `fra1` region pin are in; the platform steps wait for the owner).
 - **Touches:** Vercel project and env vars, the cron scheduler, DNS, CSP enforcement, the email sending domain (Resend).
 - **Skills:** none.
 - **Manual:** Vercel project, domain and DNS, real Turnstile keys, the Resend DNS records (Claude adds the domain in Resend and lists the records; the owner adds them at the DNS provider), the scheduler, real legal texts and store profile.
