@@ -14,8 +14,8 @@
   |---|---|---|
   | `NEXT_PUBLIC_SITE_URL` | `https://sam-kozmetik.vercel.app` | Production + Preview |
   | `BETTER_AUTH_URL` | `https://sam-kozmetik.vercel.app` | Production + Preview |
-  | `R2_PUBLIC_BUCKET` | `sam-kozmetik-public` | Production + Preview |
-  | `R2_PRIVATE_BUCKET` | `sam-kozmetik-receipts` | Production + Preview |
+  | `R2_PUBLIC_BUCKET` | `cosmetics-public` | Production + Preview |
+  | `R2_PRIVATE_BUCKET` | `cosmetics-receipts` | Production + Preview |
   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`، `TURNSTILE_SECRET_KEY` | مفاتيح الاختبار العامة تبع Cloudflare | Preview بس |
 
 - **Neon**: قاعدة الـ production جاهزة (6/6 migrations)؛ ما في شي ينعمل عليها هلق.
@@ -59,7 +59,8 @@
 ## الخطوة 2 — Cloudflare Turnstile (حماية الطلب ورفع الإشعار من البوتات)
 
 1. افتح https://dash.cloudflare.com وسجّل دخول (حساب مجاني بيكفي).
-2. من القائمة اليسار: **Turnstile** (إذا ما لقيتها، اكتب Turnstile بالبحث فوق).
+2. افتح صفحة Turnstile مباشرة: https://dash.cloudflare.com/?to=/:account/turnstile
+   (بالقائمة الجديدة Turnstile مش تحت **Build** — نزّل بالقائمة لقسم الحماية **Protect & Connect** ← **Application security** ← **Turnstile**، أو اكبس **Ask AI**/البحث فوق واكتب Turnstile.)
 3. **Add widget**.
 4. **Widget name**: `SAM Kozmetik`.
 5. **Hostname management** ← **Add hostnames** ← اكتب `sam-kozmetik.vercel.app` ← **Add**.
@@ -82,8 +83,11 @@
 2. إذا أول مرة: بيطلب تفعيل R2 وإضافة بطاقة دفع. الخطة المجانية بتشمل 10GB تخزين، وهاد بيكفي لـ 500 منتج بزيادة، بس R2 ما بيتفعّل بدون بطاقة.
 
 ### 3.2 الـ bucket العام (صور المنتجات)
+
+> عندك الـ bucketين من قبل: `cosmetics-public` و `cosmetics-receipts` — Vercel صار عليهم. ما تعمل جداد: تخطّى «Create bucket» وكمّل من الخطوة 5 جوّا `cosmetics-public`. بـ `cosmetics-receipts` في ملفات من التجارب (`receipts/`) — ما بتضر، وإذا بدك امسحها.
+
 1. **Create bucket**.
-2. **Bucket name**: `sam-kozmetik-public` (بالضبط هيك — Vercel عليه هالاسم).
+2. **Bucket name**: `cosmetics-public` (بالضبط هيك — Vercel عليه هالاسم).
 3. **Location**: **Automatic**، أو **Location hint** ← **Eastern Europe (EEUR)** (أقرب لتركيا).
 4. **Default Storage Class**: Standard ← **Create bucket**.
 5. جوّا الـ bucket: **Settings** ← قسم **Public access** ← **R2.dev subdomain** ← **Allow Access** ← اكتب `allow` وأكّد.
@@ -92,7 +96,7 @@
 
 ### 3.3 الـ bucket الخاص (إشعارات الحوالة)
 1. ارجع لـ **R2 Object Storage** ← **Create bucket**.
-2. **Bucket name**: `sam-kozmetik-receipts` (بالضبط).
+2. **Bucket name**: `cosmetics-receipts` (بالضبط).
 3. نفس الـ Location ← **Create bucket**.
 4. ⚠️ **لا تفعّل** Public access لهالـ bucket أبداً. فيه صور إشعارات الزبائن، واللوحة بتفتحها بروابط مؤقتة لـ 5 دقايق.
 
@@ -105,7 +109,7 @@
 2. **Create API token** (من نوع **User API Token** أو **Account API Token**، الاتنين بيمشوا).
 3. **Token name**: `sam-kozmetik-vercel`.
 4. **Permissions**: **Object Read & Write**.
-5. **Specify bucket(s)** ← **Apply to specific buckets only** ← اختار `sam-kozmetik-public` و `sam-kozmetik-receipts`.
+5. **Specify bucket(s)** ← **Apply to specific buckets only** ← اختار `cosmetics-public` و `cosmetics-receipts`.
 6. **TTL**: **Forever** ← **Create API Token**.
 7. بتطلع قيم **مرة وحدة بس** — انسخهم فوراً:
    - **Access Key ID** ← على Vercel: `R2_ACCESS_KEY_ID`، Production + Preview، ✅ Sensitive.

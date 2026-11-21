@@ -18,7 +18,7 @@ State on 2026-11-21 (`pnpm launch:ready` on production): 6/6 migrations, one adm
 
 - No domain yet → the store launches first on `https://sam-kozmetik.vercel.app`; the domain, Resend and DNS steps wait until the owner buys it (DNS will be on Cloudflare).
 - Vercel project `sam-kozmetik` (`prj_wF7cUHRjKlTSDFQv9hrkIpRehuXN`) is linked to GitHub `main`, Next.js, Node 24, functions in `fra1`. Vercel Authentication covers **previews only** (the default, everything except custom domains, would lock `*.vercel.app`). No deployment yet.
-- Set by Claude: `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` = the vercel.app URL, `R2_PUBLIC_BUCKET=sam-kozmetik-public`, `R2_PRIVATE_BUCKET=sam-kozmetik-receipts` (Production + Preview); Cloudflare's public Turnstile test keys on Preview.
+- Set by Claude: `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` = the vercel.app URL, `R2_PUBLIC_BUCKET=cosmetics-public`, `R2_PRIVATE_BUCKET=cosmetics-receipts` (Production + Preview); Cloudflare's public Turnstile test keys on Preview.
 - Secrets are entered by the owner in the Vercel dashboard: step by step (Arabic) in `docs/LAUNCH-STEPS.ar.md`.
 
 ## 1. Content and settings (owner, in `/admin`)
