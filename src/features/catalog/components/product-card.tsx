@@ -25,16 +25,20 @@ export const PRODUCT_IMAGE_SIZES =
  * كرت المنتج — DESIGN.md §6 "Product card"، الشاشة S-List.
  * `action="outline"`: زر بإطار أخضر بدل البرتقالي — "منتجات مشابهة" بصفحة المنتج، حتى يضل
  * البرتقالي لزر الشراء الوحيد بالصفحة (DESIGN.md §1).
+ * `headingLevel`: 3 تحت قسم (h2)، و 2 بالقوائم اللي الكروت فيها مباشرة تحت الـ h1 (ترتيب العناوين).
  */
 export function ProductCard({
   product,
   priority,
   action = "buy",
+  headingLevel = 3,
 }: {
   product: ListProduct;
   priority?: boolean;
   action?: "buy" | "outline";
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const t = useTranslations("catalog.card");
   const href = { pathname: "/products/[slug]", params: { slug: product.slug } } as const;
   const flag = !product.inStock
@@ -51,7 +55,9 @@ export function ProductCard({
           "relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-lg transition-[box-shadow] hover:ring-1 hover:ring-border",
           product.inStock ? "bg-surface" : "bg-disabled",
         )}
-        aria-label={product.name}
+        // نفس رابط الاسم تحته — مكرّر لقارئ الشاشة والكيبورد، فبيضل للماوس واللمس بس
+        tabIndex={-1}
+        aria-hidden="true"
       >
         {product.image ? (
           <Image
@@ -85,11 +91,11 @@ export function ProductCard({
       </Link>
 
       <p className="text-xs text-muted-foreground">{product.categoryName}</p>
-      <h3 className="line-clamp-2 h-10 text-sm leading-5 font-normal text-foreground-soft">
+      <Heading className="line-clamp-2 h-10 text-sm leading-5 font-normal text-foreground-soft">
         <Link href={href} className="group-hover/card:text-foreground hover:underline">
           {product.name}
         </Link>
-      </h3>
+      </Heading>
 
       {/* السعرين بالـ HTML، والظاهر حسب زر العملة (CSS — الصفحة بتضل ●) */}
       <CurrencyOnly currency="TRY">

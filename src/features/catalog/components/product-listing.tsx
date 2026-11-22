@@ -269,7 +269,7 @@ function ProductGrid({ items }: { items: ListProduct[] }) {
       {items.map((product, i) => (
         <li key={product.id} className="flex">
           {/* أول صفّين فوق الطي على الموبايل */}
-          <ProductCard product={product} priority={i < 4} />
+          <ProductCard product={product} priority={i < 4} headingLevel={2} />
         </li>
       ))}
     </ul>
