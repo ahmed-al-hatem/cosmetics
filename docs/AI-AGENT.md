@@ -10,6 +10,8 @@ Status: **plan only**, except the product-form writing assistant (built 2026-11-
 | Product writing assistant | `features/catalog/ai-copy.ts` (pure: prompts, `toPlainText`, `findClaimTerms`), `server/ai-copy.ts`, `server/ai-actions.ts`, `components/admin-product-ai.tsx` | Description / usage: write or improve from the field text; ingredients: reformat the pasted label text only. Admin only (`requireAdmin`), 30 calls / 10 min per admin (`lib/rate-limit.ts`, key `ai:product-copy:<adminId>`), names of brand/category read from the DB by id, plain text out, claim-word warning under the field, undo toast. Nothing is saved until the admin saves the form. |
 | Shared rate limiter | `src/lib/rate-limit.ts` | Fixed window on Better Auth's `rate_limit` table (also used by `/track`). |
 
+Production (2026-11-22): `AI_MODEL=gemini-3.5-flash`, `AI_REASONING_EFFORT=low`, `AI_FALLBACK_MODEL=gemini-3.1-flash-lite` (own quota — 15 RPM / 500 RPD on the free tier — so it is usually free when the main model returns 503 «high demand»).
+
 The provider is expected to be **Gemini** through its OpenAI-compatible endpoint (`AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`). Changing provider = changing the three variables.
 
 ## Principles (every phase)
