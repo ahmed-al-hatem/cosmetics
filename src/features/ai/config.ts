@@ -16,13 +16,15 @@ export const AI_PROVIDERS = [
   { id: "openrouter", baseUrl: "https://openrouter.ai/api/v1" },
 ] as const;
 
-/** اقتراحات بحقل النموذج (datalist) — الأدمن بيقدر يكتب غيرها */
+/**
+ * اقتراحات بحقل النموذج (datalist) — الأدمن بيقدر يكتب غيرها. بدون 2.5: Google رجّعت 404 «no longer
+ * available to new users» لـ gemini-2.5-flash-lite على حساب المتجر (2026-11-22).
+ */
 export const AI_MODEL_SUGGESTIONS = [
   "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
   "gemini-3.5-flash",
   "gemini-3.8-flash",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
 ] as const;
 
 export const AI_LIMITS = {

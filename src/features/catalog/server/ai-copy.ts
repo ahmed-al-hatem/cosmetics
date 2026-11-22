@@ -29,6 +29,7 @@ const FAILURE_CODES: Record<AiRequestError["reason"], AiCopyErrorCode> = {
   failed: "AI_FAILED",
   empty: "AI_FAILED",
   truncated: "AI_INCOMPLETE",
+  model_not_found: "AI_MODEL_NOT_FOUND",
 };
 
 /** «التصنيف الأب › الفرعي» بالعربي، أو null */

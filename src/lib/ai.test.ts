@@ -91,6 +91,15 @@ describe("completeChat", () => {
     expect(cut).toHaveBeenCalledTimes(1);
   });
 
+  it("maps a 404 to model_not_found without retrying", async () => {
+    const missing = vi.fn().mockResolvedValue(reply({ error: { code: 404 } }, 404));
+    vi.stubGlobal("fetch", missing);
+    await expect(call({ fallbackModel: "other" })).rejects.toMatchObject({
+      reason: "model_not_found",
+    });
+    expect(missing).toHaveBeenCalledTimes(1);
+  });
+
   it("maps errors: 401 → failed (no retry), 429/503 → busy, empty → AiRequestError", async () => {
     const bad = vi.fn().mockResolvedValue(reply({}, 401));
     vi.stubGlobal("fetch", bad);

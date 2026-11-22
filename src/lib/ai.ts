@@ -21,7 +21,9 @@ export type AiFailure =
   | "failed"
   | "empty"
   /** الرد وقف عند `max_tokens` (`finish_reason: "length"`) — نص ناقص ما بينفع للحقل */
-  | "truncated";
+  | "truncated"
+  /** 404 — النموذج مش موجود أو مش متاح لهالحساب (Google: «no longer available to new users») */
+  | "model_not_found";
 
 export class AiRequestError extends Error {
   constructor(readonly reason: AiFailure) {
@@ -140,6 +142,7 @@ export async function completeChat({
       log({ ok: false, status: res.status, detail });
       // 429 حد الطلبات، 503 = النموذج مضغوط («high demand») ← «الخدمة مشغولة» للأدمن
       const busy = res.status === 429 || res.status === 503;
+      if (res.status === 404) return { reason: "model_not_found", retryable: false };
       return { reason: busy ? "rate_limited" : "failed", retryable: busy || res.status >= 500 };
     }
 
