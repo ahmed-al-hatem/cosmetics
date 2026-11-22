@@ -20,7 +20,7 @@ A neighbourhood pharmacy-and-beauty shop, online: calm, clean, trustworthy, quic
 
 | Role | Value | Tailwind | Use |
 |---|---|---|---|
-| Brand | `#0F6B5C` | `primary` | Header bar, primary button, active tab, icons in the shipping strip |
+| Brand | `#0F6B5C` | `primary` | Header bar, primary button, active tab, trust-row icons |
 | Brand hover | `#0B5246` | `primary-hover` | Hover/pressed on primary |
 | Brand tint | `#E3F1EE` | `accent` / `success` | Active-tab pill, success banner, "free shipping reached" |
 | Buy | `#F5A000` / text `#2B1700` | `buy` / `buy-foreground` | Add to cart, place order |
@@ -88,9 +88,7 @@ Rules (from `rtl-ui`): `leading-relaxed` for running text, `leading-snug` for he
 
 ```
 ┌──────────────────────────────┐
-│ 🚚 شحن مجاني فوق 1,500 ₺      │  shipping strip — 40px, white, bottom line
-├──────────────────────────────┤
-│ SAM Kozmetik            🛒(2) │  brand bar — 56px, primary, white text, soft shadow
+│ SAM Kozmetik       ₺  👤  🛒(2) │  brand bar — 56px, primary, white text, soft shadow
 ├──────────────────────────────┤
 │                              │
 │            page              │
@@ -100,7 +98,7 @@ Rules (from `rtl-ui`): `leading-relaxed` for running text, `leading-snug` for he
 └──────────────────────────────┘
 ```
 
-- Strip + bar are sticky at the top together.
+- The bar is sticky at the top. The 40px shipping strip above it was removed (owner, 2026-11-22, session 10.2); the currency toggle is one round icon in the bar (shows the current symbol, a tap switches).
 - Bottom tabs: Home, Categories, Cart (red count badge), My orders. Active tab = brand text, 700, tint pill 52×30 behind the icon. **Hidden on the product, cart and checkout pages** — those have a sticky buy bar instead.
 - The footer sits after the page content, above the tab-bar space.
 - Inner pages (product, cart, checkout) replace the wordmark with a back button (flips in LTR) and the page title, as in the canvas — built with those pages.
@@ -111,11 +109,11 @@ Rules (from `rtl-ui`): `leading-relaxed` for running text, `leading-snug` for he
 The canvas is mobile only. On desktop the same identity widens instead of floating a phone column:
 
 - From `md` (768px): the bottom tabs disappear; their links move into the brand bar (wordmark at the start, links in the middle, cart at the end). From `lg` the bar grows to 64px.
-- Content is centred in `max-w-6xl` (1152px) with the gutters above; the shipping strip and brand bar stay full-bleed with their content in the same container.
+- Content is centred in `max-w-6xl` (1152px) with the gutters above; the brand bar stays full-bleed with their content in the same container.
 - Product grids: 2 columns (mobile) → 3 (`md`) → 4 (`lg`) → 5 (`xl`). Horizontal scrollers (categories, featured) become wrapped rows or grids from `md`.
 - Product page from `lg`: gallery and buy box side by side (gallery at the start). Cart and checkout from `lg`: lines/form at the start, summary card sticky at the end.
 - The footer becomes a 3–4 column grid from `md`.
-- Search in the bar on desktop arrives with search (session 6.4); the currency toggle (₺ / $) joins the shipping strip in 6.3.
+- Search in the bar on desktop arrives with search (session 6.4).
 
 ## 5. Radius and elevation
 

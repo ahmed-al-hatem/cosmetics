@@ -1,19 +1,26 @@
 "use client";
 
-import { Suspense, useId, useTransition, type MouseEvent } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, SearchXIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Suspense, useTransition, type MouseEvent, type ReactNode } from "react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SearchXIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { EmptyState } from "@/components/states/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppHref } from "@/i18n/absolute-url";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -41,6 +48,8 @@ type Props = {
   showBrowseAll: boolean;
   /** نتائج البحث: ترتيب "الأقرب" (الافتراضي) فوق ترتيبات القائمة */
   search?: boolean;
+  /** عنوان الصفحة (h1) — بنفس سطر زر الترتيب. بدونه (البحث) السطر فيه العدد */
+  heading?: ReactNode;
 };
 
 /**
@@ -83,6 +92,7 @@ function ListingView({
   chips,
   showBrowseAll,
   search,
+  heading,
   state,
   onSort,
   onInStock,
@@ -96,10 +106,17 @@ function ListingView({
   onClear?: () => void;
 }) {
   const t = useTranslations("catalog");
+  const locale = useLocale();
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
-  const ids = { sort: useId(), stock: useId() };
   const result = applyListing(products, state);
+  const defaults = search ? DEFAULT_SEARCH_STATE : DEFAULT_LIST_STATE;
+  const filtered = state.inStock || state.sort !== defaults.sort;
+  const count = products.length > 0 && (
+    <p aria-live="polite" className="text-caption text-muted-foreground">
+      {t("count", { count: result.total })}
+    </p>
+  );
 
   // التنقل بين التصنيفات: روابط حقيقية (للزحف)، والـ skeleton لو الصفحة الجاية تأخرت
   function onChip(event: MouseEvent<HTMLAnchorElement>, href: AppHref) {
@@ -111,6 +128,53 @@ function ListingView({
 
   return (
     <div className="flex flex-col gap-3">
+      {(heading || products.length > 0) && (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <div className="min-w-0">{heading ?? count}</div>
+          {products.length > 0 && (
+            <DropdownMenu dir={locale === "ar" ? "rtl" : "ltr"}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="neutral"
+                  size="icon"
+                  className="relative size-11 shrink-0"
+                  aria-label={t("sort.menu")}
+                >
+                  <SlidersHorizontalIcon className="size-5" aria-hidden="true" />
+                  {filtered && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full border-2 border-background bg-primary"
+                    />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{t("sort.label")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={state.sort}
+                  onValueChange={(v) => onSort?.(v as ListSort)}
+                >
+                  {(search ? SEARCH_SORTS : LIST_SORTS).map((sort) => (
+                    <DropdownMenuRadioItem key={sort} value={sort}>
+                      {t(`sort.${sort}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={state.inStock}
+                  onCheckedChange={(checked) => onInStock?.(checked === true)}
+                >
+                  {t("inStockOnly")}
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      )}
+
       {chips.length > 1 && (
         <nav aria-label={t("chips.label")} className="-mx-3 md:mx-0">
           <ul className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-3 pb-1 md:flex-wrap md:overflow-visible md:px-0">
@@ -135,43 +199,7 @@ function ListingView({
         </nav>
       )}
 
-      {products.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <label htmlFor={ids.sort} className="text-caption text-muted-foreground">
-              {t("sort.label")}
-            </label>
-            <Select value={state.sort} onValueChange={(v) => onSort?.(v as ListSort)}>
-              <SelectTrigger id={ids.sort} className="h-11 w-auto min-w-44 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(search ? SEARCH_SORTS : LIST_SORTS).map((sort) => (
-                  <SelectItem key={sort} value={sort} className="min-h-11">
-                    {t(`sort.${sort}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex min-h-11 items-center gap-2">
-            <Checkbox
-              id={ids.stock}
-              checked={state.inStock}
-              onCheckedChange={(checked) => onInStock?.(checked === true)}
-            />
-            <label htmlFor={ids.stock} className="cursor-pointer text-sm">
-              {t("inStockOnly")}
-            </label>
-          </div>
-        </div>
-      )}
-
-      {products.length > 0 && (
-        <p aria-live="polite" className="text-caption text-muted-foreground">
-          {t("count", { count: result.total })}
-        </p>
-      )}
+      {heading && count}
 
       <div className="relative" aria-busy={navigating || undefined}>
         {result.total > 0 ? (

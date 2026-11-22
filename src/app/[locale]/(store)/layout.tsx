@@ -7,11 +7,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { CurrencyScript } from "@/components/price/currency-script";
 import { Toaster } from "@/components/ui/sonner";
 import { listPublishedPages } from "@/features/content/server/pages";
-import {
-  getCurrencyDefaultOther,
-  getFreeShippingThresholdTry,
-  getStoreProfile,
-} from "@/features/settings/server/settings";
+import { getCurrencyDefaultOther, getStoreProfile } from "@/features/settings/server/settings";
 import { initLocale } from "@/i18n/locale";
 
 /**
@@ -26,10 +22,9 @@ export default async function StoreLayout({
   params: Promise<{ locale: string }>;
 }) {
   const locale = await initLocale(params);
-  const [t, profile, freeShippingThresholdTry, currencyDefaultOther, pages] = await Promise.all([
+  const [t, profile, currencyDefaultOther, pages] = await Promise.all([
     getTranslations("site"),
     getStoreProfile(),
-    getFreeShippingThresholdTry(),
     getCurrencyDefaultOther(),
     listPublishedPages(locale),
   ]);
@@ -46,11 +41,7 @@ export default async function StoreLayout({
       >
         {t("skipToContent")}
       </a>
-      <SiteHeader
-        storeName={storeName}
-        freeShippingThresholdTry={freeShippingThresholdTry}
-        defaultCurrencyOther={currencyDefaultOther}
-      />
+      <SiteHeader storeName={storeName} defaultCurrencyOther={currencyDefaultOther} />
       <div id="main" className="flex flex-1 flex-col">
         {/* حالة الفلاتر بالرابط (القوائم). الـ adapter ما بيقرأ الرابط بنفسه، فالصفحات بتضل ● */}
         <NuqsAdapter>{children}</NuqsAdapter>

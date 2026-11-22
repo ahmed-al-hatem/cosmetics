@@ -81,9 +81,12 @@ export async function CatalogPage({
         </nav>
       )}
 
-      <h1 className="text-title leading-snug font-bold">{title}</h1>
-
-      <ProductListing products={products} chips={chips} showBrowseAll={showBrowseAll} />
+      <ProductListing
+        products={products}
+        chips={chips}
+        showBrowseAll={showBrowseAll}
+        heading={<h1 className="text-title leading-snug font-bold">{title}</h1>}
+      />
     </main>
   );
 }

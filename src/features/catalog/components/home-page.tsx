@@ -217,18 +217,17 @@ async function TrustStrip({ purchase }: { purchase: HomePageData["purchase"] }) 
   ];
 
   return (
-    <section aria-label={t("label")} className="mx-3 rounded-lg bg-surface p-3 md:mx-4 lg:mx-6">
-      <ul className="flex flex-col gap-2 md:grid md:grid-cols-3">
+    // سطر واحد بخطوط فاصلة (بدون لوحة رمادي وكروت جوّاتها) — 3 أعمدة من md
+    <section aria-label={t("label")} className="mx-3 border-y border-border md:mx-4 lg:mx-6">
+      <ul className="flex flex-col divide-y divide-border md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
         {rows.map(({ key, icon: Icon, text }) => (
           <li
             key={key}
-            className="flex min-h-12 items-center gap-2.5 rounded-lg bg-background px-3 py-2 text-sm leading-relaxed"
+            className="flex min-h-16 items-center gap-3 py-3 text-sm leading-relaxed md:px-4 md:first:ps-0 md:last:pe-0"
           >
-            <Icon
-              className="size-[22px] shrink-0 text-primary"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+              <Icon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+            </span>
             {text}
           </li>
         ))}
