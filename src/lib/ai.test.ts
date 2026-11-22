@@ -99,6 +99,73 @@ describe("completeChat", () => {
   });
 });
 
+describe("completeChat retry", () => {
+  beforeEach(() => {
+    vi.stubEnv("AI_API_KEY", "test-key");
+    vi.stubEnv("AI_BASE_URL", "https://ai.example.com/v1");
+    vi.stubEnv("AI_MODEL", "test-model");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const ok = () => reply({ choices: [{ message: { content: "نص" }, finish_reason: "stop" }] });
+
+  it("retries once after a stuck request and returns the second reply", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException("t", "TimeoutError"))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const attempts = vi
+      .mocked(console.info)
+      .mock.calls.map((c) => JSON.parse(String(c[0])).attempt);
+    expect(attempts).toEqual([1, 2]);
+  });
+
+  it("retries a 5xx and a 429, but not a 400 or a cut-off reply", async () => {
+    for (const status of [500, 429]) {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(reply({}, status))
+        .mockResolvedValueOnce(ok());
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    }
+    const bad = vi.fn().mockResolvedValue(reply({}, 400));
+    vi.stubGlobal("fetch", bad);
+    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
+      reason: "failed",
+    });
+    expect(bad).toHaveBeenCalledTimes(1);
+    const cut = vi
+      .fn()
+      .mockResolvedValue(
+        reply({ choices: [{ message: { content: "نص" }, finish_reason: "length" }] }),
+      );
+    vi.stubGlobal("fetch", cut);
+    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
+      reason: "truncated",
+    });
+    expect(cut).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after two failed attempts with the last reason", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError"));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("isAiConfigured", () => {
   afterEach(() => vi.unstubAllEnvs());
 
