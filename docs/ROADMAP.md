@@ -227,7 +227,9 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Ask first:** the URL of a new page — top level `/<slug>` (shares the space with category slugs, so both sides must check collisions) or a prefix such as `/صفحات/<slug>`; whether pages need a revision history.
 - **Done when:** editing a legal text in the dashboard shows on the live page within seconds without a redeploy; a disabled page is a real 404 and leaves the sitemap; checkout consent links can't be broken; `pnpm launch:ready` checks pages in the DB instead of files.
 
-### 10.2 UI polish
+### 10.2 UI polish (part 1 done — owner sign-off pending)
+- **Done (2026-11-22):** category image upload in `/admin/categories` (root categories only; `uploadCategoryImageAction` → `categories/<uuid>.webp`, the old image deleted from R2 after the save) and image tiles on the home (square, 4 → 6 columns from `md`, first letter when no image); an intro panel when the home banner is off; «وصل حديثاً» (newest in stock, not already featured, max 8); one section header style with «عرض الكل»; product card hover (image zoom, motion-safe); footer brand column (store name + footer text). Owner answers: every storefront screen is in scope; **light only** (no dark theme).
+- **Left:** product page, cart/checkout, header — reviewed, no changes yet; before/after screenshots with real categories/products for the owner; Lighthouse check after deploy.
 - **Goal:** the storefront looks considered, not generic — same identity (`DESIGN.md`), better hierarchy, spacing, imagery and details.
 - **Touches:** a design review of every storefront screen at 375px and 1280px (`design:design-critique`), then focused fixes: home (hero/banner, category tiles with images — category `imageKey` upload is still missing), product cards and page, empty/loading states, micro-interactions, footer. Admin only where it blocks daily work.
 - **Skills:** `rtl-ui`, `seo-page` (public pages stay ●), `frontend-design` only if the owner approves revisiting `DESIGN.md`.
@@ -249,7 +251,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 
 ### Backlog (no session yet)
 - Shipping zones and prices editor in the dashboard (seed values today).
-- Category image upload (`categories.imageKey`) and brand logos.
+- Brand logos (category images done in 10.2).
 - Telegram alerts for low stock and reservations about to expire (owner postponed, 8.5).
 - Carrier tracking-link templates checked with a real tracking number (`features/orders/carriers.ts`).
 - Catalog cache refresh when stock changes through orders (availability may lag up to an hour).

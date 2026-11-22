@@ -33,7 +33,16 @@ vi.mock("next-intl/server", () => ({ getLocale: vi.fn() }));
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: async () => session.current } },
 }));
-vi.mock("@/lib/storage", () => ({ publicUrl: (key: string) => `https://cdn.test/${key}` }));
+const storageDelete = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/storage", () => ({
+  publicUrl: (key: string) => `https://cdn.test/${key}`,
+  getStorage: () => ({ delete: storageDelete }),
+}));
+// `after()` برا request ← بننفّذ الدالة فوراً
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (fn: () => unknown) => void fn(),
+}));
 
 const { updateTag } = await import("next/cache");
 const { revalidateLocalePath } = await import("@/i18n/revalidate");
@@ -43,6 +52,7 @@ const {
   saveBrandAction,
   saveCategoryAction,
   setCategoryActiveAction,
+  uploadCategoryImageAction,
 } = await import("./structure-actions");
 const { findCategory } = await import("./queries");
 const { listAdminCategories } = await import("./structure");
@@ -285,6 +295,53 @@ describe("التصنيفات", () => {
 
     await setCategoryActiveAction({ categoryId: root, active: true });
     expect((await findCategory("ar", slug))?.category.id).toBe(root);
+  });
+});
+
+describe("صورة التصنيف", () => {
+  const key = () => `categories/${randomUUID()}.webp`;
+
+  it("بتنحفظ مع التصنيف وبتطلع بالشجرة؛ تبديلها أو إزالتها بيحذف القديمة من R2", async () => {
+    storageDelete.mockClear();
+    const first = key();
+    const id = await createCategory({ name: `صورة ${suffix}`, imageKey: first });
+    const node = (await listAdminCategories()).find((c) => c.id === id);
+    expect(node).toMatchObject({ imageKey: first, imageUrl: `https://cdn.test/${first}` });
+    expect(storageDelete).not.toHaveBeenCalled();
+
+    const second = key();
+    const replaced = await saveCategoryAction(
+      categoryInput({ id, name: `صورة ${suffix}`, imageKey: second }),
+    );
+    expect(replaced.ok).toBe(true);
+    expect(storageDelete).toHaveBeenLastCalledWith("public", first);
+
+    // نفس الصورة ← ما بينحذف شي
+    storageDelete.mockClear();
+    await saveCategoryAction(categoryInput({ id, name: `صورة ${suffix}`, imageKey: second }));
+    expect(storageDelete).not.toHaveBeenCalled();
+
+    await saveCategoryAction(categoryInput({ id, name: `صورة ${suffix}`, imageKey: "" }));
+    expect(storageDelete).toHaveBeenLastCalledWith("public", second);
+    const [row] = await db
+      .select({ imageKey: categories.imageKey })
+      .from(categories)
+      .where(eq(categories.id, id));
+    expect(row?.imageKey).toBeNull();
+  });
+
+  it("مفتاح مش من الرفع (مسار تاني) بيترفض", async () => {
+    const result = await saveCategoryAction(
+      categoryInput({ name: `غلط ${suffix}`, imageKey: "products/1/x.webp" }),
+    );
+    expect(result).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+  });
+
+  it("الرفع بيرفض غير الأدمن", async () => {
+    await loginAs(customer);
+    const data = new FormData();
+    data.set("file", new File([new Uint8Array([1, 2, 3])], "a.jpg"));
+    expect(await uploadCategoryImageAction(data)).toMatchObject({ ok: false, code: "FORBIDDEN" });
   });
 });
 

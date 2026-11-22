@@ -1,10 +1,11 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { tags } from "@/config/cache-tags";
 import type { AuthErrorCode } from "@/features/auth/errors";
 import { requireAdmin } from "@/features/auth/server/guard";
-import type { BrandErrorCode, CategoryErrorCode } from "@/features/catalog/errors";
+import type { BrandErrorCode, CategoryErrorCode, ImageErrorCode } from "@/features/catalog/errors";
 import {
   brandDeleteSchema,
   brandFormSchema,
@@ -13,7 +14,9 @@ import {
   categoryMoveSchema,
 } from "@/features/catalog/schemas";
 import { revalidateLocalePath } from "@/i18n/revalidate";
+import { getStorage, publicUrl } from "@/lib/storage";
 import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import { processCategoryImage } from "./images";
 import { deleteBrand, moveCategory, saveBrand, saveCategory, setCategoryActive } from "./structure";
 
 /**
@@ -34,6 +37,28 @@ export type SaveCategoryResult = ActionResult<{ id: number }, CategoryCodes>;
 export type CategoryResult = ActionResult<void, CategoryCodes>;
 export type SaveBrandResult = ActionResult<{ id: number }, BrandCodes>;
 export type BrandResult = ActionResult<void, BrandCodes>;
+export type UploadCategoryImageResult = ActionResult<
+  { key: string; url: string },
+  ImageErrorCode | AuthErrorCode | CommonErrorCode
+>;
+
+/**
+ * صورة التصنيف لحظة اختيارها (الواجهة بتصغّرها قبل) ← `categories/<uuid>.webp`. ما بتنربط بالتصنيف
+ * إلا بالحفظ؛ صورة ما انحفظت بتضل يتيمة (متل صور البانر والمنتجات).
+ */
+export async function uploadCategoryImageAction(
+  formData: FormData,
+): Promise<UploadCategoryImageResult> {
+  try {
+    await requireAdmin();
+    const file = formData.get("file");
+    if (!(file instanceof File)) return { ok: false, code: "INVALID_INPUT" };
+    const image = await processCategoryImage(new Uint8Array(await file.arrayBuffer()));
+    return { ok: true, data: { key: image.storageKey, url: publicUrl(image.storageKey) } };
+  } catch (e) {
+    return toActionResult<ImageErrorCode | AuthErrorCode>(e);
+  }
+}
 
 export async function saveCategoryAction(raw: unknown): Promise<SaveCategoryResult> {
   let result: Awaited<ReturnType<typeof saveCategory>>;
@@ -46,6 +71,14 @@ export async function saveCategoryAction(raw: unknown): Promise<SaveCategoryResu
     return toActionResult<CategoryErrorCode | AuthErrorCode>(e);
   }
   revalidateStorefront(result.paths);
+  if (result.removedImageKey) {
+    const key = result.removedImageKey;
+    after(() =>
+      getStorage()
+        .delete("public", key)
+        .catch((e) => console.error("category image delete failed", e)),
+    );
+  }
   return { ok: true, data: { id: result.categoryId } };
 }
 

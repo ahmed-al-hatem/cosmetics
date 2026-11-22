@@ -12,7 +12,15 @@ import { absoluteUrl, type AppHref } from "@/i18n/absolute-url";
 import { publicUrl } from "@/lib/storage";
 import { truncate } from "@/utils/truncate";
 import { bannerView, storeJsonLd } from "../home";
-import { findListedProduct, getCategoryTree, listFeaturedProducts } from "./queries";
+import {
+  findListedProduct,
+  getCategoryTree,
+  listAllProducts,
+  listFeaturedProducts,
+} from "./queries";
+
+/** «وصل حديثاً» بالرئيسية: أحدث المتوفر، بدون اللي ظاهر بالمميزة */
+export const NEW_ARRIVALS_LIMIT = 8;
 
 /**
  * بيانات الرئيسية (●، ISR): البانر (`settings.home_banner`)، التصنيفات، المنتجات المميزة،
@@ -20,10 +28,11 @@ import { findListedProduct, getCategoryTree, listFeaturedProducts } from "./quer
  * (`settings`، `catalog`، `exchange-rate`)، فالرئيسية بتتحدّث لما الأدمن يعدّل.
  */
 export async function loadHomePage(locale: Locale) {
-  const [bannerSetting, tree, featured, purchase, profile, tSite] = await Promise.all([
+  const [bannerSetting, tree, featured, all, purchase, profile, tSite] = await Promise.all([
     getHomeBannerSetting(),
     getCategoryTree(locale),
     listFeaturedProducts(locale),
+    listAllProducts(locale),
     getPurchaseInfo(),
     getStoreProfile(),
     getTranslations("site"),
@@ -45,6 +54,7 @@ export async function loadHomePage(locale: Locale) {
       href: { pathname: "/[category]", params: { category: c.slug } } satisfies AppHref,
     })),
     featured,
+    newArrivals: newArrivals(all, featured),
     purchase,
     jsonLd: storeJsonLd({
       profile,
@@ -58,6 +68,17 @@ export async function loadHomePage(locale: Locale) {
 }
 
 export type HomePageData = Awaited<ReturnType<typeof loadHomePage>>;
+
+function newArrivals<P extends { id: number; inStock: boolean; createdAt: number }>(
+  all: readonly P[],
+  featured: readonly { id: number }[],
+): P[] {
+  const shown = new Set(featured.map((p) => p.id));
+  return all
+    .filter((p) => p.inStock && !shown.has(p.id))
+    .sort((a, b) => b.createdAt - a.createdAt || b.id - a.id)
+    .slice(0, NEW_ARRIVALS_LIMIT);
+}
 
 /** هدف البانر ← رابط داخلي. منتج/تصنيف مش ظاهر بالمتجر ← null (البانر بدون زر) */
 async function bannerHref(locale: Locale, banner: HomeBanner): Promise<AppHref | null> {

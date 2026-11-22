@@ -44,11 +44,11 @@ export function ProductCard({
       : null;
 
   return (
-    <article className="flex w-full flex-col gap-1.5">
+    <article className="group/card flex w-full flex-col gap-1.5">
       <Link
         href={href}
         className={cn(
-          "relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-lg",
+          "relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-lg transition-[box-shadow] hover:ring-1 hover:ring-border",
           product.inStock ? "bg-surface" : "bg-disabled",
         )}
         aria-label={product.name}
@@ -60,7 +60,10 @@ export function ProductCard({
             fill
             sizes={PRODUCT_IMAGE_SIZES}
             priority={priority}
-            className={cn("object-contain p-2", !product.inStock && "opacity-60")}
+            className={cn(
+              "object-contain p-2 transition-transform duration-300 motion-safe:group-hover/card:scale-[1.04]",
+              !product.inStock && "opacity-60",
+            )}
           />
         ) : (
           <PackageIcon
@@ -83,7 +86,7 @@ export function ProductCard({
 
       <p className="text-xs text-muted-foreground">{product.categoryName}</p>
       <h3 className="line-clamp-2 h-10 text-sm leading-5 font-normal text-foreground-soft">
-        <Link href={href} className="hover:underline">
+        <Link href={href} className="group-hover/card:text-foreground hover:underline">
           {product.name}
         </Link>
       </h3>

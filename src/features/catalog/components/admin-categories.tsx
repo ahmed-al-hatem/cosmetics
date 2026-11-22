@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownIcon, ArrowUpIcon, FolderTreeIcon, PlusIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  FolderTreeIcon,
+  ImageIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { EmptyState } from "@/components/states/empty-state";
 import { useToast } from "@/components/states/toast";
 import {
@@ -43,7 +51,9 @@ import {
   moveCategoryAction,
   saveCategoryAction,
   setCategoryActiveAction,
+  uploadCategoryImageAction,
 } from "@/features/catalog/server/structure-actions";
+import { prepareProductImage } from "@/features/catalog/compress-product-image";
 import { useRouter } from "@/i18n/navigation";
 import { slugifyArabic } from "@/utils/arabic";
 import { cn } from "@/utils/cn";
@@ -160,6 +170,18 @@ function CategoryRow({
   return (
     <div className={cn("flex flex-col gap-1.5 p-3", !category.isActive && "bg-muted/50")}>
       <div className="flex items-start gap-2">
+        {parent === null && (
+          <span className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
+            {category.imageUrl ? (
+              <Image src={category.imageUrl} alt="" fill sizes="48px" className="object-cover" />
+            ) : (
+              <ImageIcon
+                className="absolute inset-0 m-auto size-5 text-faint"
+                aria-label={t("noImage")}
+              />
+            )}
+          </span>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-2">
             <span
@@ -334,10 +356,51 @@ function CategoryDialog({
       description: category?.description ?? "",
       metaTitle: category?.metaTitle ?? "",
       metaDescription: category?.metaDescription ?? "",
+      imageKey: category?.imageKey ?? "",
     },
   });
   const { register, handleSubmit, getValues, setValue, setError, formState, control } = form;
-  const [name, slug, parentId] = useWatch({ control, name: ["name", "slug", "parentId"] });
+  const [name, slug, parentId, imageKey] = useWatch({
+    control,
+    name: ["name", "slug", "parentId", "imageKey"],
+  });
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  /** key ← رابط المعاينة (الصورة الحالية + اللي انرفعت بهالنافذة) */
+  const [urls, setUrls] = useState<Record<string, string>>(
+    category?.imageKey && category.imageUrl ? { [category.imageKey]: category.imageUrl } : {},
+  );
+  const imageUrl = imageKey ? (urls[imageKey] ?? null) : null;
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    form.clearErrors("imageKey");
+    try {
+      const prepared = await prepareProductImage(file);
+      if (!prepared.ok) {
+        setError("imageKey", {
+          message:
+            prepared.code === "UNREADABLE" ? t("form.imageUnreadable") : tErrors("IMAGE_TOO_LARGE"),
+        });
+        return;
+      }
+      const data = new FormData();
+      data.set("file", prepared.file);
+      const result = await uploadCategoryImageAction(data);
+      if (!result.ok) {
+        setError("imageKey", { message: tErrors(result.code as never) });
+        return;
+      }
+      setUrls((u) => ({ ...u, [result.data.key]: result.data.url }));
+      setValue("imageKey", result.data.key, { shouldDirty: true });
+    } catch {
+      setError("imageKey", { message: tErrors("UNKNOWN") });
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
   const autoSlug = slugifyArabic(name ?? "");
   const slugChanged = category !== null && slugifyArabic(slug || name) !== category.slug;
 
@@ -449,6 +512,67 @@ function CategoryDialog({
             />
           </AdminField>
 
+          {(parentId === null || parentId === undefined) && (
+            <AdminField
+              id="c-image"
+              label={t("form.image")}
+              hint={t("form.imageHint")}
+              error={msg(formState.errors.imageKey?.message)}
+            >
+              <div className="flex items-center gap-3">
+                <span className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                  {imageUrl ? (
+                    <Image src={imageUrl} alt="" fill sizes="80px" className="object-cover" />
+                  ) : (
+                    <ImageIcon
+                      className="absolute inset-0 m-auto size-6 text-faint"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => upload(e.target.files?.[0])}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    id="c-image"
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    disabled={uploading}
+                    aria-busy={uploading || undefined}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <ImageIcon className="size-5" aria-hidden="true" />
+                    {uploading
+                      ? t("form.imageUploading")
+                      : imageUrl
+                        ? t("form.imageReplace")
+                        : t("form.imagePick")}
+                  </Button>
+                  {imageKey && (
+                    <Button
+                      type="button"
+                      variant="neutral"
+                      size="default"
+                      disabled={uploading}
+                      onClick={() => setValue("imageKey", "", { shouldDirty: true })}
+                    >
+                      <Trash2Icon className="size-5" aria-hidden="true" />
+                      {t("form.imageRemove")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </AdminField>
+          )}
+
           <AdminField
             id="c-description"
             label={t("form.descriptionField")}
@@ -511,7 +635,7 @@ function CategoryDialog({
             <Button
               type="submit"
               size="default"
-              disabled={formState.isSubmitting}
+              disabled={formState.isSubmitting || uploading}
               aria-busy={formState.isSubmitting || undefined}
             >
               {category ? t("form.save") : t("form.create")}

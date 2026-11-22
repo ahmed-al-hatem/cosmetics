@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, eq, isNull, max, ne, sql } from "drizzle-orm";
 import { db, type Executor, type Tx } from "@/db";
+import { publicUrl } from "@/lib/storage";
 import { brands, categories, categoryTranslations, products } from "@/db/schema";
 import { BrandError, CategoryError } from "../errors";
 import type { BrandInput, CategoryInput } from "../schemas";
@@ -27,6 +28,8 @@ export type AdminCategory = {
   metaTitle: string | null;
   metaDescription: string | null;
   isActive: boolean;
+  imageKey: string | null;
+  imageUrl: string | null;
   /** منتجات غير مؤرشفة مربوطة بالتصنيف مباشرة */
   productCount: number;
   children: AdminCategory[];
@@ -46,6 +49,7 @@ export async function listAdminCategories(): Promise<AdminCategory[]> {
       id: categories.id,
       parentId: categories.parentId,
       isActive: categories.isActive,
+      imageKey: categories.imageKey,
       name: categoryTranslations.name,
       slug: categoryTranslations.slug,
       description: categoryTranslations.description,
@@ -64,7 +68,16 @@ export async function listAdminCategories(): Promise<AdminCategory[]> {
     .leftJoin(counts, eq(counts.categoryId, categories.id))
     .orderBy(asc(categories.sortOrder), asc(categories.id));
 
-  const nodes = new Map(rows.map((r) => [r.id, { ...r, children: [] as AdminCategory[] }]));
+  const nodes = new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        ...r,
+        imageUrl: r.imageKey ? publicUrl(r.imageKey) : null,
+        children: [] as AdminCategory[],
+      },
+    ]),
+  );
   const roots: AdminCategory[] = [];
   for (const node of nodes.values()) {
     if (node.parentId === null) roots.push(node);
@@ -137,7 +150,7 @@ export async function categoryPaths(exec: Executor, ids: number[]): Promise<Stor
 
 async function lockCategory(tx: Tx, id: number) {
   const [row] = await tx
-    .select({ id: categories.id, parentId: categories.parentId })
+    .select({ id: categories.id, parentId: categories.parentId, imageKey: categories.imageKey })
     .from(categories)
     .where(eq(categories.id, id))
     .for("update");
@@ -161,10 +174,11 @@ async function nextSortOrder(tx: Tx, parentId: number | null): Promise<number> {
  * إنشاء أو تعديل تصنيف (الترجمة العربية معه). المستويين بالكود (الـ schema ما بيمنع الثالث):
  * الأب لازم يكون مستوى أول، وتصنيف إله أبناء ما بينحط تحت أب. تصنيف فيه منتجات ما بياخد أبناء
  * (المنتج لازم يكون بتصنيف أخير — `checkCategory` بـ `product-write.ts`).
+ * `removedImageKey` = صورة قديمة انشالت أو انبدلت — الـ action بيحذفها من R2 بعد الـ commit.
  */
 export async function saveCategory(
   input: CategoryInput,
-): Promise<{ categoryId: number; paths: StorePath[] }> {
+): Promise<{ categoryId: number; paths: StorePath[]; removedImageKey: string | null }> {
   return db.transaction(async (tx) => {
     const id = input.id ?? null;
     const before = id === null ? null : await lockCategory(tx, id);
@@ -216,7 +230,11 @@ export async function saveCategory(
     if (before === null) {
       const [row] = await tx
         .insert(categories)
-        .values({ parentId: input.parentId, sortOrder: await nextSortOrder(tx, input.parentId) })
+        .values({
+          parentId: input.parentId,
+          imageKey: input.imageKey,
+          sortOrder: await nextSortOrder(tx, input.parentId),
+        })
         .returning({ id: categories.id });
       categoryId = row!.id;
     } else {
@@ -225,6 +243,7 @@ export async function saveCategory(
         .update(categories)
         .set({
           parentId: input.parentId,
+          imageKey: input.imageKey,
           ...(before.parentId !== input.parentId && {
             sortOrder: await nextSortOrder(tx, input.parentId),
           }),
@@ -249,7 +268,12 @@ export async function saveCategory(
       });
 
     const pathsAfter = await categoryPaths(tx, [categoryId]);
-    return { categoryId, paths: [...new Set([...pathsBefore, ...pathsAfter])] };
+    const oldKey = before?.imageKey ?? null;
+    return {
+      categoryId,
+      paths: [...new Set([...pathsBefore, ...pathsAfter])],
+      removedImageKey: oldKey && oldKey !== input.imageKey ? oldKey : null,
+    };
   });
 }
 

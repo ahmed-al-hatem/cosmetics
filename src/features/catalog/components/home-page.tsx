@@ -1,11 +1,20 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { ClockIcon, CreditCardIcon, SparklesIcon, TruckIcon, type LucideIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  ClockIcon,
+  CreditCardIcon,
+  TruckIcon,
+  type LucideIcon,
+} from "lucide-react";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { PromoBanner } from "@/components/promo/promo-banner";
 import { JsonLd } from "@/components/seo/json-ld";
+import { buttonVariants } from "@/components/ui/button";
+import type { AppHref } from "@/i18n/absolute-url";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/utils/cn";
 import { formatTry } from "@/utils/format";
 import type { HomePageData } from "../server/home-page";
 import { ProductCard } from "./product-card";
@@ -26,29 +35,40 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
       <h1 className="sr-only">{t("heading", { store: data.storeName })}</h1>
 
       <SearchForm locale={locale} id="q-home" className="mx-3 md:mx-4 lg:mx-6" />
-      {data.banner && (
-        <div className="mx-3 md:mx-4 lg:mx-6">
+      <div className="mx-3 md:mx-4 lg:mx-6">
+        {data.banner ? (
           <PromoBanner banner={data.banner} label={t("banner.label")} />
-        </div>
-      )}
+        ) : (
+          <IntroPanel storeName={data.storeName} />
+        )}
+      </div>
 
       {data.categories.length > 0 && (
         <section aria-labelledby="home-categories" className="flex flex-col gap-3">
-          <h2 id="home-categories" className="px-3 text-lg leading-snug font-bold md:px-4 lg:px-6">
-            {t("categories")}
-          </h2>
-          <ul className="relative flex [scrollbar-width:none] gap-3 overflow-x-auto px-3 md:flex-wrap md:overflow-visible md:px-4 lg:px-6">
-            {data.categories.map((c) => (
-              <li key={c.id} className="w-[76px] flex-none md:w-24">
+          <SectionHeader id="home-categories" title={t("categories")} />
+          {/* موبايل: scroller أفقي. من md: شبكة (4 ← 6) */}
+          <ul className="relative flex [scrollbar-width:none] gap-3 overflow-x-auto px-3 md:grid md:grid-cols-4 md:overflow-visible md:px-4 lg:grid-cols-6 lg:px-6">
+            {data.categories.map((c, i) => (
+              <li key={c.id} className="w-[104px] flex-none md:w-auto">
                 <Link
                   href={c.href}
-                  className="group flex flex-col items-center gap-2 text-center text-caption"
+                  className="group flex flex-col gap-2 text-center text-sm leading-snug font-bold"
                 >
-                  <span className="relative flex size-[72px] items-center justify-center overflow-hidden rounded-full bg-accent text-accent-foreground transition-transform group-active:scale-[.96] md:size-20">
+                  <span className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-accent text-accent-foreground transition-transform group-active:scale-[.97]">
                     {c.imageUrl ? (
-                      <Image src={c.imageUrl} alt="" fill sizes="80px" className="object-cover" />
+                      <Image
+                        src={c.imageUrl}
+                        alt=""
+                        fill
+                        sizes="(max-width: 767px) 104px, (max-width: 1023px) 25vw, 180px"
+                        priority={!data.banner && i < 3}
+                        className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                      />
                     ) : (
-                      <SparklesIcon className="size-[30px]" strokeWidth={1.5} aria-hidden="true" />
+                      // بدون صورة: أول حرف من الاسم (أوضح من أيقونة وحدة لكل المربعات)
+                      <span aria-hidden="true" className="text-[34px] leading-none font-bold">
+                        {Array.from(c.name.trim())[0]}
+                      </span>
                     )}
                   </span>
                   <span className="line-clamp-2 group-hover:underline">{c.name}</span>
@@ -61,17 +81,11 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
 
       {data.featured.length > 0 && (
         <section aria-labelledby="home-featured" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between px-3 md:px-4 lg:px-6">
-            <h2 id="home-featured" className="text-lg leading-snug font-bold">
-              {t("featured")}
-            </h2>
-            <Link
-              href="/products"
-              className="flex min-h-11 items-center text-sm text-link underline underline-offset-4 hover:text-link-hover"
-            >
-              {t("viewAll")}
-            </Link>
-          </div>
+          <SectionHeader
+            id="home-featured"
+            title={t("featured")}
+            more={{ href: "/products", label: t("viewAll") }}
+          />
           {/* relative: الـ sr-only (absolute) جوا الكروت لازم يضل جوا الـ scroller، وإلا بيوسّع الصفحة */}
           <ul className="relative flex [scrollbar-width:none] gap-3 overflow-x-auto px-3 md:grid md:grid-cols-3 md:overflow-visible md:px-4 lg:grid-cols-4 lg:px-6 xl:grid-cols-5">
             {data.featured.map((p, i) => (
@@ -83,8 +97,91 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
         </section>
       )}
 
+      {data.newArrivals.length > 0 && (
+        <section aria-labelledby="home-new" className="flex flex-col gap-3">
+          <SectionHeader
+            id="home-new"
+            title={t("newArrivals")}
+            more={{ href: "/products", label: t("viewAll") }}
+          />
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 px-3 md:grid-cols-3 md:px-4 lg:grid-cols-4 lg:px-6 xl:grid-cols-5">
+            {data.newArrivals.map((p) => (
+              <li key={p.id} className="flex">
+                <ProductCard product={p} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <TrustStrip purchase={data.purchase} />
     </main>
+  );
+}
+
+/** عنوان قسم + «عرض الكل» (اختياري) — نفس الشكل لكل أقسام الرئيسية */
+function SectionHeader({
+  id,
+  title,
+  more,
+}: {
+  id: string;
+  title: string;
+  more?: { href: AppHref; label: string };
+}) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 px-3 md:px-4 lg:px-6">
+      <h2 id={id} className="text-lg leading-snug font-bold md:text-xl">
+        {title}
+      </h2>
+      {more && (
+        <Link
+          href={more.href}
+          className="flex min-h-11 items-center gap-1 text-sm text-link underline-offset-4 hover:text-link-hover hover:underline"
+        >
+          {more.label}
+          <ArrowRightIcon className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/**
+ * بدل البانر لما يكون مطفي: تعريف قصير بالمتجر + زر للمنتجات. لون المتجر الفاتح (accent) بدون
+ * صور ولا تدرّج (DESIGN.md §1) — الزر أخضر لأنه تنقّل مش شراء.
+ */
+async function IntroPanel({ storeName }: { storeName: string }) {
+  const t = await getTranslations("home.intro");
+  return (
+    <section
+      aria-label={t("label")}
+      className="flex flex-col gap-4 rounded-xl bg-accent px-5 py-6 md:flex-row md:items-center md:justify-between md:px-8 md:py-8"
+    >
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-bold text-primary">{storeName}</p>
+        <p className="text-2xl leading-snug font-bold text-foreground md:text-[28px]">
+          {t("title")}
+        </p>
+        <p className="max-w-xl text-sm leading-relaxed text-foreground-soft md:text-base">
+          {t("body")}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/products"
+          className={cn(buttonVariants({ variant: "default", size: "default" }), "md:h-12 md:px-6")}
+        >
+          {t("shop")}
+        </Link>
+        <Link
+          href="/track"
+          className={cn(buttonVariants({ variant: "outline", size: "default" }), "md:h-12")}
+        >
+          {t("track")}
+        </Link>
+      </div>
+    </section>
   );
 }
 

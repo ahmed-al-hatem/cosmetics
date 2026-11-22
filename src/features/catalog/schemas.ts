@@ -214,6 +214,9 @@ function slugFrom(
   return value;
 }
 
+/** صورة التصنيف على الـ bucket العام — من `uploadCategoryImageAction` بس */
+export const CATEGORY_IMAGE_KEY = /^categories\/[0-9a-f-]{36}\.webp$/;
+
 export const categoryFormSchema = z
   .object({
     /** تصنيف موجود (تعديل) */
@@ -226,6 +229,11 @@ export const categoryFormSchema = z
     description: optionalText(2000),
     metaTitle: optionalText(70),
     metaDescription: optionalText(170),
+    /** مربع التصنيف بالرئيسية. فاضي ← بدون صورة */
+    imageKey: z
+      .union([z.literal(""), z.string().regex(CATEGORY_IMAGE_KEY)])
+      .optional()
+      .transform((v) => v || null),
   })
   .transform((c, ctx) => ({ ...c, slug: slugFrom(c, ctx, true) }));
 

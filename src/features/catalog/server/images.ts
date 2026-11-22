@@ -26,6 +26,11 @@ export function processBannerImage(bytes: Uint8Array): Promise<ProcessedImage> {
   return processPublicImage(bytes, "banners");
 }
 
+/** صورة التصنيف (مربعات الرئيسية) ← `categories/<uuid>.webp` */
+export function processCategoryImage(bytes: Uint8Array): Promise<ProcessedImage> {
+  return processPublicImage(bytes, "categories");
+}
+
 /** صورة بالـ bucket العام: ≤ 4MB، JPEG/PNG/WebP، ضمن 1600×1600، WebP q80 بدون metadata */
 async function processPublicImage(bytes: Uint8Array, prefix: string): Promise<ProcessedImage> {
   if (bytes.length === 0) throw new ImageError("IMAGE_EMPTY");

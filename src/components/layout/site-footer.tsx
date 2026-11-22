@@ -42,6 +42,7 @@ export function SiteFooter({
   const address = local(profile.address);
   const hours = local(profile.workingHours);
   const footerText = local(profile.footerText);
+  const storeName = local(profile.name) || t("storeFallback");
   const socials = SOCIAL.filter((key) => profile.social[key]);
   // القانونية المنشورة بترتيبها الثابت، بعدين صفحات المالك بعناوينها
   const published = new Set(pages.filter((p) => p.isLegal).map((p) => p.slug));
@@ -61,7 +62,14 @@ export function SiteFooter({
 
   return (
     <footer className="mt-10 border-t border-border bg-muted">
-      <div className="mx-auto grid max-w-6xl gap-8 px-3 py-8 md:grid-cols-3 md:px-4 lg:px-6">
+      <div className="mx-auto grid max-w-6xl gap-8 px-3 py-8 md:grid-cols-2 md:px-4 lg:grid-cols-4 lg:px-6">
+        <section className="flex flex-col gap-2">
+          <p className="text-lg leading-snug font-bold text-primary">{storeName}</p>
+          <p className="text-sm leading-relaxed text-foreground-soft">
+            {footerText || t("tagline")}
+          </p>
+        </section>
+
         {hasContact && (
           <FooterSection title={t("contact")}>
             <dl className="flex flex-col gap-2">
@@ -153,7 +161,6 @@ export function SiteFooter({
 
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-3 py-4 text-caption text-muted-foreground md:px-4 lg:px-6">
-          {footerText && <p className="leading-relaxed">{footerText}</p>}
           <p>{t("paymentNote")}</p>
         </div>
       </div>
