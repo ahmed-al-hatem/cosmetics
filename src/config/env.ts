@@ -157,6 +157,9 @@ const server = createEnv(
     AI_API_KEY: z.string().min(1).optional(),
     AI_BASE_URL: siteUrl.optional(),
     AI_MODEL: z.string().min(1).optional(),
+    // اختياري: عمق التفكير لنماذج الـ reasoning (Gemini 2.5/3): التفكير بياكل من max_tokens وبيبطّئ
+    // الرد. low للنصوص القصيرة. فاضي ← ما بينبعت (لمزوّد ما بيدعمه)
+    AI_REASONING_EFFORT: z.enum(["none", "minimal", "low", "medium", "high"]).optional(),
   },
   () => process.env,
   { serverOnly: true },

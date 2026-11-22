@@ -27,6 +27,7 @@ const FAILURE_CODES: Record<AiRequestError["reason"], AiCopyErrorCode> = {
   rate_limited: "AI_BUSY",
   failed: "AI_FAILED",
   empty: "AI_FAILED",
+  truncated: "AI_INCOMPLETE",
 };
 
 /** «التصنيف الأب › الفرعي» بالعربي، أو null */

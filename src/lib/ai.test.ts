@@ -15,6 +15,7 @@ describe("completeChat", () => {
     vi.stubEnv("AI_API_KEY", "test-key");
     vi.stubEnv("AI_BASE_URL", "https://ai.example.com/v1/openai/");
     vi.stubEnv("AI_MODEL", "test-model");
+    vi.stubEnv("AI_REASONING_EFFORT", "low");
     vi.spyOn(console, "info").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -35,7 +36,12 @@ describe("completeChat", () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("https://ai.example.com/v1/openai/chat/completions");
     expect(init.headers.authorization).toBe("Bearer test-key");
-    expect(JSON.parse(init.body)).toMatchObject({ model: "test-model", max_tokens: 100, messages });
+    expect(JSON.parse(init.body)).toMatchObject({
+      model: "test-model",
+      max_tokens: 100,
+      messages,
+      reasoning_effort: "low",
+    });
   });
 
   it("logs metadata without the prompt or the reply", async () => {
@@ -61,6 +67,20 @@ describe("completeChat", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ error: "x" }, status)));
     await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
       reason,
+    });
+  });
+
+  it("refuses a reply cut at max_tokens instead of returning half a text", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        reply({
+          choices: [{ message: { content: "ضعي بضع قطرات والنظ" }, finish_reason: "length" }],
+        }),
+      ),
+    );
+    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
+      reason: "truncated",
     });
   });
 

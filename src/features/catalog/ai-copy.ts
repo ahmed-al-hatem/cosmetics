@@ -18,11 +18,14 @@ export const AI_COPY_LIMIT = { max: 30, windowMs: 10 * 60_000 } as const;
 /** ملاحظات الأدمن (نص الحقل الحالي) — سقف الإدخال */
 export const AI_NOTES_MAX = 3000;
 
-/** سقف الرد بالحروف (أقل من حدود الحقول بالـ schema) وبالتوكنز */
+/**
+ * سقف الرد: `chars` للنص بالحقل (أقل من حدود الـ schema)، و `tokens` لـ max_tokens — **مع التفكير**،
+ * فواسع (gemini-3.5-flash صرف ~430 توكن تفكير على سطرين، والرد انقطع عند 450).
+ */
 export const AI_OUTPUT_MAX: Record<AiCopyField, { chars: number; tokens: number }> = {
-  description: { chars: 1200, tokens: 700 },
-  usage: { chars: 800, tokens: 450 },
-  ingredients: { chars: 3000, tokens: 1500 },
+  description: { chars: 1200, tokens: 4096 },
+  usage: { chars: 800, tokens: 4096 },
+  ingredients: { chars: 3000, tokens: 8192 },
 };
 
 export type ProductCopyContext = {

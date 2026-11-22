@@ -77,6 +77,7 @@ export const AI_COPY_ERROR_CODES = [
   "AI_RATE_LIMITED",
   "AI_BUSY",
   "AI_TIMEOUT",
+  "AI_INCOMPLETE",
   "AI_FAILED",
 ] as const;
 export type AiCopyErrorCode = (typeof AI_COPY_ERROR_CODES)[number];

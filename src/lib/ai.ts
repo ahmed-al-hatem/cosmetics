@@ -12,7 +12,14 @@ import { serverEnv } from "@/config/env";
 
 export type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export type AiFailure = "not_configured" | "timeout" | "rate_limited" | "failed" | "empty";
+export type AiFailure =
+  | "not_configured"
+  | "timeout"
+  | "rate_limited"
+  | "failed"
+  | "empty"
+  /** الرد وقف عند `max_tokens` (`finish_reason: "length"`) — نص ناقص ما بينفع للحقل */
+  | "truncated";
 
 export class AiRequestError extends Error {
   constructor(readonly reason: AiFailure) {
@@ -21,7 +28,8 @@ export class AiRequestError extends Error {
   }
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+/** نماذج التفكير (Gemini 3) ممكن تاخد 20–30 ثانية حتى بنص قصير — هامش قبل حد الـ function */
+const DEFAULT_TIMEOUT_MS = 60_000;
 
 export function isAiConfigured(): boolean {
   return Boolean(serverEnv.AI_API_KEY && serverEnv.AI_BASE_URL && serverEnv.AI_MODEL);
@@ -34,7 +42,8 @@ type ChatCompletionResponse = {
 
 /**
  * طلب واحد ← نص الرد. `task` اسم قصير للسجلات (`product.description`).
- * `maxTokens` سقف الرد؛ الرد المقطوع (`finish_reason: "length"`) بيرجع متل ما هو — المستدعي بيقصّه.
+ * `maxTokens` سقف الرد **مع التفكير** (نماذج الـ reasoning بتحسبه منه) — خلّي هامش واسع، الفوترة
+ * على المستعمل بس. رد وقف عند السقف ← `truncated` (ما منرجّع نص ناقص).
  */
 export async function completeChat({
   task,
@@ -53,6 +62,7 @@ export async function completeChat({
   const baseUrl = serverEnv.AI_BASE_URL;
   const model = serverEnv.AI_MODEL;
   if (!apiKey || !baseUrl || !model) throw new AiRequestError("not_configured");
+  const reasoningEffort = serverEnv.AI_REASONING_EFFORT;
 
   const started = Date.now();
   const log = (fields: Record<string, unknown>) =>
@@ -65,7 +75,13 @@ export async function completeChat({
     res = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature }),
+      body: JSON.stringify({
+        model,
+        messages,
+        max_tokens: maxTokens,
+        temperature,
+        ...(reasoningEffort && { reasoning_effort: reasoningEffort }),
+      }),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
@@ -85,12 +101,14 @@ export async function completeChat({
   const data = (await res.json().catch(() => null)) as ChatCompletionResponse | null;
   const choice = data?.choices?.[0];
   const text = choice?.message?.content?.trim() ?? "";
+  const truncated = choice?.finish_reason === "length";
   log({
-    ok: Boolean(text),
+    ok: Boolean(text) && !truncated,
     finish: choice?.finish_reason ?? null,
     inputTokens: data?.usage?.prompt_tokens ?? null,
     outputTokens: data?.usage?.completion_tokens ?? null,
   });
+  if (truncated) throw new AiRequestError("truncated");
   if (!text) throw new AiRequestError("empty");
   return text;
 }
