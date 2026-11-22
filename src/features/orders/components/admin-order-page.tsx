@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { MessageCircleIcon, PhoneIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { clientEnv } from "@/config/env";
 import { addressLines } from "@/features/account/address";
 import type {
@@ -38,6 +39,15 @@ export async function AdminOrderPage({ order, now }: { order: AdminOrderDetail; 
       number: order.orderNumber,
       total: formatTry(order.totalTry),
       deadline: deadline ? t("remind.deadline", { deadline }) : "",
+      url: orderUrl,
+    }),
+  );
+  // المحادثة بتفتح برسالة فيها رقم الطلب ورابطه — الزبون بيعرف عن شو الحكي
+  const contactUrl = waLink(
+    order.customerPhone,
+    t("customer.whatsappMessage", {
+      name: order.customerName,
+      number: order.orderNumber,
       url: orderUrl,
     }),
   );
@@ -83,39 +93,34 @@ export async function AdminOrderPage({ order, now }: { order: AdminOrderDetail; 
       {/* العمود الرئيسي */}
       <div className="flex min-w-0 flex-col gap-3 md:gap-4">
         <Card>
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-col">
-              <h2 className="sr-only">{t("customer.title")}</h2>
-              <span className="truncate text-base font-bold" dir="auto">
-                {order.customerName}
+          <div className="flex min-w-0 flex-col">
+            <h2 className="sr-only">{t("customer.title")}</h2>
+            <span className="truncate text-base font-bold" dir="auto">
+              {order.customerName}
+            </span>
+            <span dir="ltr" className="self-start text-muted-foreground">
+              {formatPhone(order.customerPhone)}
+            </span>
+            {order.customerEmail && (
+              <span dir="ltr" className="self-start text-[13px] text-muted-foreground">
+                {order.customerEmail}
               </span>
-              <span dir="ltr" className="self-start text-muted-foreground">
-                {formatPhone(order.customerPhone)}
-              </span>
-              {order.customerEmail && (
-                <span dir="ltr" className="self-start text-[13px] text-muted-foreground">
-                  {order.customerEmail}
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <a
-                href={`tel:${order.customerPhone}`}
-                aria-label={t("customer.call")}
-                className="flex size-11 items-center justify-center rounded-full border border-input text-primary hover:bg-muted"
-              >
-                <PhoneIcon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+            )}
+          </div>
+          {/* تواصل: أزرار بنص (مش أيقونات لحالها) — واتساب أولاً لأنه القناة الأساسية مع الزبائن */}
+          <div className="flex gap-2">
+            <Button asChild variant="outline" className="flex-1 md:flex-none">
+              <a href={contactUrl} target="_blank" rel="noopener noreferrer">
+                <MessageCircleIcon strokeWidth={1.8} aria-hidden="true" />
+                {t("customer.whatsapp")}
               </a>
-              <a
-                href={waLink(order.customerPhone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("customer.whatsapp")}
-                className="flex size-11 items-center justify-center rounded-full border border-input text-primary hover:bg-muted"
-              >
-                <MessageCircleIcon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+            </Button>
+            <Button asChild variant="outline" className="flex-1 md:flex-none">
+              <a href={`tel:${order.customerPhone}`}>
+                <PhoneIcon strokeWidth={1.8} aria-hidden="true" />
+                {t("customer.call")}
               </a>
-            </div>
+            </Button>
           </div>
           <div className="flex flex-col text-foreground-soft">
             <span dir="auto">{line1}</span>

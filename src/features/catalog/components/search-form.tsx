@@ -40,7 +40,9 @@ export async function SearchForm({
         autoFocus={autoFocus}
         maxLength={SEARCH_QUERY_MAX}
         enterKeyHint="search"
-        dir="auto"
+        // بدون dir="auto": الحقل الفاضي كان ينقرا LTR ← النص يبلّش من اليسار، والـ padding
+        // (pe) ينقلب لليمين والزر (end، اتجاه الصفحة) يضل يسار فوق النص. اتجاه الصفحة بيكفي —
+        // اسم ماركة لاتيني بينعرض صح جوّا سطر RTL
         placeholder={t("placeholder")}
         className="h-12 w-full rounded-full border border-input bg-background ps-4 pe-[52px] text-base placeholder:text-muted-foreground focus-visible:border-ring"
       />

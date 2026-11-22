@@ -57,6 +57,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 import { formatTry } from "@/utils/format";
 import { parseUsdCents, usdCentsToInput, usdCentsToTry } from "@/utils/money";
+import { AiAssist, type AiProductContext } from "./admin-product-ai";
 import { ArchiveButton } from "./admin-product-controls";
 import { ProductPhotos, type Photo } from "./admin-product-photos";
 
@@ -130,12 +131,15 @@ export function AdminProductForm({
   brands,
   rate,
   defaults,
+  aiEnabled,
 }: {
   product: Product | null;
   categories: CategoryOption[];
   brands: BrandOption[];
   rate: string;
   defaults: { lowStockThreshold: number; desi: number };
+  /** مساعد الكتابة (متغيرات `AI_*` موجودة) */
+  aiEnabled: boolean;
 }) {
   const t = useTranslations("admin.product");
   const tList = useTranslations("admin.products");
@@ -190,6 +194,17 @@ export function AdminProductForm({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+
+  const [description, usage, ingredients] = useWatch({
+    control,
+    name: ["description", "usage", "ingredients"],
+  });
+  const aiContext = (): AiProductContext => {
+    const v = form.getValues();
+    return { name: v.name, categoryId: v.categoryId, brandId: v.brandId };
+  };
+  const applyAi = (key: "description" | "usage" | "ingredients") => (text: string) =>
+    setValue(key, text, { shouldDirty: true, shouldValidate: true });
 
   const [name, categoryId, hasVariants, watched, isFeatured, brandId] = useWatch({
     control,
@@ -660,12 +675,26 @@ export function AdminProductForm({
                   error={errorOf("description")}
                   {...register("description")}
                 />
+                <AiAssist
+                  field="description"
+                  value={description ?? ""}
+                  context={aiContext}
+                  enabled={aiEnabled}
+                  onApply={applyAi("description")}
+                />
                 <TextArea
                   id="p-usage"
                   label={t("extras.usage")}
                   rows={2}
                   error={errorOf("usage")}
                   {...register("usage")}
+                />
+                <AiAssist
+                  field="usage"
+                  value={usage ?? ""}
+                  context={aiContext}
+                  enabled={aiEnabled}
+                  onApply={applyAi("usage")}
                 />
                 <TextArea
                   id="p-ingredients"
@@ -675,6 +704,13 @@ export function AdminProductForm({
                   dir="auto"
                   error={errorOf("ingredients")}
                   {...register("ingredients")}
+                />
+                <AiAssist
+                  field="ingredients"
+                  value={ingredients ?? ""}
+                  context={aiContext}
+                  enabled={aiEnabled}
+                  onApply={applyAi("ingredients")}
                 />
                 <TextArea
                   id="p-warnings"

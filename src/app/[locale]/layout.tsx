@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { localeDir } from "@/config/site";
@@ -13,6 +14,12 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
   variable: "--font-arabic",
 });
+
+// المتجر فاتح بس (ما في ثيم غامق بـ DESIGN.md). بدون هالإعلان متصفحات متل Mi Browser و Chrome
+// (Auto Dark Mode) بتغمّق الصفحة لحالها. ثابت (بدون params) ← الصفحات بتضل ●
+export const viewport: Viewport = {
+  colorScheme: "only light",
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

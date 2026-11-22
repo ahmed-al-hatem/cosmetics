@@ -195,6 +195,8 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    /* فاتح بس — بيمنع التغميق التلقائي من المتصفح (مع meta color-scheme بـ [locale]/layout) */
+    color-scheme: only light;
   }
   body {
     @apply bg-background font-sans text-sm leading-relaxed text-foreground;

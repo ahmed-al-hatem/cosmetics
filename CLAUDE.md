@@ -32,6 +32,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Spreadsheets | `exceljs` (approved 2026-11-21, session 8.7) | Server only, behind `lib/spreadsheet.ts` (`readFirstSheet`, `writeSheet`) — never imported by client code. Files go to the browser as base64 from a server action (`components/admin/download-file.ts`) |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
 | Email | Resend REST API (direct fetch, approved 2026-11-20, session 7.5) | Password-reset emails only (`lib/email.ts`, `lib/reset-password-email.ts`). No SDK |
+| AI | Any OpenAI-compatible Chat Completions API by direct fetch (approved 2026-11-22, Gemini expected) | `lib/ai.ts` only (`completeChat`, `isAiConfigured`); env `AI_API_KEY` + `AI_BASE_URL` + `AI_MODEL` (all three or hidden). Admin product-form assistant today; the rest is planned in `docs/AI-AGENT.md`. Storefront text from the model goes through `toPlainText` + `findClaimTerms` (`features/catalog/ai-copy.ts`). No SDK |
 | Hosting | Vercel (fra1) | The code must also run on a plain VPS — don't use any Vercel feature without an equivalent. `vercel.json` only pins `regions: ["fra1"]` (a VPS ignores it). Launch steps: `docs/LAUNCH.md` |
 | Cron | `GET /api/cron/expire-orders` with `Authorization: Bearer $CRON_SECRET` | Any scheduler calls it every 15 min (cron-job.org, crontab, or Vercel Cron on a paid plan). Don't rely on Vercel Cron being available |
 
@@ -41,7 +42,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 - Validation is lazy **per key** and cached: a script or test only needs the vars it actually reads. `src/instrumentation.ts` validates everything at boot, so a bad deploy fails at startup with every bad var listed.
 - Errors name the variable and the reason, never the value.
 - `optionalServerEnv(key)` is only for `next.config.ts` (missing → `undefined`, invalid → error).
-- New var → add it to the shape in `env.ts` + `.env.example`. URLs use `siteUrl` (https, http only for localhost). Optional vars: `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM` (both or neither; missing → no reset email, a server warning only), `BETTER_AUTH_TRUSTED_ORIGINS` (comma list of `siteUrl`, missing → `[]`), `CSP_ENFORCE` (`true`/`false`, missing → false).
+- New var → add it to the shape in `env.ts` + `.env.example`. Optional `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` (all three or the assistant is hidden). URLs use `siteUrl` (https, http only for localhost). Optional vars: `TELEGRAM_BOT_TOKEN`, `RESEND_API_KEY` + `EMAIL_FROM` (both or neither; missing → no reset email, a server warning only), `BETTER_AUTH_TRUSTED_ORIGINS` (comma list of `siteUrl`, missing → `[]`), `CSP_ENFORCE` (`true`/`false`, missing → false).
 
 ## Database & Neon
 

@@ -14,6 +14,7 @@ import {
   CATEGORY_ERROR_CODES,
   IMAGE_ERROR_CODES,
   IMPORT_ERROR_CODES,
+  AI_COPY_ERROR_CODES,
   PRODUCT_ERROR_CODES,
 } from "@/features/catalog/errors";
 import { ACCOUNT_ERROR_CODES } from "@/features/account/errors";
@@ -33,6 +34,7 @@ const ALL_CODES = [
   ...CATEGORY_ERROR_CODES,
   ...BRAND_ERROR_CODES,
   ...IMPORT_ERROR_CODES,
+  ...AI_COPY_ERROR_CODES,
   ...ACCOUNT_ERROR_CODES,
   ...INVENTORY_ERROR_CODES,
   ...SETTINGS_ERROR_CODES,

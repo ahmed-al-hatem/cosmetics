@@ -66,3 +66,19 @@ export const IMPORT_ERROR_CODES = [
 export type ImportErrorCode = (typeof IMPORT_ERROR_CODES)[number];
 
 export class ImportError extends AppError<ImportErrorCode> {}
+
+/**
+ * مساعد الكتابة بفورم المنتج. `AI_NOT_CONFIGURED`: متغيرات `AI_*` ناقصة. `AI_NEEDS_NOTES`: تنسيق
+ * المكونات بده نص بالحقل. `AI_FAILED`: المزوّد رفض/انقطع/رد فاضي (التفاصيل بالسجل بس).
+ */
+export const AI_COPY_ERROR_CODES = [
+  "AI_NOT_CONFIGURED",
+  "AI_NEEDS_NOTES",
+  "AI_RATE_LIMITED",
+  "AI_BUSY",
+  "AI_TIMEOUT",
+  "AI_FAILED",
+] as const;
+export type AiCopyErrorCode = (typeof AI_COPY_ERROR_CODES)[number];
+
+export class AiCopyError extends AppError<AiCopyErrorCode> {}

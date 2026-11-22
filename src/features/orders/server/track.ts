@@ -1,8 +1,8 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { orders, rateLimits } from "@/db/schema";
+import { orders } from "@/db/schema";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { AppError } from "@/utils/app-error";
 import type { TrackErrorCode } from "@/features/orders/errors";
 import { isTrackingToken, TRACK_LIMIT } from "@/features/orders/track";
@@ -10,28 +10,9 @@ import type { TrackOrderInput } from "@/features/orders/schemas";
 
 export class TrackError extends AppError<TrackErrorCode> {}
 
-/**
- * عدّاد محاولات التتبّع لكل IP — بجدول `rate_limit` تبع Better Auth (مشترك بين instances الـ
- * serverless، بدون Redis ولا migration). مفاتيحنا `track:<ip>` وما بتتلاقى مع مفاتيح Better Auth
- * (`<ip>/<path>`). هون `last_request` = بداية النافذة (نافذة ثابتة)، مش آخر طلب.
- * ذرّي: upsert واحد، فطلبين بنفس اللحظة ما بيعدّوا مرة وحدة.
- * @returns true = مسموح (المحاولة انحسبت)
- */
-export async function consumeTrackAttempt(clientIp: string | null, now = Date.now()) {
-  const key = `track:${clientIp ?? "unknown"}`;
-  const expired = sql`"rate_limit"."last_request" <= ${now - TRACK_LIMIT.windowMs}`;
-  const [row] = await db
-    .insert(rateLimits)
-    .values({ id: randomUUID(), key, count: 1, lastRequest: now })
-    .onConflictDoUpdate({
-      target: rateLimits.key,
-      set: {
-        count: sql`case when ${expired} then 1 else "rate_limit"."count" + 1 end`,
-        lastRequest: sql`case when ${expired} then ${now} else "rate_limit"."last_request" end`,
-      },
-    })
-    .returning({ count: rateLimits.count });
-  return row!.count <= TRACK_LIMIT.max;
+/** محاولات التتبّع لكل IP (`track:<ip>`) — `lib/rate-limit.ts`. @returns true = مسموح */
+export function consumeTrackAttempt(clientIp: string | null, now = Date.now()) {
+  return consumeRateLimit(`track:${clientIp ?? "unknown"}`, TRACK_LIMIT, now);
 }
 
 /**

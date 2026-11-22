@@ -197,3 +197,34 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Skills:** none.
 - **Manual:** Vercel project, domain and DNS, real Turnstile keys, the Resend DNS records (Claude adds the domain in Resend and lists the records; the owner adds them at the DNS provider), the scheduler, real legal texts and store profile.
 - **Done when:** every item under "After deploy" in `docs/PROJECT-BRIEF.md` is ticked; a real test order goes through each payment method; Turkish and English stay off until their translations exist.
+
+## Phase 10 — after launch (owner's list, 2026-11-22)
+
+Done in the session that planned this phase: the home search field (RTL icon overlap), labelled WhatsApp / call buttons on the admin order page, light mode only (`color-scheme: only light`). The AI writing assistant for the product form is item 10.3.
+
+### 10.1 Content pages in the dashboard (legal texts and more)
+- **Goal:** the owner publishes, edits, drafts, disables and adds content pages (legal texts first) from `/admin` in Markdown — no redeploy for a text change.
+- **Start from:** the four drafts in `docs/legal-drafts/ar/` (owner reviewed; `[[ ]]` filled) become the first pages.
+- **Touches:**
+  - DB: a `content_pages` table — slug (unique), locale, title, Markdown body, status `draft | published | disabled`, `isLegal` (system page), `updatedBy`, timestamps — plus a migration and a seed that imports `content/legal/ar/*.md` (`db-change` skill; production migration only with the owner's approval).
+  - Storefront: the four legal routes and new pages read the DB instead of `content/legal/**` (drop the `outputFileTracingIncludes` entry), keep `parseLegalDoc`'s title/summary rules, ● + ISR, `revalidateLocalePath` + a `tags.contentPages` tag on every admin write; footer links and the sitemap come from published pages; disabled/draft → 404 + out of the sitemap.
+  - Admin: `/admin/pages` list (status tabs) + editor (title, slug, Markdown with live preview using the storefront renderer, save draft / publish / disable / delete for non-system pages), `admin-action` pattern with `updatedBy`.
+  - Guards: `distance-sales` and `kvkk` can't be disabled or deleted while checkout requires consent to them (`<ConsentText>`); a new page's slug must not collide with category slugs, `RESERVED_SLUGS` or routing pathnames.
+- **Skills:** `db-change`, `admin-action`, `seo-page`, `rtl-ui`.
+- **Ask first:** the URL of a new page — top level `/<slug>` (shares the space with category slugs, so both sides must check collisions) or a prefix such as `/صفحات/<slug>`; whether pages need a revision history.
+- **Done when:** editing a legal text in the dashboard shows on the live page within seconds without a redeploy; a disabled page is a real 404 and leaves the sitemap; checkout consent links can't be broken; `pnpm launch:ready` checks pages in the DB instead of files.
+
+### 10.2 UI polish
+- **Goal:** the storefront looks considered, not generic — same identity (`DESIGN.md`), better hierarchy, spacing, imagery and details.
+- **Touches:** a design review of every storefront screen at 375px and 1280px (`design:design-critique`), then focused fixes: home (hero/banner, category tiles with images — category `imageKey` upload is still missing), product cards and page, empty/loading states, micro-interactions, footer. Admin only where it blocks daily work.
+- **Skills:** `rtl-ui`, `seo-page` (public pages stay ●), `frontend-design` only if the owner approves revisiting `DESIGN.md`.
+- **Ask first:** which screens feel weakest to the owner; whether a dark theme with a user toggle is wanted (today the site is light only on purpose).
+- **Done when:** the owner signs off on before/after screenshots; Lighthouse performance/accessibility don't drop; no public page turns ƒ.
+
+### 10.3 AI writing assistant (product form) ✅
+- Built 2026-11-22: description / usage write-or-improve and ingredients reformat on the product form, through `lib/ai.ts` (OpenAI-compatible, Gemini expected; env `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`). Details in `docs/AI-AGENT.md`.
+- **Owner:** set the three variables on Vercel (Production) and redeploy — without them the buttons stay hidden.
+
+### 10.4 AI assistants (dashboard agent, RAG, customer assistant)
+- **Plan:** `docs/AI-AGENT.md` — phases A (admin chat with tools, MCP, RBAC, guardrails, caching, logging), B (RAG on pgvector), C (customer assistant). Plan only; one session per phase.
+- **Ask first:** the open decisions at the end of that file.

@@ -4,6 +4,7 @@ import { AdminProductForm } from "@/features/catalog/components/admin-product-fo
 import { listBrandOptions, listCategoryOptions } from "@/features/catalog/server/admin-products";
 import { getCurrentRate, getSettings } from "@/features/settings/server/settings";
 import { initLocale } from "@/i18n/locale";
+import { isAiConfigured } from "@/lib/ai";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -32,6 +33,7 @@ export default async function AdminNewProductRoute({ params }: Props) {
         lowStockThreshold: settings.inventory.defaultLowStockThreshold,
         desi: settings.shipping.defaultDesi,
       }}
+      aiEnabled={isAiConfigured()}
     />
   );
 }

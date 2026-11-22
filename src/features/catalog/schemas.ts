@@ -9,6 +9,7 @@ import {
   PRODUCT_MAX_VARIANTS,
   parseExpiryMonth,
 } from "./admin";
+import { AI_COPY_FIELDS, AI_NOTES_MAX } from "./ai-copy";
 import { isReservedSlug } from "./slugs";
 
 /**
@@ -258,3 +259,13 @@ export type BrandFormInput = z.input<typeof brandFormSchema>;
 export type BrandInput = z.output<typeof brandFormSchema>;
 
 export const brandDeleteSchema = z.object({ brandId: z.number().int().positive() });
+
+/** مساعد الكتابة بفورم المنتج — الأسماء بتنقرا من الـ DB بالـ ids (ما منثق بأسماء من المتصفح) */
+export const productCopySchema = z.object({
+  field: z.enum(AI_COPY_FIELDS),
+  name: z.string().trim().min(1).max(200),
+  categoryId: z.number().int().positive().nullable(),
+  brandId: z.number().int().positive().nullable(),
+  notes: z.string().max(AI_NOTES_MAX),
+});
+export type ProductCopyInput = z.infer<typeof productCopySchema>;

@@ -152,6 +152,11 @@ const server = createEnv(
     // المرسل من دومين موثّق بـ Resend: "SAM Kozmetik <no-reply@example.com>" أو العنوان لحاله
     EMAIL_FROM: emailSender.optional(),
     CRON_SECRET: z.string().min(16),
+    // اختياري: مساعد الكتابة باللوحة (lib/ai.ts) — أي مزوّد متوافق مع OpenAI Chat Completions
+    // (Gemini: https://generativelanguage.googleapis.com/v1beta/openai). التلاتة سوا، وإلا المساعد مخفي
+    AI_API_KEY: z.string().min(1).optional(),
+    AI_BASE_URL: siteUrl.optional(),
+    AI_MODEL: z.string().min(1).optional(),
   },
   () => process.env,
   { serverOnly: true },
