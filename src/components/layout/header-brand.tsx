@@ -2,7 +2,8 @@
 
 import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useRouteTemplate } from "@/i18n/use-route-template";
 import { cn } from "@/utils/cn";
 import { INNER_PAGES } from "./nav-items";
 
@@ -11,7 +12,8 @@ import { INNER_PAGES } from "./nav-items";
  * (التصميم: "تفاصيل المنتج") — DESIGN.md §4. من md الاسم دايماً (الروابط بالهيدر).
  */
 export function HeaderBrand({ storeName }: { storeName: string }) {
-  const pathname = usePathname();
+  // القالب نفسه بالسيرفر (ISR) والمتصفح — `useRouteTemplate` بيشرح ليش مش `usePathname`
+  const pathname = useRouteTemplate() ?? "";
   const inner = INNER_PAGES[pathname as keyof typeof INNER_PAGES];
 
   return (
