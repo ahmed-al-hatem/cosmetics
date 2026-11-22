@@ -12,6 +12,7 @@ import {
   needsNotes,
   toPlainText,
 } from "../ai-copy";
+import { AppError } from "@/utils/app-error";
 import { AiCopyError, type AiCopyErrorCode } from "../errors";
 import type { ProductCopyInput } from "../schemas";
 
@@ -66,23 +67,56 @@ async function brandLabel(brandId: number | null): Promise<string | null> {
 /**
  * نص حقل واحد بفورم المنتج (الوصف، طريقة الاستخدام، تنسيق المكونات). الأدمن بيراجعه قبل الحفظ —
  * ولا شي بينكتب بالـ DB هون. الترتيب: إعداد ← مدخلات ← حد الأدمن ← النموذج ← تنظيف + فحص ادعاءات.
+ *
+ * سجل واحد لكل كبسة (`ai.product_copy`) بالمدة الكاملة ومراحلها، من بداية الـ action (`startedAt`):
+ * `authMs` الجلسة والصلاحية، `prepMs` حد الأدمن + أسماء التصنيف والماركة (أول طلب بيصحّي Neon)،
+ * `aiMs` النموذج مع المحاولات. `completeChat` بيسجّل كل محاولة لحالها (`ai.request`).
  */
 export async function generateProductCopy(
   input: ProductCopyInput,
   adminId: string,
+  startedAt = Date.now(),
+): Promise<ProductCopyResult> {
+  const timing = { authMs: Date.now() - startedAt, prepMs: 0, aiMs: 0 };
+  let outcome = "ok";
+  try {
+    return await generate(input, adminId, timing);
+  } catch (e) {
+    outcome = e instanceof AppError ? e.code : "UNKNOWN";
+    throw e;
+  } finally {
+    console.info(
+      JSON.stringify({
+        event: "ai.product_copy",
+        field: input.field,
+        ok: outcome === "ok",
+        code: outcome,
+        totalMs: Date.now() - startedAt,
+        ...timing,
+      }),
+    );
+  }
+}
+
+async function generate(
+  input: ProductCopyInput,
+  adminId: string,
+  timing: { prepMs: number; aiMs: number },
 ): Promise<ProductCopyResult> {
   if (!isAiConfigured()) throw new AiCopyError("AI_NOT_CONFIGURED");
   if (needsNotes(input.field) && !input.notes.trim()) throw new AiCopyError("AI_NEEDS_NOTES");
-  if (!(await consumeRateLimit(`ai:product-copy:${adminId}`, AI_COPY_LIMIT))) {
-    throw new AiCopyError("AI_RATE_LIMITED");
-  }
 
-  const [category, brand] = await Promise.all([
+  const prepStarted = Date.now();
+  const [allowed, category, brand] = await Promise.all([
+    consumeRateLimit(`ai:product-copy:${adminId}`, AI_COPY_LIMIT),
     categoryLabel(input.categoryId),
     brandLabel(input.brandId),
   ]);
+  timing.prepMs = Date.now() - prepStarted;
+  if (!allowed) throw new AiCopyError("AI_RATE_LIMITED");
   const max = AI_OUTPUT_MAX[input.field];
 
+  const aiStarted = Date.now();
   let raw: string;
   try {
     raw = await completeChat({
@@ -100,6 +134,8 @@ export async function generateProductCopy(
   } catch (e) {
     if (e instanceof AiRequestError) throw new AiCopyError(FAILURE_CODES[e.reason]);
     throw e;
+  } finally {
+    timing.aiMs = Date.now() - aiStarted;
   }
 
   const text = toPlainText(raw, max.chars);

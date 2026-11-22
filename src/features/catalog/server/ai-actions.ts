@@ -16,11 +16,13 @@ type Codes = AiCopyErrorCode | AuthErrorCode | CommonErrorCode;
 export async function generateProductCopyAction(
   input: unknown,
 ): Promise<ActionResult<ProductCopyResult, Codes>> {
+  // من أول الـ action حتى المدة بالسجل تشمل الجلسة كمان
+  const startedAt = Date.now();
   try {
     const admin = await requireAdmin();
     const parsed = productCopySchema.safeParse(input);
     if (!parsed.success) return toActionResult(parsed.error);
-    return { ok: true, data: await generateProductCopy(parsed.data, admin.id) };
+    return { ok: true, data: await generateProductCopy(parsed.data, admin.id, startedAt) };
   } catch (e) {
     return toActionResult(e);
   }
