@@ -156,6 +156,25 @@ describe("completeChat retry", () => {
     expect(cut).toHaveBeenCalledTimes(1);
   });
 
+  it("sends the retry to AI_FALLBACK_MODEL and reports a 503 as busy", async () => {
+    vi.resetModules();
+    vi.stubEnv("AI_FALLBACK_MODEL", "backup-model");
+    const fresh = await import("./ai");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply({ error: { code: 503 } }, 503))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fresh.completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
+    expect(models).toEqual(["test-model", "backup-model"]);
+
+    fetchMock.mockReset().mockResolvedValue(reply({}, 503));
+    await expect(fresh.completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
+      reason: "rate_limited",
+    });
+  });
+
   it("gives up after two failed attempts with the last reason", async () => {
     const fetchMock = vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError"));
     vi.stubGlobal("fetch", fetchMock);

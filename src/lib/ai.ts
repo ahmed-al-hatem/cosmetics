@@ -29,10 +29,11 @@ export class AiRequestError extends Error {
 }
 
 /**
- * لكل محاولة. Gemini (مع `reasoning_effort: low`) بيرد بـ 1–13 ثانية عادة، بس أحياناً طلب بيعلق
- * (60 ث بدون رد) — فمهلة أقصر + محاولة تانية أحسن من دقيقة انتظار. الأسوأ ≈ 2 × 25 ث + الانتظار.
+ * لكل محاولة. gemini-3.5-flash (مع `reasoning_effort: low`) رد بـ 1–23 ثانية، وأحياناً طلب بيعلق أو
+ * Google بترجّع 503 «high demand» — فمحاولة تانية (على `AI_FALLBACK_MODEL` إذا موجود) أحسن من انتظار
+ * طويل. الأسوأ ≈ 2 × 35 ث + الانتظار، تحت حد الـ function.
  */
-const ATTEMPT_TIMEOUT_MS = 25_000;
+const ATTEMPT_TIMEOUT_MS = 35_000;
 const MAX_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 800;
 
@@ -52,7 +53,8 @@ type AttemptFailure = { reason: AiFailure; retryable: boolean };
  * طلب ← نص الرد. `task` اسم قصير للسجلات (`product.description`).
  * `maxTokens` سقف الرد **مع التفكير** (نماذج الـ reasoning بتحسبه منه) — خلّي هامش واسع، الفوترة
  * على المستعمل بس. رد وقف عند السقف ← `truncated` (ما منرجّع نص ناقص).
- * فشل مؤقت (مهلة `timeoutMs` لكل محاولة، شبكة، 429، 5xx، رد فاضي) ← محاولة تانية بعد انتظار قصير.
+ * فشل مؤقت (مهلة `timeoutMs` لكل محاولة، شبكة، 429، 5xx، رد فاضي) ← محاولة تانية بعد انتظار قصير،
+ * على `AI_FALLBACK_MODEL` إذا محدد (نموذج مضغوط ما بيفيده نفس الطلب مرة تانية).
  */
 export async function completeChat({
   task,
@@ -71,19 +73,21 @@ export async function completeChat({
 }): Promise<string> {
   const apiKey = serverEnv.AI_API_KEY;
   const baseUrl = serverEnv.AI_BASE_URL;
-  const model = serverEnv.AI_MODEL;
-  if (!apiKey || !baseUrl || !model) throw new AiRequestError("not_configured");
+  const primaryModel = serverEnv.AI_MODEL;
+  if (!apiKey || !baseUrl || !primaryModel) throw new AiRequestError("not_configured");
   const reasoningEffort = serverEnv.AI_REASONING_EFFORT;
+  const fallbackModel = serverEnv.AI_FALLBACK_MODEL ?? primaryModel;
   const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
-  const body = JSON.stringify({
-    model,
-    messages,
-    max_tokens: maxTokens,
-    temperature,
-    ...(reasoningEffort && { reasoning_effort: reasoningEffort }),
-  });
 
   async function attempt(n: number): Promise<string | AttemptFailure> {
+    const model = n === 1 ? primaryModel : fallbackModel;
+    const body = JSON.stringify({
+      model,
+      messages,
+      max_tokens: maxTokens,
+      temperature,
+      ...(reasoningEffort && { reasoning_effort: reasoningEffort }),
+    });
     const started = Date.now();
     const log = (fields: Record<string, unknown>) =>
       console.info(
@@ -116,10 +120,9 @@ export async function completeChat({
       // جسم الخطأ للسجل بس (مقصوص) — ممكن يحوي تفاصيل الحساب
       const detail = (await res.text().catch(() => "")).slice(0, 300);
       log({ ok: false, status: res.status, detail });
-      return {
-        reason: res.status === 429 ? "rate_limited" : "failed",
-        retryable: res.status === 429 || res.status >= 500,
-      };
+      // 429 حد الطلبات، 503 = النموذج مضغوط («high demand») ← «الخدمة مشغولة» للأدمن
+      const busy = res.status === 429 || res.status === 503;
+      return { reason: busy ? "rate_limited" : "failed", retryable: busy || res.status >= 500 };
     }
 
     const data = (await res.json().catch(() => null)) as ChatCompletionResponse | null;
