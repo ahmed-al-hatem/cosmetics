@@ -378,7 +378,7 @@ function Summary({
   return (
     <aside
       aria-labelledby="summary-title"
-      className="flex flex-col gap-2 text-sm lg:sticky lg:top-32 lg:rounded-lg lg:border lg:border-border lg:p-4"
+      className="flex flex-col gap-2 text-sm lg:sticky lg:top-20 lg:rounded-lg lg:border lg:border-border lg:p-4"
     >
       <h2 id="summary-title" className="sr-only lg:not-sr-only lg:text-lg lg:font-bold">
         {t("title")}

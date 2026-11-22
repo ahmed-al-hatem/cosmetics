@@ -166,8 +166,9 @@ export function ProductView({
   ];
 
   return (
-    <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-      <div className="lg:sticky lg:top-32">
+    // عمودين من md (التابلت كمان) — قبل كان من lg والصورة بعرض الشاشة كلها على التابلت
+    <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:gap-8">
+      <div className="md:sticky md:top-20">
         <ProductGallery
           images={product.images}
           index={imageIndex}
@@ -178,7 +179,7 @@ export function ProductView({
       </div>
 
       <div className="flex flex-col gap-3.5">
-        <h1 className="text-xl leading-snug font-bold lg:text-title">{product.name}</h1>
+        <h1 className="text-xl leading-snug font-bold md:text-title">{product.name}</h1>
 
         <div className="flex items-center justify-between gap-2">
           <p

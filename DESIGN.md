@@ -111,7 +111,7 @@ The canvas is mobile only. On desktop the same identity widens instead of floati
 - From `md` (768px): the bottom tabs disappear; their links move into the brand bar (wordmark at the start, links in the middle, cart at the end). From `lg` the bar grows to 64px.
 - Content is centred in `max-w-6xl` (1152px) with the gutters above; the brand bar stays full-bleed with their content in the same container.
 - Product grids: 2 columns (mobile) → 3 (`md`) → 4 (`lg`) → 5 (`xl`). Horizontal scrollers (categories, featured) become wrapped rows or grids from `md`.
-- Product page from `lg`: gallery and buy box side by side (gallery at the start). Cart and checkout from `lg`: lines/form at the start, summary card sticky at the end.
+- Product page from `md` (session 10.2; was `lg`): gallery and buy box side by side (gallery at the start, square, sticky under the 64px bar — `top-20`). Cart and checkout from `lg`: lines/form at the start, summary card sticky at the end.
 - The footer becomes a 3–4 column grid from `md`.
 - Search in the bar on desktop arrives with search (session 6.4).
 

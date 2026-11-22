@@ -48,13 +48,11 @@ export async function ProductNotes({ info }: { info: PurchaseInfo }) {
       {rows.map(({ key, icon: Icon, text }) => (
         <li
           key={key}
-          className="flex min-h-12 items-center gap-2.5 border-b border-border py-2 text-sm leading-relaxed last:border-b-0"
+          className="flex min-h-14 items-center gap-3 border-b border-border py-2 text-sm leading-relaxed last:border-b-0"
         >
-          <Icon
-            className="size-[22px] shrink-0 text-primary"
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+            <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
+          </span>
           <span>{text}</span>
         </li>
       ))}

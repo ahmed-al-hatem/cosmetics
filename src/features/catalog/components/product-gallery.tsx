@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/utils/cn";
 import type { ProductImageView } from "../product";
 
-/** الصورة الكبيرة: عرض الشاشة على الموبايل، نص الصفحة تقريباً من lg (DESIGN.md §4) */
-const MAIN_SIZES = "(max-width: 1023px) 100vw, 560px";
+/** الصورة الكبيرة: عرض الشاشة على الموبايل، نص الصفحة من md (DESIGN.md §4) */
+const MAIN_SIZES = "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 560px";
 
 /**
  * معرض صور المنتج — S-Product: صورة كبيرة (16px radius) + مصغّرات 60px + عدّاد.
@@ -35,7 +35,7 @@ export function ProductGallery({
     <div className="flex flex-col gap-2">
       <div
         className={cn(
-          "relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl lg:aspect-square",
+          "relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl md:aspect-square",
           dimmed ? "bg-disabled" : "bg-surface",
         )}
       >

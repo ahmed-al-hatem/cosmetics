@@ -635,7 +635,7 @@ export function CheckoutForm({
 
         <aside
           aria-labelledby={id("summary")}
-          className="flex flex-col gap-4 lg:sticky lg:top-32 lg:rounded-lg lg:border lg:border-border lg:p-4"
+          className="flex flex-col gap-4 lg:sticky lg:top-20 lg:rounded-lg lg:border lg:border-border lg:p-4"
         >
           <Summary
             titleId={id("summary")}
