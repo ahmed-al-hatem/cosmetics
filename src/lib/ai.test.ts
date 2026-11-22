@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AiRequestError, completeChat, isAiConfigured } from "./ai";
+import { AiRequestError, completeChat, type AiConnection } from "./ai";
 
 const messages = [{ role: "user" as const, content: "hi" }];
+
+const connection: AiConnection = {
+  apiKey: "test-key",
+  baseUrl: "https://ai.example.com/v1/openai/",
+  model: "test-model",
+  fallbackModel: null,
+  reasoningEffort: "low",
+  timeoutMs: 1000,
+  attempts: 2,
+};
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -10,21 +20,28 @@ function reply(body: unknown, status = 200) {
   });
 }
 
-describe("completeChat", () => {
-  beforeEach(() => {
-    vi.stubEnv("AI_API_KEY", "test-key");
-    vi.stubEnv("AI_BASE_URL", "https://ai.example.com/v1/openai/");
-    vi.stubEnv("AI_MODEL", "test-model");
-    vi.stubEnv("AI_REASONING_EFFORT", "low");
-    vi.spyOn(console, "info").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
+const ok = () => reply({ choices: [{ message: { content: "نص" }, finish_reason: "stop" }] });
 
-  it("posts an OpenAI-style request and returns the trimmed text", async () => {
+function call(over: Partial<AiConnection> = {}, msgs = messages) {
+  return completeChat({
+    connection: { ...connection, ...over },
+    task: "t",
+    messages: msgs,
+    maxTokens: 100,
+  });
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "info").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("completeChat", () => {
+  it("posts an OpenAI-style request with the connection and returns the trimmed text", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
@@ -32,7 +49,7 @@ describe("completeChat", () => {
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(completeChat({ task: "t", messages, maxTokens: 100 })).resolves.toBe("نص");
+    await expect(call()).resolves.toBe("نص");
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("https://ai.example.com/v1/openai/chat/completions");
     expect(init.headers.authorization).toBe("Bearer test-key");
@@ -44,83 +61,62 @@ describe("completeChat", () => {
     });
   });
 
-  it("logs metadata without the prompt or the reply", async () => {
+  it("leaves reasoning_effort out when the connection has none", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    await call({ reasoningEffort: null });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty("reasoning_effort");
+  });
+
+  it("logs metadata without the prompt, the reply or the key", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(reply({ choices: [{ message: { content: "secret reply" } }] })),
     );
-    await completeChat({
-      task: "t",
-      messages: [{ role: "user", content: "secret prompt" }],
-      maxTokens: 10,
-    });
+    await call({}, [{ role: "user", content: "secret prompt" }]);
     const logged = vi.mocked(console.info).mock.calls.flat().join(" ");
     expect(logged).toContain('"task":"t"');
     expect(logged).not.toContain("secret");
+    expect(logged).not.toContain("test-key");
   });
 
-  it.each([
-    [429, "rate_limited"],
-    [500, "failed"],
-    [401, "failed"],
-  ])("maps HTTP %i to %s", async (status, reason) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ error: "x" }, status)));
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason,
-    });
+  it("refuses a reply cut at max_tokens instead of returning half a text, without retrying", async () => {
+    const cut = vi
+      .fn()
+      .mockResolvedValue(
+        reply({ choices: [{ message: { content: "نص" }, finish_reason: "length" }] }),
+      );
+    vi.stubGlobal("fetch", cut);
+    await expect(call()).rejects.toMatchObject({ reason: "truncated" });
+    expect(cut).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a reply cut at max_tokens instead of returning half a text", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        reply({
-          choices: [{ message: { content: "ضعي بضع قطرات والنظ" }, finish_reason: "length" }],
-        }),
-      ),
-    );
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "truncated",
-    });
-  });
+  it("maps errors: 401 → failed (no retry), 429/503 → busy, empty → AiRequestError", async () => {
+    const bad = vi.fn().mockResolvedValue(reply({}, 401));
+    vi.stubGlobal("fetch", bad);
+    await expect(call()).rejects.toMatchObject({ reason: "failed" });
+    expect(bad).toHaveBeenCalledTimes(1);
 
-  it("maps a timeout and an empty reply", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError")));
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "timeout",
-    });
+    for (const status of [429, 503]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({}, status)));
+      await expect(call()).rejects.toMatchObject({ reason: "rate_limited" });
+    }
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(reply({ choices: [{ message: { content: "" } }] })),
     );
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toBeInstanceOf(
-      AiRequestError,
-    );
+    await expect(call()).rejects.toBeInstanceOf(AiRequestError);
   });
 });
 
 describe("completeChat retry", () => {
-  beforeEach(() => {
-    vi.stubEnv("AI_API_KEY", "test-key");
-    vi.stubEnv("AI_BASE_URL", "https://ai.example.com/v1");
-    vi.stubEnv("AI_MODEL", "test-model");
-    vi.spyOn(console, "info").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  const ok = () => reply({ choices: [{ message: { content: "نص" }, finish_reason: "stop" }] });
-
   it("retries once after a stuck request and returns the second reply", async () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new DOMException("t", "TimeoutError"))
       .mockResolvedValueOnce(ok());
     vi.stubGlobal("fetch", fetchMock);
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
+    await expect(call()).resolves.toBe("نص");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const attempts = vi
       .mocked(console.info)
@@ -128,74 +124,42 @@ describe("completeChat retry", () => {
     expect(attempts).toEqual([1, 2]);
   });
 
-  it("retries a 5xx and a 429, but not a 400 or a cut-off reply", async () => {
-    for (const status of [500, 429]) {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(reply({}, status))
-        .mockResolvedValueOnce(ok());
-      vi.stubGlobal("fetch", fetchMock);
-      await expect(completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    }
-    const bad = vi.fn().mockResolvedValue(reply({}, 400));
-    vi.stubGlobal("fetch", bad);
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "failed",
-    });
-    expect(bad).toHaveBeenCalledTimes(1);
-    const cut = vi
-      .fn()
-      .mockResolvedValue(
-        reply({ choices: [{ message: { content: "نص" }, finish_reason: "length" }] }),
-      );
-    vi.stubGlobal("fetch", cut);
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "truncated",
-    });
-    expect(cut).toHaveBeenCalledTimes(1);
-  });
-
-  it("sends the retry to AI_FALLBACK_MODEL and reports a 503 as busy", async () => {
-    vi.resetModules();
-    vi.stubEnv("AI_FALLBACK_MODEL", "backup-model");
-    const fresh = await import("./ai");
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(reply({ error: { code: 503 } }, 503))
-      .mockResolvedValueOnce(ok());
+  it("sends the retry to the fallback model", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(reply({}, 503)).mockResolvedValueOnce(ok());
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fresh.completeChat({ task: "t", messages, maxTokens: 10 })).resolves.toBe("نص");
+    await expect(call({ fallbackModel: "backup-model" })).resolves.toBe("نص");
     const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
     expect(models).toEqual(["test-model", "backup-model"]);
-
-    fetchMock.mockReset().mockResolvedValue(reply({}, 503));
-    await expect(fresh.completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "rate_limited",
-    });
   });
 
-  it("gives up after two failed attempts with the last reason", async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError"));
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(completeChat({ task: "t", messages, maxTokens: 10 })).rejects.toMatchObject({
-      reason: "timeout",
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+  it("does not retry when attempts is 1, and gives up after two otherwise", async () => {
+    const once = vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError"));
+    vi.stubGlobal("fetch", once);
+    await expect(call({ attempts: 1 })).rejects.toMatchObject({ reason: "timeout" });
+    expect(once).toHaveBeenCalledTimes(1);
+
+    const twice = vi.fn().mockRejectedValue(new DOMException("t", "TimeoutError"));
+    vi.stubGlobal("fetch", twice);
+    await expect(call()).rejects.toMatchObject({ reason: "timeout" });
+    expect(twice).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("isAiConfigured", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it("needs all three variables (an empty one counts as missing)", async () => {
-    // قيم env.ts مكاشة لكل مفتاح — نسخة جديدة من الموديولات
+describe("aiEnvConnection", () => {
+  it("reads the AI_* variables, empty ones as missing", async () => {
     vi.resetModules();
     vi.stubEnv("AI_API_KEY", "k");
     vi.stubEnv("AI_BASE_URL", "https://ai.example.com");
     vi.stubEnv("AI_MODEL", "");
+    vi.stubEnv("AI_FALLBACK_MODEL", "fb");
+    vi.stubEnv("AI_REASONING_EFFORT", "low");
     const fresh = await import("./ai");
-    expect(fresh.isAiConfigured()).toBe(false);
-    expect(isAiConfigured).toBeTypeOf("function");
+    expect(fresh.aiEnvConnection()).toEqual({
+      apiKey: "k",
+      baseUrl: "https://ai.example.com",
+      model: undefined,
+      fallbackModel: "fb",
+      reasoningEffort: "low",
+    });
   });
 });

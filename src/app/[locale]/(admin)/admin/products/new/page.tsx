@@ -4,7 +4,7 @@ import { AdminProductForm } from "@/features/catalog/components/admin-product-fo
 import { listBrandOptions, listCategoryOptions } from "@/features/catalog/server/admin-products";
 import { getCurrentRate, getSettings } from "@/features/settings/server/settings";
 import { initLocale } from "@/i18n/locale";
-import { isAiConfigured } from "@/lib/ai";
+import { getAiRuntime } from "@/features/ai/server/settings";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -33,7 +33,16 @@ export default async function AdminNewProductRoute({ params }: Props) {
         lowStockThreshold: settings.inventory.defaultLowStockThreshold,
         desi: settings.shipping.defaultDesi,
       }}
-      aiEnabled={isAiConfigured()}
+      ai={await aiForForm()}
     />
   );
+}
+
+/** للفورم: تشغيل الزر وكلمات التنبيه بس — الاتصال (فيه المفتاح) ما بيطلع للمتصفح */
+async function aiForForm() {
+  const runtime = await getAiRuntime();
+  return {
+    enabled: runtime.enabled && runtime.connection !== null,
+    blockedTerms: runtime.blockedTerms,
+  };
 }

@@ -1,11 +1,13 @@
 import "server-only";
+import type { ReasoningEffort } from "@/config/ai";
 import { serverEnv } from "@/config/env";
 
 /**
  * Wrapper لأي API متوافق مع OpenAI Chat Completions (Gemini، OpenAI، OpenRouter…) — fetch مباشر
  * بدون SDK (متل Resend وتيليجرام). ما بيعرف شي عن المتجر: الـ prompts والتنظيف بالـ features.
  *
- * - الإعداد: `AI_API_KEY` + `AI_BASE_URL` + `AI_MODEL` (التلاتة سوا)، وإلا `isAiConfigured()` = false.
+ * - الإعداد بيجي كـ `AiConnection` من المستدعي (`features/ai/server/settings.ts`: لوحة الإعدادات أولاً،
+ *   وبعدها متغيرات البيئة `AI_*` عبر `aiEnvConnection()`). الـ lib ما بيقرأ الـ DB.
  * - السجلات: سطر واحد لكل طلب (المهمة، النموذج، المدة، التوكنز) — **بدون** نص الطلب أو الرد.
  * - الأخطاء: `AiRequestError` بسبب عام؛ التفاصيل (status، جسم الخطأ) بالسجل بس، ما بتوصل للمتصفح.
  */
@@ -28,17 +30,38 @@ export class AiRequestError extends Error {
   }
 }
 
+/** كل اللي بيلزم لطلب: مين المزوّد، أي نموذج، وقديش منستنى */
+export type AiConnection = {
+  apiKey: string;
+  /** بدون `/chat/completions` — https */
+  baseUrl: string;
+  model: string;
+  /** نموذج المحاولة التانية؛ null = نفس `model` */
+  fallbackModel: string | null;
+  /** null = ما بينبعت (مزوّد ما بيدعمه) */
+  reasoningEffort: ReasoningEffort | null;
+  /** لكل محاولة */
+  timeoutMs: number;
+  /** 1 = بدون إعادة، 2 = إعادة وحدة تلقائية */
+  attempts: 1 | 2;
+};
+
 /**
- * لكل محاولة. gemini-3.5-flash (مع `reasoning_effort: low`) رد بـ 1–23 ثانية، وأحياناً طلب بيعلق أو
- * Google بترجّع 503 «high demand» — فمحاولة تانية (على `AI_FALLBACK_MODEL` إذا موجود) أحسن من انتظار
- * طويل. الأسوأ ≈ 2 × 35 ث + الانتظار، تحت حد الـ function.
+ * gemini-3.5-flash (مع `reasoning_effort: low`) رد بـ 1–23 ثانية، وأحياناً بيعلق أو بيرجّع 503 «high
+ * demand»؛ flash-lite بـ ~1.5 ث. 35 ث لكل محاولة + إعادة وحدة = الأسوأ ~71 ث، تحت حد الـ function.
  */
-const ATTEMPT_TIMEOUT_MS = 35_000;
-const MAX_ATTEMPTS = 2;
+export const AI_DEFAULT_TIMEOUT_MS = 35_000;
 const RETRY_DELAY_MS = 800;
 
-export function isAiConfigured(): boolean {
-  return Boolean(serverEnv.AI_API_KEY && serverEnv.AI_BASE_URL && serverEnv.AI_MODEL);
+/** القيم من متغيرات البيئة `AI_*` — الاحتياط إذا اللوحة ما فيها قيمة (كل حقل لحاله) */
+export function aiEnvConnection(): Partial<AiConnection> {
+  return {
+    apiKey: serverEnv.AI_API_KEY,
+    baseUrl: serverEnv.AI_BASE_URL,
+    model: serverEnv.AI_MODEL,
+    fallbackModel: serverEnv.AI_FALLBACK_MODEL ?? null,
+    reasoningEffort: serverEnv.AI_REASONING_EFFORT ?? null,
+  };
 }
 
 type ChatCompletionResponse = {
@@ -53,30 +76,25 @@ type AttemptFailure = { reason: AiFailure; retryable: boolean };
  * طلب ← نص الرد. `task` اسم قصير للسجلات (`product.description`).
  * `maxTokens` سقف الرد **مع التفكير** (نماذج الـ reasoning بتحسبه منه) — خلّي هامش واسع، الفوترة
  * على المستعمل بس. رد وقف عند السقف ← `truncated` (ما منرجّع نص ناقص).
- * فشل مؤقت (مهلة `timeoutMs` لكل محاولة، شبكة، 429، 5xx، رد فاضي) ← محاولة تانية بعد انتظار قصير،
- * على `AI_FALLBACK_MODEL` إذا محدد (نموذج مضغوط ما بيفيده نفس الطلب مرة تانية).
+ * فشل مؤقت (مهلة لكل محاولة، شبكة، 429، 5xx، رد فاضي) ← محاولة تانية بعد انتظار قصير (إذا
+ * `attempts = 2`)، على `fallbackModel` إذا محدد (نموذج مضغوط ما بيفيده نفس الطلب مرة تانية).
  */
 export async function completeChat({
+  connection,
   task,
   messages,
   maxTokens,
   temperature = 0.4,
-  timeoutMs = ATTEMPT_TIMEOUT_MS,
-  attempts = MAX_ATTEMPTS,
 }: {
+  connection: AiConnection;
   task: string;
   messages: AiMessage[];
   maxTokens: number;
   temperature?: number;
-  timeoutMs?: number;
-  attempts?: number;
 }): Promise<string> {
-  const apiKey = serverEnv.AI_API_KEY;
-  const baseUrl = serverEnv.AI_BASE_URL;
-  const primaryModel = serverEnv.AI_MODEL;
-  if (!apiKey || !baseUrl || !primaryModel) throw new AiRequestError("not_configured");
-  const reasoningEffort = serverEnv.AI_REASONING_EFFORT;
-  const fallbackModel = serverEnv.AI_FALLBACK_MODEL ?? primaryModel;
+  const { apiKey, baseUrl, reasoningEffort, timeoutMs, attempts } = connection;
+  const primaryModel = connection.model;
+  const fallbackModel = connection.fallbackModel ?? primaryModel;
   const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
 
   async function attempt(n: number): Promise<string | AttemptFailure> {

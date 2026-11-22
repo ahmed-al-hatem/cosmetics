@@ -2,10 +2,10 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { brands, categories, categoryTranslations } from "@/db/schema";
-import { AiRequestError, completeChat, isAiConfigured } from "@/lib/ai";
+import { getAiRuntime } from "@/features/ai/server/settings";
+import { AiRequestError, completeChat } from "@/lib/ai";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import {
-  AI_COPY_LIMIT,
   AI_OUTPUT_MAX,
   buildProductCopyMessages,
   findClaimTerms,
@@ -103,12 +103,18 @@ async function generate(
   adminId: string,
   timing: { prepMs: number; aiMs: number },
 ): Promise<ProductCopyResult> {
-  if (!isAiConfigured()) throw new AiCopyError("AI_NOT_CONFIGURED");
   if (needsNotes(input.field) && !input.notes.trim()) throw new AiCopyError("AI_NEEDS_NOTES");
 
   const prepStarted = Date.now();
+  // إعدادات اللوحة (مكاشة) — الاتصال والتشغيل والتعليمات والحد
+  const runtime = await getAiRuntime();
+  const connection = runtime.connection;
+  if (!runtime.enabled || !connection) throw new AiCopyError("AI_NOT_CONFIGURED");
   const [allowed, category, brand] = await Promise.all([
-    consumeRateLimit(`ai:product-copy:${adminId}`, AI_COPY_LIMIT),
+    consumeRateLimit(`ai:product-copy:${adminId}`, {
+      max: runtime.ratePer10Min,
+      windowMs: 10 * 60_000,
+    }),
     categoryLabel(input.categoryId),
     brandLabel(input.brandId),
   ]);
@@ -120,13 +126,13 @@ async function generate(
   let raw: string;
   try {
     raw = await completeChat({
+      connection,
       task: `product.${input.field}`,
-      messages: buildProductCopyMessages(input.field, {
-        name: input.name,
-        brand,
-        category,
-        notes: input.notes,
-      }),
+      messages: buildProductCopyMessages(
+        input.field,
+        { name: input.name, brand, category, notes: input.notes },
+        runtime.instructions,
+      ),
       maxTokens: max.tokens,
       // المكونات نسخ حرفي — بدون إبداع
       temperature: input.field === "ingredients" ? 0 : 0.5,
@@ -140,5 +146,5 @@ async function generate(
 
   const text = toPlainText(raw, max.chars);
   if (!text) throw new AiCopyError("AI_FAILED");
-  return { text, claims: findClaimTerms(text) };
+  return { text, claims: findClaimTerms(text, runtime.blockedTerms) };
 }

@@ -131,15 +131,15 @@ export function AdminProductForm({
   brands,
   rate,
   defaults,
-  aiEnabled,
+  ai,
 }: {
   product: Product | null;
   categories: CategoryOption[];
   brands: BrandOption[];
   rate: string;
   defaults: { lowStockThreshold: number; desi: number };
-  /** مساعد الكتابة (متغيرات `AI_*` موجودة) */
-  aiEnabled: boolean;
+  /** مساعد الكتابة: مفعّل ومضبوط (لوحة المساعد أو `AI_*`)، وكلمات التنبيه الإضافية */
+  ai: { enabled: boolean; blockedTerms: string[] };
 }) {
   const t = useTranslations("admin.product");
   const tList = useTranslations("admin.products");
@@ -679,7 +679,8 @@ export function AdminProductForm({
                   field="description"
                   value={description ?? ""}
                   context={aiContext}
-                  enabled={aiEnabled}
+                  enabled={ai.enabled}
+                  blockedTerms={ai.blockedTerms}
                   onApply={applyAi("description")}
                 />
                 <TextArea
@@ -693,7 +694,8 @@ export function AdminProductForm({
                   field="usage"
                   value={usage ?? ""}
                   context={aiContext}
-                  enabled={aiEnabled}
+                  enabled={ai.enabled}
+                  blockedTerms={ai.blockedTerms}
                   onApply={applyAi("usage")}
                 />
                 <TextArea
@@ -709,7 +711,8 @@ export function AdminProductForm({
                   field="ingredients"
                   value={ingredients ?? ""}
                   context={aiContext}
-                  enabled={aiEnabled}
+                  enabled={ai.enabled}
+                  blockedTerms={ai.blockedTerms}
                   onApply={applyAi("ingredients")}
                 />
                 <TextArea

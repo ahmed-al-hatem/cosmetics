@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { SettingsNav } from "@/components/admin/settings-nav";
 import { requireAdmin } from "@/features/auth/server/guard";
 import { AdminSettingsPage } from "@/features/settings/components/admin-settings-page";
 import { loadSettingsPage } from "@/features/settings/server/admin-settings";
@@ -23,6 +24,7 @@ export default async function AdminSettingsRoute({ params }: Props) {
   return (
     <>
       <AdminPageHeader title={t("title")} />
+      <SettingsNav current="general" />
       <main>
         <AdminSettingsPage data={data} meId={me.id} now={new Date()} />
       </main>

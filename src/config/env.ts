@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REASONING_EFFORTS } from "./ai";
 
 /**
  * المصدر الوحيد لمتغيرات البيئة. ممنوع `process.env` برا هالملف (ESLint)،
@@ -159,7 +160,7 @@ const server = createEnv(
     AI_MODEL: z.string().min(1).optional(),
     // اختياري: عمق التفكير لنماذج الـ reasoning (Gemini 2.5/3): التفكير بياكل من max_tokens وبيبطّئ
     // الرد. low للنصوص القصيرة. فاضي ← ما بينبعت (لمزوّد ما بيدعمه)
-    AI_REASONING_EFFORT: z.enum(["none", "minimal", "low", "medium", "high"]).optional(),
+    AI_REASONING_EFFORT: z.enum(REASONING_EFFORTS).optional(),
     // اختياري: نموذج المحاولة التانية لما الأساسي يعلق أو يرجّع ضغط (503 «high demand»). فاضي = نفسه
     AI_FALLBACK_MODEL: z.string().min(1).optional(),
   },

@@ -7,4 +7,6 @@ export const tags = {
   settings: "settings",
   exchangeRate: "exchange-rate",
   catalog: "catalog",
+  /** إعدادات المساعد الذكي (`settings.ai`) — منفصل عن `settings` حتى الحفظ ما يجدّد صفحات المتجر */
+  aiSettings: "ai-settings",
 } as const;

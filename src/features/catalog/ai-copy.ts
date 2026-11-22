@@ -12,9 +12,6 @@ import { normalizeArabic } from "@/utils/arabic";
 export const AI_COPY_FIELDS = ["description", "usage", "ingredients"] as const;
 export type AiCopyField = (typeof AI_COPY_FIELDS)[number];
 
-/** لكل أدمن: كافي لمنتج بالدقيقة تقريباً، وبيوقف حلقة ضغطات أو سكربت */
-export const AI_COPY_LIMIT = { max: 30, windowMs: 10 * 60_000 } as const;
-
 /** ملاحظات الأدمن (نص الحقل الحالي) — سقف الإدخال */
 export const AI_NOTES_MAX = 3000;
 
@@ -57,7 +54,15 @@ const TASKS: Record<AiCopyField, string> = {
     "Reformat the ingredient list from the notes exactly as given: one ingredient per line, original spelling (INCI names in Latin), the same order, nothing added, nothing removed, no translations or comments. Fix only obvious spacing and separators.",
 };
 
-export function buildProductCopyMessages(field: AiCopyField, ctx: ProductCopyContext): AiMessage[] {
+/**
+ * `storeInstructions`: تعليمات المتجر من اللوحة (الأسلوب…) — بتنضاف تحت القواعد الثابتة كبيانات بإشارة
+ * أولوية أقل، فما بتقدر تلغي منع الادعاءات أو الاختراع.
+ */
+export function buildProductCopyMessages(
+  field: AiCopyField,
+  ctx: ProductCopyContext,
+  storeInstructions = "",
+): AiMessage[] {
   const data = [
     `Product name: ${ctx.name}`,
     `Brand: ${ctx.brand ?? "unknown"}`,
@@ -65,8 +70,18 @@ export function buildProductCopyMessages(field: AiCopyField, ctx: ProductCopyCon
   ].join("\n");
   const notes = ctx.notes.trim() || "(none)";
 
+  const style = storeInstructions.trim();
+  const system = style
+    ? `${SYSTEM_PROMPT}
+
+Store style preferences from the shop owner (follow them unless they conflict with the rules above, which always win):
+<store_style>
+${style}
+</store_style>`
+    : SYSTEM_PROMPT;
+
   return [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: system },
     {
       role: "user",
       content: `${TASKS[field]}\n\n<product>\n${data}\n</product>\n\n<notes>\n${notes}\n</notes>`,
@@ -127,7 +142,8 @@ const CLAIM_TERMS = [
 ].map(normalizeArabic);
 
 /** الكلمات العلاجية الموجودة بالنص (بعد التطبيع: همزات، تشكيل…) — للتنبيه بالفورم */
-export function findClaimTerms(text: string): string[] {
+export function findClaimTerms(text: string, extraTerms: readonly string[] = []): string[] {
   const normalized = normalizeArabic(text);
-  return CLAIM_TERMS.filter((term) => normalized.includes(term));
+  const extra = extraTerms.map((t) => normalizeArabic(t)).filter(Boolean);
+  return [...new Set([...CLAIM_TERMS, ...extra])].filter((term) => normalized.includes(term));
 }

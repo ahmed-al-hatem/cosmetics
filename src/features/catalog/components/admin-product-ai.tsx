@@ -24,13 +24,16 @@ export function AiAssist({
   value,
   context,
   enabled,
+  blockedTerms,
   onApply,
 }: {
   field: AiCopyField;
   value: string;
   context: () => AiProductContext;
-  /** متغيرات `AI_*` موجودة — بدونها الزر مخفي (التنبيه بيضل) */
+  /** المساعد مفعّل ومضبوط — بدونه الزر مخفي (التنبيه بيضل) */
   enabled: boolean;
+  /** كلمات ممنوعة إضافية من لوحة المساعد */
+  blockedTerms: readonly string[];
   onApply: (text: string) => void;
 }) {
   const t = useTranslations("admin.product.extras.ai");
@@ -38,7 +41,7 @@ export function AiAssist({
   const toast = useToast();
   const [pending, startTransition] = useTransition();
 
-  const claims = field === "ingredients" ? [] : findClaimTerms(value);
+  const claims = field === "ingredients" ? [] : findClaimTerms(value, blockedTerms);
   const hasNotes = value.trim().length > 0;
   const label = needsNotes(field) ? t("format") : hasNotes ? t("improve") : t("write");
 

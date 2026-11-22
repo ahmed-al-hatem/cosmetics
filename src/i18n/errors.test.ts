@@ -20,6 +20,7 @@ import {
 import { ACCOUNT_ERROR_CODES } from "@/features/account/errors";
 import { INVENTORY_ERROR_CODES } from "@/features/inventory/errors";
 import { SETTINGS_ERROR_CODES } from "@/features/settings/errors";
+import { AI_SETTINGS_ERROR_CODES } from "@/features/ai/errors";
 
 /** كل كود ممكن يوصل للواجهة لازم إله رسالة عربية */
 const ALL_CODES = [
@@ -38,6 +39,7 @@ const ALL_CODES = [
   ...ACCOUNT_ERROR_CODES,
   ...INVENTORY_ERROR_CODES,
   ...SETTINGS_ERROR_CODES,
+  ...AI_SETTINGS_ERROR_CODES,
 ];
 
 const errors: Record<string, string> = ar.errors;
