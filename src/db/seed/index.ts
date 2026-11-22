@@ -15,6 +15,7 @@ import {
 import { auth } from "@/lib/auth";
 import { DEFAULT_SETTINGS } from "@/features/settings/server/settings";
 import { DB_TARGET } from "../load-env";
+import { seedContentPages } from "./content-pages";
 import turkey from "./data/turkey.json";
 
 /**
@@ -143,6 +144,8 @@ export async function runSeed() {
 
     await seedSettings(tx);
     console.log(`  settings: ${Object.keys(DEFAULT_SETTINGS).length} keys`);
+
+    console.log(`  content pages: ${await seedContentPages(tx)} added`);
 
     // سعر الصرف الابتدائي — بس إذا الجدول فاضي
     const [anyRate] = await tx.select({ id: exchangeRates.id }).from(exchangeRates).limit(1);

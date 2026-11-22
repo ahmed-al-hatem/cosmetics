@@ -90,6 +90,13 @@ export const stockMovementTypeEnum = pgEnum("stock_movement_type", [
   "order_returned", //   مرتجع
 ]);
 
+/** صفحات المحتوى: مسودة (ما انشرت أبداً) / منشورة / موقوفة (404) */
+export const contentPageStatusEnum = pgEnum("content_page_status", [
+  "draft",
+  "published",
+  "disabled",
+]);
+
 export const shippingModeEnum = pgEnum("shipping_mode", ["table", "flat"]);
 
 /* ═════════════════════════ المستخدمين ═════════════════════════
@@ -713,6 +720,35 @@ export const exchangeRates = pgTable(
     index("exchange_rates_created_idx").on(t.createdAt),
     index("exchange_rates_created_by_idx").on(t.createdBy),
     check("rate_positive", sql`${t.usdToTry} > 0`),
+  ],
+);
+
+/**
+ * صفحات المحتوى (جلسة 10.1): النصوص القانونية (`isLegal` — صفحات نظام بروابط ثابتة) وصفحات
+ * المالك (`/صفحات/<slug>`). `title`/`body` = النسخة المنشورة (Markdown)؛ `draftTitle`/`draftBody`
+ * = تعديل محفوظ ما انشر (null = ما في). صفحة `draft` ما إلها نسخة منشورة: نصها بـ `title`/`body`.
+ */
+export const contentPages = pgTable(
+  "content_pages",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** صفحة نظام: مفتاح الصفحة القانونية (`kvkk`)؛ صفحة المالك: slug عربي (`من-نحن`) */
+    slug: text("slug").notNull(),
+    locale: localeEnum("locale").notNull().default("ar"),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    draftTitle: text("draft_title"),
+    draftBody: text("draft_body"),
+    status: contentPageStatusEnum("status").notNull().default("draft"),
+    isLegal: boolean("is_legal").notNull().default(false),
+    /** آخر نشر */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    updatedBy: text("updated_by").references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("content_pages_locale_slug_uq").on(t.locale, t.slug),
+    index("content_pages_updated_by_idx").on(t.updatedBy),
   ],
 );
 

@@ -1,16 +1,10 @@
-import type { Locale } from "next-intl";
-import { getTranslations } from "next-intl/server";
 import Markdown, { type Components } from "react-markdown";
-import { JsonLd } from "@/components/seo/json-ld";
-import { absoluteUrl } from "@/i18n/absolute-url";
-import { LEGAL_PATHNAMES } from "../legal";
-import type { LegalPageData } from "../server/legal-page";
 
 const LINK = "text-link underline underline-offset-4 hover:text-link-hover";
 
 /**
  * عناصر الـ Markdown بتنسيق DESIGN.md (logical properties بس). الصفحة إلها h1 واحد (العنوان)،
- * فأي `#` تاني بالنص بينزل لـ h2. HTML خام بالملف ما بيتعرض (react-markdown بدون rehype-raw).
+ * فأي `#` تاني بالنص بينزل لـ h2. HTML خام (والتعليقات) ما بيتعرض (`skipHtml`، بدون rehype-raw).
  */
 const COMPONENTS: Components = {
   h1: ({ node: _, ...props }) => <h2 className="mt-4 text-lg leading-snug font-bold" {...props} />,
@@ -48,27 +42,18 @@ const COMPONENTS: Components = {
   },
 };
 
-/** صفحة قانونية — Server component: العنوان، مسار التصفح (JSON-LD)، والنص */
-export async function LegalDocument({ locale, page }: { locale: Locale; page: LegalPageData }) {
-  const t = await getTranslations("catalog.breadcrumb");
-
+/**
+ * نص صفحة محتوى — نفس العرض بالمتجر (server) وبمعاينة محرّر اللوحة (client). ما فيه
+ * `server-only` ولا hooks، فبيشتغل بالجهتين.
+ */
+export function MarkdownBody({ markdown }: { markdown: string }) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-3 pt-4 pb-8 md:px-4 lg:px-6">
-      <JsonLd
-        data={{
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { name: t("home"), item: absoluteUrl(locale, "/") },
-            { name: page.title, item: absoluteUrl(locale, LEGAL_PATHNAMES[page.slug]) },
-          ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
-        }}
-      />
-      <h1 className="text-title leading-snug font-bold">{page.title}</h1>
-      <article className="flex flex-col gap-3 text-sm">
-        <Markdown components={COMPONENTS} skipHtml>
-          {page.body}
-        </Markdown>
-      </article>
-    </main>
+    <article className="flex flex-col gap-3 text-sm">
+      <Markdown components={COMPONENTS} skipHtml>
+        {markdown}
+      </Markdown>
+    </article>
   );
 }
+
+export default MarkdownBody;

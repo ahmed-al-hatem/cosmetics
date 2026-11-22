@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
-import { LegalDocument } from "@/features/settings/components/legal-document";
-import { legalMetadata, loadLegalPage } from "@/features/settings/server/legal-page";
+import { notFound } from "next/navigation";
+import { ContentPage } from "@/features/content/components/content-page";
+import { contentPageMetadata, loadLegalPage } from "@/features/content/server/page-data";
 import { initLocale } from "@/i18n/locale";
 
-// static (●): النص من content/legal وقت الـ build — تعديله = deploy جديد
+// ● ISR: النص من content_pages (اللوحة ← /admin/pages). الحفظ بيجدّدها فوراً (revalidateLocalePath)
+export const revalidate = 3600;
+
 type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+async function load(params: Props["params"]) {
   const locale = await initLocale(params);
-  return legalMetadata(locale, await loadLegalPage("privacy", locale));
+  const page = await loadLegalPage("privacy", locale);
+  if (!page) notFound();
+  return { locale, page };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, page } = await load(params);
+  return contentPageMetadata(locale, page);
 }
 
 export default async function PrivacyPage({ params }: Props) {
-  const locale = await initLocale(params);
-  return <LegalDocument locale={locale} page={await loadLegalPage("privacy", locale)} />;
+  const { locale, page } = await load(params);
+  return <ContentPage locale={locale} page={page} />;
 }

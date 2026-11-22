@@ -9,4 +9,6 @@ export const tags = {
   catalog: "catalog",
   /** إعدادات المساعد الذكي (`settings.ai`) — منفصل عن `settings` حتى الحفظ ما يجدّد صفحات المتجر */
   aiSettings: "ai-settings",
+  /** صفحات المحتوى (`content_pages`): الصفحات القانونية وصفحات المالك، روابط الفوتر والـ sitemap */
+  contentPages: "content-pages",
 } as const;

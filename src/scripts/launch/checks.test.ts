@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateReadiness,
   evaluateSite,
-  isPlaceholderLegalDoc,
+  legalPageIssues,
   summarize,
   type Check,
   type ReadinessSnapshot,
@@ -31,7 +31,12 @@ function ready(over: Partial<ReadinessSnapshot> = {}): ReadinessSnapshot {
     provincesWithoutZone: 0,
     activeProducts: 40,
     rateLimitKeys: { total: 3, noTrustedIp: 0 },
-    placeholderLegalDocs: [],
+    legalPages: ["kvkk", "distance-sales", "returns", "privacy"].map((slug) => ({
+      slug,
+      status: "published",
+      body: "نص نهائي",
+      hasDraft: false,
+    })),
     ...over,
   };
 }
@@ -50,7 +55,9 @@ describe("evaluateReadiness", () => {
         activeAdmins: 0,
         exchangeRate: null,
         storeProfile: { name: " ", phone: "", whatsapp: "", email: "", address: "" },
-        placeholderLegalDocs: ["kvkk.md"],
+        legalPages: [
+          { slug: "kvkk", status: "published", body: "<!-- placeholder -->", hasDraft: false },
+        ],
       }),
       NOW,
     );
@@ -117,11 +124,32 @@ describe("evaluateReadiness", () => {
   });
 });
 
-describe("isPlaceholderLegalDoc", () => {
-  it("detects the placeholder comment on the first line only", () => {
-    expect(isPlaceholderLegalDoc("<!-- placeholder: soon -->\n# KVKK")).toBe(true);
-    expect(isPlaceholderLegalDoc("\n<!-- placeholder -->")).toBe(true);
-    expect(isPlaceholderLegalDoc("# KVKK\n\n<!-- placeholder -->")).toBe(false);
+describe("legalPageIssues", () => {
+  const page = (
+    slug: string,
+    over: Partial<{ status: string; body: string; hasDraft: boolean }> = {},
+  ) => ({ slug, status: "published", body: "نص نهائي", hasDraft: false, ...over });
+
+  it("missing, disabled, placeholder and unfilled pages are issues", () => {
+    const { issues } = legalPageIssues([
+      page("kvkk", { body: "<!-- placeholder: soon -->\nقيد الإعداد" }),
+      page("returns", { status: "disabled" }),
+      page("privacy", { body: "البريد: [[بريد المتجر الرسمي]]" }),
+    ]);
+    expect(issues).toEqual([
+      "kvkk: placeholder text",
+      "distance-sales: missing (run pnpm db:seed:pages)",
+      "returns: disabled",
+      "privacy: unfilled [[ ]]",
+    ]);
+  });
+
+  it("an unpublished draft is a warning only", () => {
+    const pages = ["kvkk", "distance-sales", "returns", "privacy"].map((s) =>
+      page(s, { hasDraft: s === "kvkk" }),
+    );
+    expect(legalPageIssues(pages)).toEqual({ issues: [], drafts: ["kvkk"] });
+    expect(level(evaluateReadiness(ready({ legalPages: pages }), NOW), "Legal texts")).toBe("warn");
   });
 });
 

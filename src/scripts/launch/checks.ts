@@ -1,9 +1,11 @@
 /**
  * قواعد فحوصات الإطلاق (المرحلة 9) — pure، بدون شبكة ولا DB، حتى تنختبر.
- * - `evaluateReadiness`: لقطة من DB الـ production + النصوص القانونية ← جاهزية المحتوى والإعدادات
+ * - `evaluateReadiness`: لقطة من DB الـ production (مع الصفحات القانونية بـ `content_pages`) ← جاهزية المحتوى والإعدادات
  *   (`pnpm launch:ready`).
  * - `evaluateSite`: ردود الموقع المنشور ← الهيدرات، robots، sitemap، الحماية (`pnpm launch:site <url>`).
  */
+
+import { hasUnfilledFields, isPlaceholderText, LEGAL_DOCS } from "@/features/content/pages";
 
 export type CheckLevel = "ok" | "warn" | "fail";
 export type Check = { level: CheckLevel; label: string; detail?: string };
@@ -33,15 +35,34 @@ export type ReadinessSnapshot = {
   activeProducts: number;
   /** مفاتيح rate_limit (Better Auth و `track:`) — `noTrustedIp` = مفاتيح بدون IP حقيقي */
   rateLimitKeys: { total: number; noTrustedIp: number };
-  /** النصوص القانونية العربية اللي لسا placeholder (أسماء الملفات) */
-  placeholderLegalDocs: string[];
+  /** الصفحات القانونية العربية بجدول `content_pages` (صفحات النظام) */
+  legalPages: LegalPageSnapshot[];
 };
 
-/** علامة النص المؤقت بأول سطر من ملفات content/legal */
-export const LEGAL_PLACEHOLDER_MARK = "<!-- placeholder";
+export type LegalPageSnapshot = {
+  slug: string;
+  status: string;
+  body: string;
+  hasDraft: boolean;
+};
 
-export function isPlaceholderLegalDoc(text: string): boolean {
-  return text.trimStart().startsWith(LEGAL_PLACEHOLDER_MARK);
+/**
+ * مشاكل النصوص القانونية: ناقصة، مش منشورة، نص مؤقت (`<!-- placeholder`)، أو خانات `[[ ]]`
+ * ما تعبّت بالنص المنشور. `drafts` = صفحات إلها مسودة ما انشرت (تحذير).
+ */
+export function legalPageIssues(pages: LegalPageSnapshot[]): {
+  issues: string[];
+  drafts: string[];
+} {
+  const issues: string[] = [];
+  for (const slug of LEGAL_DOCS) {
+    const page = pages.find((p) => p.slug === slug);
+    if (!page) issues.push(`${slug}: missing (run pnpm db:seed:pages)`);
+    else if (page.status !== "published") issues.push(`${slug}: ${page.status}`);
+    else if (isPlaceholderText(page.body)) issues.push(`${slug}: placeholder text`);
+    else if (hasUnfilledFields(page.body)) issues.push(`${slug}: unfilled [[ ]]`);
+  }
+  return { issues, drafts: pages.filter((p) => p.hasDraft).map((p) => p.slug) };
 }
 
 const STALE_RATE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -139,10 +160,13 @@ export function evaluateReadiness(s: ReadinessSnapshot, now: Date): Check[] {
         : ok("Rate-limit keys", `${rl.total} keys, all with a real IP`),
   );
 
+  const legal = legalPageIssues(s.legalPages);
   out.push(
-    s.placeholderLegalDocs.length
-      ? fail("Legal texts", `placeholders: ${s.placeholderLegalDocs.join(", ")}`)
-      : ok("Legal texts"),
+    legal.issues.length
+      ? fail("Legal texts", `${legal.issues.join("; ")} — edit them in /admin/pages`)
+      : legal.drafts.length
+        ? warn("Legal texts", `unpublished drafts: ${legal.drafts.join(", ")}`)
+        : ok("Legal texts"),
   );
 
   return out;

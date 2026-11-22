@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --conditions=react-server src/db/scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server src/db/seed/index.ts",
+    "db:seed:pages": "tsx --conditions=react-server src/db/scripts/seed-content-pages.ts",
     "db:test:reset": "tsx --conditions=react-server src/db/scripts/test-reset.ts",
     "r2:smoke": "tsx --conditions=react-server src/scripts/r2-smoke.ts",
     "launch:ready": "tsx --conditions=react-server src/scripts/launch-ready.ts",

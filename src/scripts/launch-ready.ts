@@ -3,17 +3,16 @@ import "@/db/load-env"; // ⚠️ لازم يضل أول import (بيحدد DATA
  * جاهزية الإطلاق (المرحلة 9): pnpm launch:ready
  *
  * بيقرأ DB الـ production (أو test مع DB_TARGET=test) جوّا transaction `read only` — ما بيكتب
- * ولا شي — وبيفحص النصوص القانونية بـ content/legal/ar. القواعد بـ ./launch/checks.ts.
+ * ولا شي — مع النصوص القانونية بجدول content_pages. القواعد بـ ./launch/checks.ts.
  * ✗ = لازم ينصلح قبل الإطلاق، ! = تحذير. الخروج 1 إذا في ✗.
  */
 
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { and, count, desc, eq, isNull, like, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { DB_TARGET } from "@/db/load-env";
 import {
   bankAccounts,
+  contentPages,
   exchangeRates,
   products,
   provinces,
@@ -26,20 +25,9 @@ import journal from "../../drizzle/meta/_journal.json";
 import {
   evaluateReadiness,
   formatChecks,
-  isPlaceholderLegalDoc,
   summarize,
   type ReadinessSnapshot,
 } from "./launch/checks";
-
-async function placeholderLegalDocs(): Promise<string[]> {
-  const dir = path.join(process.cwd(), "content", "legal", "ar");
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".md"));
-  const out: string[] = [];
-  for (const f of files) {
-    if (isPlaceholderLegalDoc(await readFile(path.join(dir, f), "utf8"))) out.push(f);
-  }
-  return out;
-}
 
 async function readSnapshot(): Promise<ReadinessSnapshot> {
   return db.transaction(
@@ -97,7 +85,21 @@ async function readSnapshot(): Promise<ReadinessSnapshot> {
               ),
           ),
         },
-        placeholderLegalDocs: await placeholderLegalDocs(),
+        legalPages: (
+          await tx
+            .select({
+              slug: contentPages.slug,
+              status: contentPages.status,
+              body: contentPages.body,
+              draftTitle: contentPages.draftTitle,
+              draftBody: contentPages.draftBody,
+            })
+            .from(contentPages)
+            .where(and(eq(contentPages.locale, "ar"), eq(contentPages.isLegal, true)))
+        ).map(({ draftTitle, draftBody, ...p }) => ({
+          ...p,
+          hasDraft: draftTitle !== null || draftBody !== null,
+        })),
       };
     },
     { accessMode: "read only" },

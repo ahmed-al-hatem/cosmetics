@@ -196,7 +196,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Live since 2026-11-21** on `https://sam-kozmetik.vercel.app` (Vercel project `sam-kozmetik`, functions in `fra1`, Vercel Authentication on previews only). No custom domain yet — the owner buys it later (DNS on Cloudflare).
 - **Done:** Vercel project + env vars (secrets entered by the owner), real Turnstile keys, R2 (`cosmetics-public` with an r2.dev URL, `cosmetics-receipts` private), Telegram bot, cron-job.org every 15 min (200), store profile / bank account / Telegram chat id in `/admin/settings`, `rate_limit` keys hold real IPs, `launch:site` clean except CSP Report-Only. Legal texts drafted in `docs/legal-drafts/ar/` (not published).
 - **Left (owner unless noted):**
-  1. Review the legal drafts, fill the `[[ ]]` company data, lawyer check (a Turkish version is likely needed) → published by 10.1 or by copying into `content/legal/ar/`.
+  1. Review the legal drafts, fill the `[[ ]]` company data, lawyer check (a Turkish version is likely needed) → each draft is already in `/admin/pages` (once 10.1 reaches production): fill the `[[ ]]` there and press «نشر».
   2. Real shipping prices (seed values today; no dashboard screen yet) and the exchange rate; replace the `TEST` bank account and the personal email in the store profile.
   3. Second admin (`pnpm db:seed` with their `ADMIN_*`; quote values that contain `#` in `.env` files).
   4. A real test order per enabled payment method (bank transfer, WhatsApp), then cancel them with a reason.
@@ -211,9 +211,11 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - Home search field: no `dir="auto"` (the empty input was read as LTR, the icon sat over the text).
 - Admin order page: labelled «واتساب» (opens with the order number and link) and «اتصال» buttons.
 - Light mode only: `color-scheme: only light` (meta + CSS) — browsers such as Mi Browser no longer force-darken the store.
-- **10.3 AI writing assistant ✅** and **10.4 AI settings page ✅** — below.
+- **10.1 content pages ✅**, **10.3 AI writing assistant ✅** and **10.4 AI settings page ✅** — below.
 
-### 10.1 Content pages in the dashboard (legal texts and more) — next
+### 10.1 Content pages in the dashboard (legal texts and more) ✅
+- **Done (2026-11-22):** table `content_pages` (migration 0006) with a published version + a separate draft per page; `/admin/pages` (tab «الصفحات» under the settings) with a Markdown editor and live preview; the four legal routes and owner pages at `/صفحات/<slug>` read the DB (● ISR, `tags.contentPages`); footer and sitemap from published pages; consent pages can't be disabled, system pages can't be deleted; `launch:ready` checks the DB. Owner decisions: prefix `/صفحات/`, published + draft per page, no revision history. Details in `CLAUDE.md` → «Store profile and content pages».
+- **Production:** migration 0006 + `pnpm db:seed:pages` must run **before** the push that deploys this code (the store layout reads `content_pages` while building).
 - **Goal:** the owner publishes, edits, drafts, disables and adds content pages (legal texts first) from `/admin` in Markdown — no redeploy for a text change.
 - **Start from:** the four drafts in `docs/legal-drafts/ar/` (owner reviewed; `[[ ]]` filled) become the first pages.
 - **Touches:**

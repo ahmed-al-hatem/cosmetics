@@ -1,18 +1,22 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { StoreProfile } from "@/db/schema";
+import { contentPageHref, type LegalDoc } from "@/features/content/pages";
 import { Link } from "@/i18n/navigation";
-import type { AppPathname } from "@/i18n/routing";
 import { cn } from "@/utils/cn";
 import { formatPhone } from "@/utils/format";
 import { waLink } from "@/utils/whatsapp";
 
+/** الصفحات القانونية بالترتيب واسم قصير للفوتر (العنوان الكامل بالصفحة نفسها) */
 const LEGAL_LINKS = [
-  { key: "privacy", href: "/privacy" },
-  { key: "returns", href: "/returns" },
-  { key: "distanceSales", href: "/distance-sales" },
-  { key: "kvkk", href: "/kvkk" },
-] as const satisfies readonly { key: string; href: AppPathname }[];
+  { slug: "privacy", key: "privacy" },
+  { slug: "returns", key: "returns" },
+  { slug: "distance-sales", key: "distanceSales" },
+  { slug: "kvkk", key: "kvkk" },
+] as const satisfies readonly { slug: LegalDoc; key: string }[];
+
+/** صفحة منشورة (`listPublishedPages`) — الموقوفة والمسودات مش هون */
+export type FooterPage = { slug: string; isLegal: boolean; title: string };
 
 const LINK = "text-link underline underline-offset-4 hover:text-link-hover";
 
@@ -22,7 +26,15 @@ const SOCIAL = ["instagram", "facebook", "tiktok"] as const;
  * فوتر المتجر من `store_profile` (getStoreProfile) — DESIGN.md §4.
  * كل حقل فاضي ما بينعرض: القيم الحقيقية بيدخلها المالك من الإعدادات، ما في قيم مخترعة.
  */
-export function SiteFooter({ profile, locale }: { profile: StoreProfile; locale: string }) {
+export function SiteFooter({
+  profile,
+  pages,
+  locale,
+}: {
+  profile: StoreProfile;
+  pages: FooterPage[];
+  locale: string;
+}) {
   const t = useTranslations("site.footer");
   const local = (text: { ar: string; tr?: string; en?: string }) =>
     text[locale as keyof typeof text] || text.ar;
@@ -31,6 +43,18 @@ export function SiteFooter({ profile, locale }: { profile: StoreProfile; locale:
   const hours = local(profile.workingHours);
   const footerText = local(profile.footerText);
   const socials = SOCIAL.filter((key) => profile.social[key]);
+  // القانونية المنشورة بترتيبها الثابت، بعدين صفحات المالك بعناوينها
+  const published = new Set(pages.filter((p) => p.isLegal).map((p) => p.slug));
+  const links = [
+    ...LEGAL_LINKS.filter((l) => published.has(l.slug)).map((l) => ({
+      id: l.slug,
+      label: t(l.key),
+      href: contentPageHref({ slug: l.slug, isLegal: true }),
+    })),
+    ...pages
+      .filter((p) => !p.isLegal)
+      .map((p) => ({ id: `page:${p.slug}`, label: p.title, href: contentPageHref(p) })),
+  ];
   const hasContact = Boolean(
     profile.phone || profile.whatsapp || profile.email || address || hours,
   );
@@ -92,17 +116,19 @@ export function SiteFooter({ profile, locale }: { profile: StoreProfile; locale:
           </FooterSection>
         )}
 
-        <FooterSection title={t("policies")}>
-          <ul className="flex flex-col">
-            {LEGAL_LINKS.map((link) => (
-              <li key={link.key}>
-                <Link href={link.href} className={cn(LINK, "inline-flex min-h-11 items-center")}>
-                  {t(link.key)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </FooterSection>
+        {links.length > 0 && (
+          <FooterSection title={t("policies")}>
+            <ul className="flex flex-col">
+              {links.map((link) => (
+                <li key={link.id}>
+                  <Link href={link.href} className={cn(LINK, "inline-flex min-h-11 items-center")}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </FooterSection>
+        )}
 
         {socials.length > 0 && (
           <FooterSection title={t("follow")}>

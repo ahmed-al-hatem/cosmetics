@@ -35,7 +35,7 @@ Online store (MVP) for a physical cosmetics shop in Turkey: beauty, medical/phar
 
 - **Live** on `https://sam-kozmetik.vercel.app` since 2026-11-21 (no custom domain yet). Phases 5–8 are done; phase 9 (launch) is in progress — what is left is listed in `docs/ROADMAP.md` → Phase 9.
 - Phase 10 started: search field RTL fix, labelled WhatsApp/call buttons on the admin order page, light mode only, the AI writing assistant on the product form and the AI settings page (`/admin/settings/ai`). Next session: **10.1 content pages in the dashboard** (legal texts first). AI agent plan: `docs/AI-AGENT.md`.
-- Legal texts: Arabic drafts in `docs/legal-drafts/ar/` wait for the owner's review, the company data and a lawyer; the live pages still show placeholders.
+- Legal texts: edited and published from `/admin/pages` (session 10.1). The Arabic drafts (`docs/legal-drafts/ar/`) sit there as unpublished edits waiting for the owner's review, the company data and a lawyer; the live pages still show placeholders.
 - Production data: one admin, one test bank account named `TEST`, seed shipping prices, one product. The test customer account from development was deleted (owner, 2026-11-21).
 
 ## History — status on 2026-11-17

@@ -27,7 +27,7 @@ The UI is **Arabic by default (RTL)**, mobile-first; customers are mostly Arabs 
 | Storage | Cloudflare R2 (S3 API) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | Behind the `ObjectStorage` interface in `src/lib/storage.ts`. Public bucket for images, **private bucket** for bank-transfer receipts (5-minute signed URLs). Not Neon Object storage |
 | Images | `sharp` | Product images and the home banner image only, in `features/catalog/server/images.ts`. `pnpm-workspace.yaml` `allowBuilds: sharp: true` |
 | Bot protection | Cloudflare Turnstile | On order creation and receipt upload |
-| Markdown | `react-markdown` (approved 2026-11-17, session 6.5) | Legal pages only (`features/settings/components/legal-document.tsx`), server-rendered, raw HTML skipped |
+| Markdown | `react-markdown` (approved 2026-11-17, session 6.5) | Content pages only (`features/content/components/markdown-body.tsx`): server-rendered on the storefront, and the live preview in the `/admin/pages` editor (`next/dynamic`, `ssr: false`). Raw HTML (and comments) skipped |
 | Toasts | `sonner` (via `shadcn add sonner`, approved 2026-11-17) | Only through `useToast()` in `components/states/toast.tsx`; `<Toaster>` lives in the `(store)` layout |
 | Spreadsheets | `exceljs` (approved 2026-11-21, session 8.7) | Server only, behind `lib/spreadsheet.ts` (`readFirstSheet`, `writeSheet`) — never imported by client code. Files go to the browser as base64 from a server action (`components/admin/download-file.ts`) |
 | Store notifications | Telegram Bot API (direct fetch) | No library |
@@ -79,7 +79,7 @@ Load the matching skill **before** starting the task — don't load the ones tha
 
 ## Project structure
 
-Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal, cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + overview at `/admin`), orders (list + order page + Excel export) products (list + new/edit form + Excel import), categories and brands, inventory, settings, the error pages, sitemap/robots and the cron route exist.
+Target layout. Under `app/`, entries marked `(planned)` don't exist yet; today the home, the catalog, product, brand, search, legal + owner content pages (`/pages/[slug]`), cart, checkout, order, track and account pages, `/login`, `/register`, `/forgot-password`, `/reset-password`, the admin shell (layout + overview at `/admin`), orders (list + order page + Excel export) products (list + new/edit form + Excel import), categories and brands, inventory, settings, the error pages, sitemap/robots and the cron route exist.
 
 ```
 src/
@@ -103,7 +103,8 @@ src/
 │   │       ├── categories/          # /admin/categories (tree, arrows, dialogs) — under «المنتجات» in the nav
 │   │       ├── brands/              # /admin/brands (list, dialogs; delete only with no products)
 │   │       ├── inventory/           # /admin/inventory (summary, restock, expiry batches, movements log; ?variant=&page=)
-│   │       └── settings/            # /admin/settings (one form + unsaved-changes bar; bank accounts and admins apart)
+│   │       ├── settings/            # /admin/settings (one form + unsaved-changes bar; bank accounts and admins apart) + /ai
+│       └── pages/               # /admin/pages (content pages list, ?status=) + /new + /[id] (Markdown editor)
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts   # Better Auth (toNextJsHandler) — the only path the rate limit covers
 │   │   └── cron/expire-orders/route.ts
@@ -149,7 +150,12 @@ src/
 │   #                                    adjustStock (lock → ≥ reserved → applyStockMovement), setBatchDepleted
 │   #   inventory/components/admin-inventory-{page,actions} — A-Inventory: cards, tables/cards, dialogs
 │   #   settings/server/settings.ts     — getSettings, getStoreProfile (cached), getCurrentRate, DEFAULT_SETTINGS
-│   #   settings/server/{store-profile, actions, legal, legal-page}.ts, settings/{schemas, legal, errors}.ts
+│   #   settings/server/{store-profile, actions}.ts, settings/{schemas, errors}.ts
+│   #   content/{pages, schemas, errors}.ts — LEGAL_DOCS/LEGAL_PATHNAMES/CONSENT_DOCS, contentPagePath/Href,
+│   #                                    parseLegalDoc, pageFormSchema (draft/publish) (pure)
+│   #   content/server/{pages, write, actions, page-data}.ts — cached published reads, admin reads; savePage /
+│   #                                    setPageStatus / discardDraft / deletePage → StorefrontEffect; metadata
+│   #   content/components/{content-page, markdown-body, admin-pages-list, admin-page-editor}
 │   #   settings/server/{admin-settings, save-settings, bank-accounts}.ts — loadSettingsPage, saveSettings
 │   #                                    (one transaction; rate row only when changed), bank accounts CRUD
 │   #   settings/components/admin-{settings-page,bank-accounts,accounts} — A-Settings
@@ -214,7 +220,7 @@ src/
 ├── scripts/                         # r2-smoke
 └── test/                            # fixtures, server-only stub
 messages/ar.json                     # UI text: errors.<CODE>, validation.*, then one key group per page/feature
-content/legal/<locale>/*.md          # Legal texts (kvkk, distance-sales, returns, privacy) — placeholders until the real text arrives
+content/legal/ar/*.md                # Seed source only: the legal pages' first published text (now in `content_pages`)
 ```
 
 ### Layering rules
@@ -254,10 +260,16 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 - Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`.
 - Specific pages (product, category, order): **`revalidateLocalePath("/products/<slug>")` from `@/i18n/revalidate`, never `revalidatePath` directly** (ESLint blocks it). `proxy.ts` rewrites the public URL to the internal path with the locale (`/منتجات/x` → `/ar/products/x`) and Next caches the page under that internal path, so `revalidatePath` with the public URL — or without the locale — silently matches nothing. Pass the internal path (folder names, real values, no `[locale]`/route groups). Everything at once (new exchange rate): `revalidateAllPages()`.
 
-### Store profile and legal pages
+### Store profile and content pages
 - `settings.store_profile` (`StoreProfile` type in `schema.ts`, JSONB — no migration): name, phone/whatsapp (E.164), email, address, hours, social links (https only), footer text, logo key. Only the name is required (empty strings until the owner's real values arrive; the footer hides empty ones). Read with `getStoreProfile()`, written from `/admin/settings`. `store_profile.whatsapp` is the store's WhatsApp everywhere (product page, order page, WhatsApp orders) — the old `store_whatsapp` key was merged into it (session 8.5; the first save deletes the old row).
 - `settings.home_banner` (`HomeBanner` type, JSONB): the home promo banner (`enabled`, localized texts, `target` by **id** — all / category / product, resolved to a link in `loadHomePage`; a hidden target → banner without a button). Edited in `/admin/settings`; title and button text are required only while `enabled`. Look (owner, 2026-11-20): `theme` (brand/buy/sale/dark — store tokens only), `align`, `size`, `button`, an image (`imageKey` = `banners/<uuid>.webp` from `uploadBannerImageAction` only, `imageLayout` background/side; a replaced or removed image is deleted from R2 after the save) and a schedule (`startsAt`/`endsAt` ISO, entered in Istanbul time — `features/settings/banner-schedule.ts`). Missing fields (old row) = defaults. The schedule is checked when the ISR home page regenerates (`revalidate = 600`), so it switches within ~10 minutes. `<PromoBanner>` (`components/promo`) renders both the home banner and the live preview in settings; its sizes use container queries (`@xl`), so the phone/wide preview frames match the real page.
-- Legal texts live in `content/legal/<locale>/<slug>.md`, read by `getLegalDoc()` (falls back to `ar`). The page title (h1 + `<title>`) is the file's first `# ` heading and the meta description its first paragraph (`parseLegalDoc`, `features/settings/legal.ts`); `LEGAL_PATHNAMES` maps each doc to its route (footer, sitemap, checkout `<ConsentText>`). The four pages (`/privacy`, `/returns`, `/distance-sales`, `/kvkk`) are static (●), so changing a text = a redeploy. `next.config.ts` `outputFileTracingIncludes` ships `content/legal/**` with those four routes' server trace only.
+- **Content pages** (session 10.1, `features/content`): table `content_pages` (`slug` + `locale` unique, Markdown `title`/`body` = the published version, `draftTitle`/`draftBody` = saved edits not yet published, status `draft | published | disabled`, `isLegal`, `updatedBy`). No revision history (owner, 2026-11-22). Admin: `/admin/pages` (a «الصفحات» tab in `SettingsNav`; list with `?status=` tabs) and the editor `/admin/pages/new` · `/admin/pages/[id]` (title, slug, Markdown + live preview with the storefront renderer).
+  - «حفظ كمسودة» on a published/disabled page writes `draft*` only — the store doesn't change; on a never-published page it writes `title`/`body`. «نشر» copies the form to `title`/`body`, clears the draft, sets `published`. «إيقاف» → `disabled` (real 404, out of the footer and sitemap); re-enable publishes the saved version. Delete (permanent) for owner pages only.
+  - **System pages** (`isLegal`, the four `LEGAL_DOCS`): fixed localized routes (`LEGAL_PATHNAMES`: `/privacy`, `/returns`, `/distance-sales`, `/kvkk`), slug never changes, never deleted (`PAGE_SYSTEM`). `CONSENT_DOCS` (`distance-sales`, `kvkk` — checkout `<ConsentText>`) can't be disabled (`PAGE_CONSENT_REQUIRED`).
+  - **Owner pages**: `/صفحات/<slug>` (`/pages/[slug]`, `tr` `/sayfalar/`; owner, 2026-11-22) — a prefix, so no collision with category slugs (`صفحات` is reserved for categories automatically). Slug from the title when empty (`slugifyArabic`), unique per locale (`PAGE_SLUG_TAKEN`), applies immediately.
+  - Storefront: all five routes are ● ISR (`revalidate = 3600`) reading `getPublishedPage()` / `listPublishedPages()` (`unstable_cache`, tag `tags.contentPages`; a locale without its own row falls back to `ar`). Title = the `title` field; meta description = the body's first paragraph (`parseLegalDoc(...).summary`). The footer shows the published legal pages (short labels from `site.footer`) then owner pages by title; the sitemap lists published pages with `lastModified`.
+  - Writes return a `StorefrontEffect`: draft → nothing; body-only republish → `updateTag(contentPages)` + `revalidateLocalePath(contentPagePath(page))`; first publish, disable, re-enable, title/slug change of a live page, delete → `updateTag` + `revalidateAllPages()` (footer on every page). A dashboard edit shows on the live page on the next request — no redeploy.
+  - Seed: `seedContentPages` (in `pnpm db:seed`, or alone with `pnpm db:seed:pages` — no `ADMIN_*` needed) adds missing legal rows only: published = `content/legal/ar/<slug>.md` (keeps the `<!-- placeholder` mark), draft = `docs/legal-drafts/ar/<slug>.md` (comments stripped). `pnpm launch:ready` fails on a legal page that is missing, not published, placeholder or with unfilled `[[ ]]`, and warns on an unpublished draft.
 
 ### Overview (`/admin`, session 8.6)
 - ƒ, `?range=today|week|month`. Figures are orders **created** in the period, Istanbul days (fixed +03:00, like the banner schedule). Sales = `totalTry` of orders not `cancelled`/`returned`; paid = `paymentStatus = verified` or `delivered`. The previous period is the same length right before, up to the same hour (today until now vs yesterday until now − 24h).

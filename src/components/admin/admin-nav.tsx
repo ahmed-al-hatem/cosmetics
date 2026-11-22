@@ -34,7 +34,8 @@ const ITEMS: readonly AdminNavItem[] = [
     also: ["/admin/categories", "/admin/brands"],
   },
   { key: "inventory", href: "/admin/inventory", icon: WarehouseIcon },
-  { key: "settings", href: "/admin/settings", icon: SettingsIcon },
+  // صفحات المحتوى تبويب بالإعدادات (`SettingsNav`)
+  { key: "settings", href: "/admin/settings", icon: SettingsIcon, also: ["/admin/pages"] },
 ];
 
 /** الشارات: طلبات بتحتاج إجراء، وأحجام بحد تنبيه المخزون */
@@ -52,7 +53,8 @@ function isActive(item: AdminNavItem, pathname: string) {
 }
 
 /** صفحة تفاصيل (طلب، فورم منتج): بدون تبويبات سفلية، الشريط السفلي للإجراءات */
-const isDetailPage = (pathname: string) => /^\/admin\/(orders|products)\/[^/]+/.test(pathname);
+const isDetailPage = (pathname: string) =>
+  /^\/admin\/(orders|products|pages)\/[^/]+/.test(pathname);
 
 export function AdminSidebarNav({ badges }: { badges: AdminNavBadges }) {
   const t = useTranslations("admin.shell");

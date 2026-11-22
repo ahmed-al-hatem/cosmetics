@@ -44,6 +44,8 @@ export const routing = defineRouting({
     "/returns": { ar: "/الإرجاع-والاستبدال", tr: "/iade-ve-degisim" },
     "/distance-sales": { ar: "/عقد-البيع-عن-بعد", tr: "/mesafeli-satis-sozlesmesi" },
     "/kvkk": { ar: "/حماية-البيانات-kvkk", tr: "/kvkk" },
+    // صفحات المالك من اللوحة (content_pages): بادئة خاصة، فما في تعارض مع slugs التصنيفات
+    "/pages/[slug]": { ar: "/صفحات/[slug]", tr: "/sayfalar/[slug]" },
 
     // اللوحة ما بتترجم مساراتها
     "/admin": "/admin",
@@ -60,6 +62,9 @@ export const routing = defineRouting({
     "/admin/inventory": "/admin/inventory",
     "/admin/settings": "/admin/settings",
     "/admin/settings/ai": "/admin/settings/ai",
+    "/admin/pages": "/admin/pages",
+    "/admin/pages/new": "/admin/pages/new",
+    "/admin/pages/[id]": "/admin/pages/[id]",
   },
 });
 

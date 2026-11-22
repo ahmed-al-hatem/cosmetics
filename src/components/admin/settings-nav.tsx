@@ -5,9 +5,10 @@ import { cn } from "@/utils/cn";
 const SECTIONS = [
   { key: "general", href: "/admin/settings" },
   { key: "ai", href: "/admin/settings/ai" },
+  { key: "pages", href: "/admin/pages" },
 ] as const;
 
-/** الإعدادات العامة / المساعد الذكي — قسم واحد بقائمة اللوحة («الإعدادات»)، والتنقّل بأول الصفحة */
+/** الإعدادات العامة / المساعد الذكي / الصفحات — قسم واحد بقائمة اللوحة («الإعدادات»)، والتنقّل بأول الصفحة */
 export async function SettingsNav({ current }: { current: (typeof SECTIONS)[number]["key"] }) {
   const t = await getTranslations("admin.settingsNav");
   return (

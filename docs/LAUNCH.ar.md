@@ -9,7 +9,7 @@
 
 | الأمر | شو بيفحص |
 |---|---|
-| `pnpm launch:ready` | قاعدة بيانات الـ production (جوّا transaction `read only`) و `content/legal/ar`: الـ migrations، الأدمن الفعّالين، سعر الصرف، بيانات المتجر، طرق الدفع مقابل الحسابات البنكية ورقم الواتساب، chat id تيليجرام، أسعار الشحن، المنتجات المنشورة، مفاتيح الـ rate limit، النصوص القانونية المؤقتة. مع `DB_TARGET=test` بيفحص branch الـ test. |
+| `pnpm launch:ready` | قاعدة بيانات الـ production (جوّا transaction `read only`) مع الصفحات القانونية بجدول `content_pages`: الـ migrations، الأدمن الفعّالين، سعر الصرف، بيانات المتجر، طرق الدفع مقابل الحسابات البنكية ورقم الواتساب، chat id تيليجرام، أسعار الشحن، المنتجات المنشورة، مفاتيح الـ rate limit، النصوص القانونية المؤقتة. مع `DB_TARGET=test` بيفحص branch الـ test. |
 | `pnpm launch:site https://<الدومين>` | الموقع المنشور: الرئيسية 200 مع `lang="ar" dir="rtl"`، الـ canonical و robots و sitemap على الدومين الحقيقي، هيدرات الأمان (CSP، HSTS، nosniff، Referrer-Policy، Permissions-Policy، بدون `X-Powered-By`، بدون `noindex`)، تحويل http ← https، `/tr` و `/en` بيرجعوا 404، صفحة مش موجودة ← 404، `/admin` ← `/login`، الـ cron بيرجع 401 بدون توكن، `/api/auth/ok` بيرجع 200. |
 
 ✗ = لازم ينصلح قبل الإطلاق، ! = تحذير. السكربتين بيطلعوا بـ exit 1 إذا في ✗.
@@ -38,7 +38,7 @@
    ```
    بعدها الأدمن التاني بيغيّر كلمة السر من «نسيت كلمة السر» (بدها الخطوة 5 تحت).
 7. **المنتجات**: استيراد من `/admin/products/import`، إضافة الصور، والنشر.
-8. **النصوص القانونية** (صاحب المتجر ← Claude): الملفات الأربعة بـ `content/legal/ar/` (`kvkk`، `distance-sales`، `privacy`، `returns`). Claude بيحط النص الحقيقي بكل ملف — أول سطر `# <العنوان>`، بعده فقرة بتصير وصف الصفحة (meta description) — وبيشيل سطر `<!-- placeholder`. أي تغيير بالنص = redeploy.
+8. **النصوص القانونية** (صاحب المتجر): `/admin/pages` ← كل صفحة من الأربعة فيها المسودة المراجَعة (من `docs/legal-drafts/ar/`). عبّي كل `[[ ]]`، شوف المعاينة، واضغط «نشر». أول فقرة بتصير وصف الصفحة (meta description). بدون redeploy — الصفحة بتتحدّث من أول زيارة.
 
 الخطوة بتخلص لما `pnpm launch:ready` ما يطلّع ولا ✗ (سطر الـ rate limit بيستنى الخطوة 7).
 

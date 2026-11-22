@@ -39,12 +39,6 @@ export default function config(phase: string): NextConfig {
         },
       ];
     },
-    // نصوص الصفحات القانونية بتنقرأ بـ fs (features/settings/server/legal.ts) — لازم تنضمّن
-    // بالـ server trace تبع الصفحات الأربعة بس، حتى توليدها على الطلب يلاقيها. المفتاح = مسار
-    // الـ route بدون route groups (picomatch، فالأقواس escaped)
-    outputFileTracingIncludes: {
-      "/\\[locale\\]/{privacy,returns,distance-sales,kvkk}": ["./content/legal/**/*"],
-    },
     experimental: {
       serverActions: {
         // إشعار الحوالة حدّه 4MB (حد Vercel ~4.5MB) — هامش فوقه للـ FormData

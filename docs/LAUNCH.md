@@ -7,7 +7,7 @@ Two scripts check the result, and both only read:
 
 | Command | Checks |
 |---|---|
-| `pnpm launch:ready` | The production DB (inside a `read only` transaction) and `content/legal/ar`: migrations, active admins, exchange rate, store profile, payment methods vs bank accounts / WhatsApp, Telegram chat id, shipping rates, published products, rate-limit keys, placeholder legal texts. `DB_TARGET=test` for the test branch. |
+| `pnpm launch:ready` | The production DB (inside a `read only` transaction), including the legal pages in `content_pages`: migrations, active admins, exchange rate, store profile, payment methods vs bank accounts / WhatsApp, Telegram chat id, shipping rates, published products, rate-limit keys, placeholder legal texts. `DB_TARGET=test` for the test branch. |
 | `pnpm launch:site https://<domain>` | The live site: home 200 + `lang="ar" dir="rtl"`, canonical/robots/sitemap on the real domain, security headers (CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, no `X-Powered-By`, no `noindex`), http → https, `/tr` and `/en` 404, an unknown page 404, `/admin` → `/login`, cron 401 without a token, `/api/auth/ok` 200. |
 
 ✗ = fix before launch, ! = a warning. Both exit 1 when something is ✗.
@@ -36,7 +36,7 @@ State on 2026-11-21 (`pnpm launch:ready` on production): 6/6 migrations, one adm
    ```
    The second admin then changes the password with «نسيت كلمة السر» (needs step 5 below).
 7. **Products**: import with `/admin/products/import`, add photos, publish.
-8. **Legal texts** (owner → Claude): the four files in `content/legal/ar/` (`kvkk`, `distance-sales`, `privacy`, `returns`). Claude replaces each file with the real text — first line `# <title>`, then a paragraph used as the meta description — and removes the `<!-- placeholder` line. A text change is a redeploy.
+8. **Legal texts** (owner): `/admin/pages` → each of the four legal pages already holds the reviewed draft (from `docs/legal-drafts/ar/`). Fill every `[[ ]]`, check the preview, press «نشر». The first paragraph becomes the meta description. No redeploy — the live page updates on the next request.
 
 Done when `pnpm launch:ready` shows no ✗ (the rate-limit line waits for step 7).
 

@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { CurrencyScript } from "@/components/price/currency-script";
 import { Toaster } from "@/components/ui/sonner";
+import { listPublishedPages } from "@/features/content/server/pages";
 import {
   getCurrencyDefaultOther,
   getFreeShippingThresholdTry,
@@ -14,7 +15,7 @@ import {
 import { initLocale } from "@/i18n/locale";
 
 /**
- * هيكل المتجر — DESIGN.md §4. البيانات مكاشة بـ tags (`settings`، `exchange-rate`)،
+ * هيكل المتجر — DESIGN.md §4. البيانات مكاشة بـ tags (`settings`، `exchange-rate`، `content-pages`)،
  * فالصفحات بتضل ● (ISR) وبتتحدّث لما الأدمن يعدّل الإعدادات أو سعر الصرف.
  */
 export default async function StoreLayout({
@@ -25,11 +26,12 @@ export default async function StoreLayout({
   params: Promise<{ locale: string }>;
 }) {
   const locale = await initLocale(params);
-  const [t, profile, freeShippingThresholdTry, currencyDefaultOther] = await Promise.all([
+  const [t, profile, freeShippingThresholdTry, currencyDefaultOther, pages] = await Promise.all([
     getTranslations("site"),
     getStoreProfile(),
     getFreeShippingThresholdTry(),
     getCurrencyDefaultOther(),
+    listPublishedPages(locale),
   ]);
   const storeName = profile.name[locale] || profile.name.ar || t("name");
 
@@ -53,7 +55,7 @@ export default async function StoreLayout({
         {/* حالة الفلاتر بالرابط (القوائم). الـ adapter ما بيقرأ الرابط بنفسه، فالصفحات بتضل ● */}
         <NuqsAdapter>{children}</NuqsAdapter>
       </div>
-      <SiteFooter profile={profile} locale={locale} />
+      <SiteFooter profile={profile} pages={pages} locale={locale} />
       <BottomTabs />
       <Toaster />
     </div>
