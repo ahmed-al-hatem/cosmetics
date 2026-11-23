@@ -103,7 +103,7 @@ src/
 │   │       ├── categories/          # /admin/categories (tree, arrows, dialogs) — under «المنتجات» in the nav
 │   │       ├── brands/              # /admin/brands (list, dialogs; delete only with no products)
 │   │       ├── inventory/           # /admin/inventory (summary, restock, expiry batches, movements log; ?variant=&page=)
-│   │       ├── settings/            # /admin/settings (one form + unsaved-changes bar; bank accounts and admins apart) + /ai
+│   │       ├── settings/            # /admin/settings (one form + unsaved-changes bar; bank accounts and admins apart) + /ai + /shipping
 │       └── pages/               # /admin/pages (content pages list, ?status=) + /new + /[id] (Markdown editor)
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts   # Better Auth (toNextJsHandler) — the only path the rate limit covers
@@ -156,6 +156,9 @@ src/
 │   #   content/server/{pages, write, actions, page-data}.ts — cached published reads, admin reads; savePage /
 │   #                                    setPageStatus / discardDraft / deletePage → StorefrontEffect; metadata
 │   #   content/components/{content-page, markdown-body, admin-pages-list, admin-page-editor}
+│   #   shipping/{schemas, errors}.ts, shipping/server/{shipping, actions}.ts, shipping/components/admin-shipping-page
+│   #                                    — /admin/settings/shipping: desi tiers (upper bounds, last open), zones with
+│   #                                    prices + provinces; saveShipping = one transaction (every province in a zone)
 │   #   settings/server/{admin-settings, save-settings, bank-accounts}.ts — loadSettingsPage, saveSettings
 │   #                                    (one transaction; rate row only when changed), bank accounts CRUD
 │   #   settings/components/admin-{settings-page,bank-accounts,accounts} — A-Settings

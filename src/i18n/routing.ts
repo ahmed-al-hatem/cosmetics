@@ -62,6 +62,7 @@ export const routing = defineRouting({
     "/admin/inventory": "/admin/inventory",
     "/admin/settings": "/admin/settings",
     "/admin/settings/ai": "/admin/settings/ai",
+    "/admin/settings/shipping": "/admin/settings/shipping",
     "/admin/pages": "/admin/pages",
     "/admin/pages/new": "/admin/pages/new",
     "/admin/pages/[id]": "/admin/pages/[id]",

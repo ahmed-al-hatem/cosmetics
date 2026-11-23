@@ -252,7 +252,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Ask first:** the open decisions at the end of that file.
 
 ### Backlog (no session yet)
-- Shipping zones and prices editor in the dashboard (seed values today).
+- ~~Shipping zones and prices editor~~ — done 2026-11-23: `/admin/settings/shipping` («الشحن» tab). Desi tiers as upper bounds (the last is open, `min` = previous max + 0.01), the same tiers for every zone, USD prices with a ₺ preview, provinces picked per zone (every province must be in a zone to save), one transaction (`saveShipping`). Pricing reads the tables live (no cache); old orders keep their `shippingTry`. No `updatedBy` on these tables (no migration).
 - Brand logos (category images done in 10.2).
 - Telegram alerts for low stock and reservations about to expire (owner postponed, 8.5).
 - Carrier tracking-link templates checked with a real tracking number (`features/orders/carriers.ts`).

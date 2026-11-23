@@ -9,6 +9,7 @@ import {
 } from "@/features/orders/errors";
 import { RECEIPT_ERROR_CODES } from "@/features/payments/errors";
 import { AUTH_ERROR_CODES } from "@/features/auth/errors";
+import { SHIPPING_ERROR_CODES } from "@/features/shipping/errors";
 import {
   BRAND_ERROR_CODES,
   CATEGORY_ERROR_CODES,
@@ -38,6 +39,7 @@ const ALL_CODES = [
   ...IMPORT_ERROR_CODES,
   ...AI_COPY_ERROR_CODES,
   ...ACCOUNT_ERROR_CODES,
+  ...SHIPPING_ERROR_CODES,
   ...INVENTORY_ERROR_CODES,
   ...SETTINGS_ERROR_CODES,
   ...AI_SETTINGS_ERROR_CODES,

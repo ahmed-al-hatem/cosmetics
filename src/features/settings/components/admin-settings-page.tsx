@@ -26,7 +26,7 @@ import {
 } from "@/features/settings/schemas";
 import type { SettingsPageData } from "@/features/settings/server/admin-settings";
 import { saveSettingsAction, sendTelegramTestAction } from "@/features/settings/server/actions";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { isoToIstanbulInput } from "@/features/settings/banner-schedule";
 import { cn } from "@/utils/cn";
 import { formatRelative, formatTry, formatUsdCents } from "@/utils/format";
@@ -474,7 +474,18 @@ function ShippingSection({
         })}
       </div>
       {mode === "table" && (
-        <p className="text-[13px] leading-relaxed text-muted-foreground">{t("tableNote")}</p>
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
+          {t.rich("tableNote", {
+            link: (chunks) => (
+              <Link
+                href="/admin/settings/shipping"
+                className="text-link underline underline-offset-4 hover:text-link-hover"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {mode === "flat" && (
