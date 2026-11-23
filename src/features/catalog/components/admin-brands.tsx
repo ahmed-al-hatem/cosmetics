@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, SearchIcon, TagIcon } from "lucide-react";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { EmptyState } from "@/components/states/empty-state";
 import { useToast } from "@/components/states/toast";
 import {
@@ -28,7 +30,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { brandFormSchema, type BrandFormInput, type BrandInput } from "@/features/catalog/schemas";
 import type { AdminBrand } from "@/features/catalog/server/structure";
-import { deleteBrandAction, saveBrandAction } from "@/features/catalog/server/structure-actions";
+import {
+  deleteBrandAction,
+  saveBrandAction,
+  uploadBrandLogoAction,
+} from "@/features/catalog/server/structure-actions";
 import { useRouter } from "@/i18n/navigation";
 import { normalizeArabic, slugifyArabic } from "@/utils/arabic";
 import { useAdminRun } from "./admin-product-controls";
@@ -106,6 +112,22 @@ export function AdminBrands({ brands }: { brands: AdminBrand[] }) {
         <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
           {shown.map((brand) => (
             <li key={brand.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
+              <span className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                {brand.logoUrl ? (
+                  <Image
+                    src={brand.logoUrl}
+                    alt=""
+                    fill
+                    sizes="44px"
+                    className="object-contain p-1"
+                  />
+                ) : (
+                  <TagIcon
+                    className="absolute inset-0 m-auto size-5 text-faint"
+                    aria-label={t("noLogo")}
+                  />
+                )}
+              </span>
               <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span dir="ltr" className="text-[15px] font-bold">
@@ -203,7 +225,7 @@ function BrandDialog({ brand, onClose }: { brand: AdminBrand | null; onClose: ()
   const toast = useToast();
   const router = useRouter();
 
-  const { register, handleSubmit, getValues, setError, formState, control } = useForm<
+  const { register, handleSubmit, getValues, setError, setValue, formState, control } = useForm<
     BrandFormInput,
     unknown,
     BrandInput
@@ -214,9 +236,11 @@ function BrandDialog({ brand, onClose }: { brand: AdminBrand | null; onClose: ()
       name: brand?.name ?? "",
       nameAr: brand?.nameAr ?? "",
       slug: brand?.slug ?? "",
+      logoKey: brand?.logoKey ?? "",
     },
   });
-  const [name, slug] = useWatch({ control, name: ["name", "slug"] });
+  const [name, slug, logoKey] = useWatch({ control, name: ["name", "slug", "logoKey"] });
+  const [uploading, setUploading] = useState(false);
   const slugChanged = brand !== null && slugifyArabic(slug || name) !== brand.slug;
 
   const msg = (m: string | undefined) =>
@@ -310,6 +334,21 @@ function BrandDialog({ brand, onClose }: { brand: AdminBrand | null; onClose: ()
             />
           </AdminField>
 
+          <ImageUploadField
+            id="b-logo"
+            label={t("form.logo")}
+            hint={t("form.logoHint")}
+            error={msg(formState.errors.logoKey?.message)}
+            value={logoKey ?? ""}
+            initial={
+              brand?.logoKey && brand.logoUrl ? { key: brand.logoKey, url: brand.logoUrl } : null
+            }
+            upload={uploadBrandLogoAction}
+            onChange={(key) => setValue("logoKey", key, { shouldDirty: true })}
+            onUploadingChange={setUploading}
+            fit="contain"
+          />
+
           {formState.errors.root?.message && (
             <p role="alert" className="text-sm text-error-foreground">
               {formState.errors.root.message}
@@ -323,7 +362,7 @@ function BrandDialog({ brand, onClose }: { brand: AdminBrand | null; onClose: ()
             <Button
               type="submit"
               size="default"
-              disabled={formState.isSubmitting}
+              disabled={formState.isSubmitting || uploading}
               aria-busy={formState.isSubmitting || undefined}
             >
               {brand ? t("form.save") : t("form.create")}

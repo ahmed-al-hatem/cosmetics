@@ -31,6 +31,11 @@ export function processCategoryImage(bytes: Uint8Array): Promise<ProcessedImage>
   return processPublicImage(bytes, "categories");
 }
 
+/** شعار الماركة (صفحة الماركة) ← `brands/<uuid>.webp` — الشفافية بتضل (WebP فيه alpha) */
+export function processBrandLogo(bytes: Uint8Array): Promise<ProcessedImage> {
+  return processPublicImage(bytes, "brands");
+}
+
 /** صورة بالـ bucket العام: ≤ 4MB، JPEG/PNG/WebP، ضمن 1600×1600، WebP q80 بدون metadata */
 async function processPublicImage(bytes: Uint8Array, prefix: string): Promise<ProcessedImage> {
   if (bytes.length === 0) throw new ImageError("IMAGE_EMPTY");

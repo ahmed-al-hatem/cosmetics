@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -23,6 +24,7 @@ export async function CatalogPage({
   products,
   chips,
   showBrowseAll,
+  logoUrl,
 }: {
   locale: Locale;
   title: string;
@@ -31,6 +33,8 @@ export async function CatalogPage({
   products: ListProduct[];
   chips: CategoryChip[];
   showBrowseAll: boolean;
+  /** صفحة الماركة: الشعار جنب العنوان */
+  logoUrl?: string | null;
 }) {
   const t = await getTranslations("catalog.breadcrumb");
   const trail: Crumb[] = [{ label: t("home"), href: "/" }, ...crumbs, { label: title, href }];
@@ -85,7 +89,24 @@ export async function CatalogPage({
         products={products}
         chips={chips}
         showBrowseAll={showBrowseAll}
-        heading={<h1 className="text-title leading-snug font-bold">{title}</h1>}
+        heading={
+          <div className="flex items-center gap-3">
+            {logoUrl && (
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-background md:size-16">
+                {/* الشعار زينة جنب الاسم المكتوب — alt فاضي */}
+                <Image
+                  src={logoUrl}
+                  alt=""
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1.5"
+                  priority
+                />
+              </span>
+            )}
+            <h1 className="text-title leading-snug font-bold">{title}</h1>
+          </div>
+        }
       />
     </main>
   );

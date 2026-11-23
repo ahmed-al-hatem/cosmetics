@@ -252,6 +252,9 @@ export const categoryActiveSchema = z.object({
   active: z.boolean(),
 });
 
+/** شعار الماركة على الـ bucket العام — من `uploadBrandLogoAction` بس */
+export const BRAND_LOGO_KEY = /^brands\/[0-9a-f-]{36}\.webp$/;
+
 export const brandFormSchema = z
   .object({
     id: z.number().int().positive().optional(),
@@ -260,6 +263,11 @@ export const brandFormSchema = z
     nameAr: optionalText(80),
     /** فاضي ← من الاسم. تحت `/ماركات/` فما في تعارض مع صفحات ثابتة */
     slug: z.string().max(SLUG_MAX * 2),
+    /** بصفحة الماركة وصورة المشاركة. فاضي ← بدون شعار */
+    logoKey: z
+      .union([z.literal(""), z.string().regex(BRAND_LOGO_KEY)])
+      .optional()
+      .transform((v) => v || null),
   })
   .transform((b, ctx) => ({ ...b, slug: slugFrom(b, ctx, false) }));
 

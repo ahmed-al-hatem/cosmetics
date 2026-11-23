@@ -39,6 +39,8 @@ export type CatalogPageData = {
   description: string | null;
   /** صفحة فاضية (ماركة بدون منتجات ظاهرة) ← noindex حتى ما تنفهرس صفحة رقيقة */
   noindex?: boolean;
+  /** شعار الماركة جنب العنوان وصورة المشاركة (og:image) */
+  logoUrl?: string | null;
 };
 
 const rootHref = (c: CategoryNode): AppHref => ({
@@ -148,6 +150,7 @@ export async function loadBrandPage(locale: Locale, slug: string): Promise<Catal
     metaDescription: null,
     description: null,
     noindex: products.length === 0,
+    logoUrl: brand.logoUrl,
   };
 }
 
@@ -172,6 +175,14 @@ export async function catalogMetadata(locale: Locale, page: CatalogPageData): Pr
     description,
     alternates: { canonical: url },
     ...(page.noindex && { robots: { index: false, follow: true } }),
-    openGraph: { type: "website", title, description, url, siteName: store, locale },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url,
+      siteName: store,
+      locale,
+      ...(page.logoUrl && { images: [{ url: page.logoUrl, alt: page.title }] }),
+    },
   };
 }

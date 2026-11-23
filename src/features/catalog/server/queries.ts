@@ -468,6 +468,8 @@ export type Brand = {
   /** لاتيني كما على العبوة */
   name: string;
   nameAr: string | null;
+  /** الشعار (رابط R2 العام) — null بدون شعار */
+  logoUrl: string | null;
   updatedAt: number;
 };
 
@@ -480,14 +482,20 @@ export const getBrand = unstable_cache(
         slug: brands.slug,
         name: brands.name,
         nameAr: brands.nameAr,
+        logoKey: brands.logoKey,
         updatedAt: brands.updatedAt,
       })
       .from(brands)
       .where(eq(brands.slug, slug))
       .limit(1);
-    return row
-      ? { ...row, nameAr: row.nameAr?.trim() || null, updatedAt: row.updatedAt.getTime() }
-      : null;
+    if (!row) return null;
+    const { logoKey, ...brand } = row;
+    return {
+      ...brand,
+      nameAr: brand.nameAr?.trim() || null,
+      logoUrl: logoKey ? publicUrl(logoKey) : null,
+      updatedAt: brand.updatedAt.getTime(),
+    };
   },
   ["catalog:brand"],
   { tags: [tags.catalog], revalidate: CATALOG_CACHE_SECONDS },

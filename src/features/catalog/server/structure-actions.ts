@@ -16,7 +16,7 @@ import {
 import { revalidateLocalePath } from "@/i18n/revalidate";
 import { getStorage, publicUrl } from "@/lib/storage";
 import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
-import { processCategoryImage } from "./images";
+import { processBrandLogo, processCategoryImage } from "./images";
 import { deleteBrand, moveCategory, saveBrand, saveCategory, setCategoryActive } from "./structure";
 
 /**
@@ -37,6 +37,16 @@ export type SaveCategoryResult = ActionResult<{ id: number }, CategoryCodes>;
 export type CategoryResult = ActionResult<void, CategoryCodes>;
 export type SaveBrandResult = ActionResult<{ id: number }, BrandCodes>;
 export type BrandResult = ActionResult<void, BrandCodes>;
+/** صورة انشالت من الـ DB ← تنحذف من R2 بعد ما يوصل الرد (فشلها بيضل بالسجل بس) */
+function deleteLaterFromR2(key: string | null, label: string) {
+  if (!key) return;
+  after(() =>
+    getStorage()
+      .delete("public", key)
+      .catch((e) => console.error(`${label} delete failed`, e)),
+  );
+}
+
 export type UploadCategoryImageResult = ActionResult<
   { key: string; url: string },
   ImageErrorCode | AuthErrorCode | CommonErrorCode
@@ -71,14 +81,7 @@ export async function saveCategoryAction(raw: unknown): Promise<SaveCategoryResu
     return toActionResult<CategoryErrorCode | AuthErrorCode>(e);
   }
   revalidateStorefront(result.paths);
-  if (result.removedImageKey) {
-    const key = result.removedImageKey;
-    after(() =>
-      getStorage()
-        .delete("public", key)
-        .catch((e) => console.error("category image delete failed", e)),
-    );
-  }
+  deleteLaterFromR2(result.removedImageKey, "category image");
   return { ok: true, data: { id: result.categoryId } };
 }
 
@@ -110,6 +113,21 @@ export async function setCategoryActiveAction(raw: unknown): Promise<CategoryRes
   return { ok: true, data: undefined };
 }
 
+/** شعار الماركة لحظة اختياره ← `brands/<uuid>.webp`. ما بينربط إلا بحفظ الماركة (غير هيك يتيم) */
+export async function uploadBrandLogoAction(
+  formData: FormData,
+): Promise<UploadCategoryImageResult> {
+  try {
+    await requireAdmin();
+    const file = formData.get("file");
+    if (!(file instanceof File)) return { ok: false, code: "INVALID_INPUT" };
+    const image = await processBrandLogo(new Uint8Array(await file.arrayBuffer()));
+    return { ok: true, data: { key: image.storageKey, url: publicUrl(image.storageKey) } };
+  } catch (e) {
+    return toActionResult<ImageErrorCode | AuthErrorCode>(e);
+  }
+}
+
 export async function saveBrandAction(raw: unknown): Promise<SaveBrandResult> {
   let result: Awaited<ReturnType<typeof saveBrand>>;
   try {
@@ -121,6 +139,7 @@ export async function saveBrandAction(raw: unknown): Promise<SaveBrandResult> {
     return toActionResult<BrandErrorCode | AuthErrorCode>(e);
   }
   revalidateStorefront(result.paths);
+  deleteLaterFromR2(result.removedLogoKey, "brand logo");
   return { ok: true, data: { id: result.brandId } };
 }
 
@@ -135,5 +154,6 @@ export async function deleteBrandAction(raw: unknown): Promise<BrandResult> {
     return toActionResult<BrandErrorCode | AuthErrorCode>(e);
   }
   revalidateStorefront(result.paths);
+  deleteLaterFromR2(result.removedLogoKey, "brand logo");
   return { ok: true, data: undefined };
 }

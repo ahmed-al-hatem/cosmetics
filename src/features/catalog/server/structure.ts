@@ -95,15 +95,18 @@ export type AdminBrand = {
   productCount: number;
   /** كل المنتجات (حتى المؤرشفة) — أكثر من 0 ← ما بتنحذف */
   totalCount: number;
+  logoKey: string | null;
+  logoUrl: string | null;
 };
 
 export async function listAdminBrands(): Promise<AdminBrand[]> {
-  return db
+  const rows = await db
     .select({
       id: brands.id,
       name: brands.name,
       nameAr: brands.nameAr,
       slug: brands.slug,
+      logoKey: brands.logoKey,
       productCount: sql<number>`(count(${products.id}) filter (where ${products.status} <> 'archived'))::int`,
       totalCount: sql<number>`count(${products.id})::int`,
     })
@@ -111,6 +114,7 @@ export async function listAdminBrands(): Promise<AdminBrand[]> {
     .leftJoin(products, eq(products.brandId, brands.id))
     .groupBy(brands.id)
     .orderBy(asc(sql`lower(${brands.name})`));
+  return rows.map((r) => ({ ...r, logoUrl: r.logoKey ? publicUrl(r.logoKey) : null }));
 }
 
 /* ═════════════════════════ التصنيفات ═════════════════════════ */
@@ -334,13 +338,23 @@ const brandPath = (slug: string): StorePath => `/brands/${slug}`;
  */
 export async function saveBrand(
   input: BrandInput,
-): Promise<{ brandId: number; paths: StorePath[] }> {
+): Promise<{ brandId: number; paths: StorePath[]; removedLogoKey: string | null }> {
   return db.transaction(async (tx) => {
     const id = input.id ?? null;
-    let before: { name: string; nameAr: string | null; slug: string } | null = null;
+    let before: {
+      name: string;
+      nameAr: string | null;
+      slug: string;
+      logoKey: string | null;
+    } | null = null;
     if (id !== null) {
       const [row] = await tx
-        .select({ name: brands.name, nameAr: brands.nameAr, slug: brands.slug })
+        .select({
+          name: brands.name,
+          nameAr: brands.nameAr,
+          slug: brands.slug,
+          logoKey: brands.logoKey,
+        })
         .from(brands)
         .where(eq(brands.id, id))
         .for("update");
@@ -355,7 +369,12 @@ export async function saveBrand(
       .limit(1);
     if (taken) throw new BrandError("BRAND_SLUG_TAKEN");
 
-    const values = { name: input.name, nameAr: input.nameAr, slug: input.slug };
+    const values = {
+      name: input.name,
+      nameAr: input.nameAr,
+      slug: input.slug,
+      logoKey: input.logoKey,
+    };
     let brandId: number;
     if (id === null) {
       const [row] = await tx.insert(brands).values(values).returning({ id: brands.id });
@@ -373,15 +392,23 @@ export async function saveBrand(
 
     const paths: StorePath[] = [brandPath(input.slug)];
     if (before && before.slug !== input.slug) paths.push(brandPath(before.slug));
-    return { brandId, paths };
+    const oldLogo = before?.logoKey ?? null;
+    // شعار انشال أو انبدل ← الـ action بيحذفه من R2 بعد الـ commit
+    return {
+      brandId,
+      paths,
+      removedLogoKey: oldLogo && oldLogo !== input.logoKey ? oldLogo : null,
+    };
   });
 }
 
-/** حذف ماركة ما عليها ولا منتج (حتى المؤرشف) — غير هيك `BRAND_IN_USE` */
-export async function deleteBrand(brandId: number): Promise<{ paths: StorePath[] }> {
+/** حذف ماركة ما عليها ولا منتج (حتى المؤرشف) — غير هيك `BRAND_IN_USE`. شعارها بينحذف من R2 بعد */
+export async function deleteBrand(
+  brandId: number,
+): Promise<{ paths: StorePath[]; removedLogoKey: string | null }> {
   return db.transaction(async (tx) => {
     const [brand] = await tx
-      .select({ slug: brands.slug })
+      .select({ slug: brands.slug, logoKey: brands.logoKey })
       .from(brands)
       .where(eq(brands.id, brandId))
       .for("update");
@@ -393,6 +420,6 @@ export async function deleteBrand(brandId: number): Promise<{ paths: StorePath[]
       .limit(1);
     if (used) throw new BrandError("BRAND_IN_USE");
     await tx.delete(brands).where(eq(brands.id, brandId));
-    return { paths: [brandPath(brand.slug)] };
+    return { paths: [brandPath(brand.slug)], removedLogoKey: brand.logoKey };
   });
 }

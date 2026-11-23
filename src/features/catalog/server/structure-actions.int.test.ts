@@ -52,10 +52,11 @@ const {
   saveBrandAction,
   saveCategoryAction,
   setCategoryActiveAction,
+  uploadBrandLogoAction,
   uploadCategoryImageAction,
 } = await import("./structure-actions");
 const { findCategory } = await import("./queries");
-const { listAdminCategories } = await import("./structure");
+const { listAdminBrands, listAdminCategories } = await import("./structure");
 
 const suffix = randomUUID().slice(0, 8);
 let admin: string;
@@ -342,6 +343,50 @@ describe("صورة التصنيف", () => {
     const data = new FormData();
     data.set("file", new File([new Uint8Array([1, 2, 3])], "a.jpg"));
     expect(await uploadCategoryImageAction(data)).toMatchObject({ ok: false, code: "FORBIDDEN" });
+  });
+});
+
+describe("شعار الماركة", () => {
+  const key = () => `brands/${randomUUID()}.webp`;
+
+  it("بينحفظ ويطلع بالقائمة وصفحة الماركة؛ تبديله وحذف الماركة بيحذفوا الشعار من R2", async () => {
+    storageDelete.mockClear();
+    const first = key();
+    const result = await saveBrandAction({
+      name: `Logo ${suffix}`,
+      nameAr: "",
+      slug: "",
+      logoKey: first,
+    });
+    if (!result.ok) throw new Error(result.code);
+    const id = result.data.id;
+    createdBrands.push(id);
+    expect((await listAdminBrands()).find((b) => b.id === id)).toMatchObject({
+      logoKey: first,
+      logoUrl: `https://cdn.test/${first}`,
+    });
+
+    const second = key();
+    expect(
+      (await saveBrandAction({ id, name: `Logo ${suffix}`, nameAr: "", slug: "", logoKey: second }))
+        .ok,
+    ).toBe(true);
+    expect(storageDelete).toHaveBeenLastCalledWith("public", first);
+
+    storageDelete.mockClear();
+    expect((await deleteBrandAction({ brandId: id })).ok).toBe(true);
+    expect(storageDelete).toHaveBeenLastCalledWith("public", second);
+  });
+
+  it("مفتاح مش من الرفع ← INVALID_INPUT؛ الرفع بيرفض غير الأدمن", async () => {
+    expect(
+      await saveBrandAction({ name: `Bad ${suffix}`, nameAr: "", slug: "", logoKey: "x/y.webp" }),
+    ).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+
+    await loginAs(customer);
+    const data = new FormData();
+    data.set("file", new File([new Uint8Array([1, 2, 3])], "a.png"));
+    expect(await uploadBrandLogoAction(data)).toMatchObject({ ok: false, code: "FORBIDDEN" });
   });
 });
 
