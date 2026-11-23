@@ -202,7 +202,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
   4. A real test order per enabled payment method (bank transfer, WhatsApp), then cancel them with a reason.
   5. Domain: buy it → Claude adds it on Vercel (`www` → apex), updates `NEXT_PUBLIC_SITE_URL` / `BETTER_AUTH_URL`, adds it in Resend (`eu-west-1`) and lists the DNS records; the owner adds the records, the domain to the Turnstile widget and the new cron-job.org URL.
   6. Email: production Resend key + `EMAIL_FROM` after the domain is verified; delete the dev key `sam-kozmetik-dev`.
-  7. CSP: find the one Report-Only `unsafe-eval` report on `/checkout` (no external script on the page), then `CSP_ENFORCE=true` with the owner's approval.
+  7. CSP: the `unsafe-eval` report (on `/checkout`, `/track`, `/login` — every page with a form) was Zod 4 probing `Function("")` for its JIT; fixed 2026-11-23 with `z.config({ jitless: true })` in `src/i18n/zod.ts` (also imports the Arabic locale alone — the Zod chunk went 347 → 158 KB). Left: confirm a clean console on the live site, then `CSP_ENFORCE=true` on Vercel + redeploy with the owner's approval.
 - **Done when:** every item under "After deploy" in `docs/PROJECT-BRIEF.md` is ticked; a real test order goes through each payment method; Turkish and English stay off until their translations exist.
 
 ## Phase 10 — after launch (owner's list, 2026-11-22)

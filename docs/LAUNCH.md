@@ -21,7 +21,7 @@ State on 2026-11-21 (`pnpm launch:ready` on production): 6/6 migrations, one adm
 - Set by Claude: `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` = the vercel.app URL, `R2_PUBLIC_BUCKET=cosmetics-public`, `R2_PRIVATE_BUCKET=cosmetics-receipts` (Production + Preview); Cloudflare's public Turnstile test keys on Preview.
 - Secrets are entered by the owner in the Vercel dashboard: step by step (Arabic) in `docs/LAUNCH-STEPS.ar.md`. R2 uses the owner's existing buckets `cosmetics-public` / `cosmetics-receipts`.
 - **Live since 2026-11-21** (`bc21e5a`): `pnpm launch:site https://sam-kozmetik.vercel.app` → 0 to fix, 1 warning (CSP Report-Only). No runtime errors. Resend is not set (no domain): no password-reset email until then.
-- Before step 8: the browser reported one Report-Only violation on `/checkout` — `unsafe-eval` in `script-src`, with no external script on the page (empty cart). Find its source (Next chunk, Turnstile or the browser itself) before enforcing.
+- Before step 8: the one Report-Only violation (`unsafe-eval` on `/checkout`, `/track`, `/login`) was Zod 4's JIT probe (`Function("")`) — fixed with `jitless: true` in `src/i18n/zod.ts` (2026-11-23). Check the live console is clean on those pages, then enforce.
 
 ## 1. Content and settings (owner, in `/admin`)
 
