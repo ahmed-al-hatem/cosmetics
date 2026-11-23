@@ -195,7 +195,7 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - **Runbook:** `docs/LAUNCH.md` (+ Arabic `LAUNCH.ar.md`, owner steps `LAUNCH-STEPS.ar.md`) + `pnpm launch:ready` / `pnpm launch:site`.
 - **Live since 2026-11-21** on `https://sam-kozmetik.vercel.app` (Vercel project `sam-kozmetik`, functions in `fra1`, Vercel Authentication on previews only). No custom domain yet — the owner buys it later (DNS on Cloudflare).
 - **Done:** Vercel project + env vars (secrets entered by the owner), real Turnstile keys, R2 (`cosmetics-public` with an r2.dev URL, `cosmetics-receipts` private), Telegram bot, cron-job.org every 15 min (200), store profile / bank account / Telegram chat id in `/admin/settings`, `rate_limit` keys hold real IPs, `launch:site` clean except CSP Report-Only. Legal texts drafted in `docs/legal-drafts/ar/` (not published).
-- **Left (owner unless noted):**
+- **Left (owner unless noted):** owner items 1–5 are postponed to the very end, after the remaining build work (owner, 2026-11-23).
   1. Review the legal drafts, fill the `[[ ]]` company data, lawyer check (a Turkish version is likely needed) → each draft is already in `/admin/pages` (once 10.1 reaches production): fill the `[[ ]]` there and press «نشر».
   2. Real shipping prices (seed values today; no dashboard screen yet) and the exchange rate; replace the `TEST` bank account and the personal email in the store profile.
   3. Second admin (`pnpm db:seed` with their `ADMIN_*`; quote values that contain `#` in `.env` files).
