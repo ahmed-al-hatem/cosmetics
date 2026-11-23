@@ -20,6 +20,10 @@ import {
  */
 const session = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/cache")>()),
+  revalidateTag: vi.fn(),
+}));
 vi.mock("@/i18n/navigation", () => ({ getPathname: vi.fn(), redirect: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getLocale: vi.fn() }));
 vi.mock("@/lib/auth", () => ({
@@ -29,6 +33,7 @@ vi.mock("@/lib/auth", () => ({
 const { extendPaymentDueAction, reviewReceiptAction, transitionOrderAction } =
   await import("./admin-actions");
 const { listAdminOrders, loadAdminOrder } = await import("./admin-orders");
+const { revalidateTag } = await import("next/cache");
 
 let catalog: Catalog;
 let admin: string;
@@ -120,6 +125,7 @@ describe("الصلاحية", () => {
 
 describe("انتقالات الحالة", () => {
   it("المسار كامل: كل انتقال بيكتب السجل باسم الأدمن", async () => {
+    vi.mocked(revalidateTag).mockClear();
     await loginAs(admin);
     const orderId = await newOrder();
 
@@ -172,6 +178,8 @@ describe("انتقالات الحالة", () => {
       true,
     );
     expect(await lastHistory(orderId)).toMatchObject({ toStatus: "returned", changedBy: admin });
+    // تأكيد، تجهيز، شحن، تسليم، إرجاع تالف: المتاح ما تغيّر ← الكتالوج ما بيتجدّد
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it("انتقال مش مسموح ← INVALID_TRANSITION", async () => {
@@ -190,9 +198,12 @@ describe("انتقالات الحالة", () => {
       ok: false,
       code: "INVALID_INPUT",
     });
+    vi.mocked(revalidateTag).mockClear();
     expect(
       (await transitionOrderAction({ orderId, to: "cancelled", reason: "طلب الزبون" })).ok,
     ).toBe(true);
+    // الحجز انفك ← صفحات الكتالوج (متوفر/نفد) بتتجدّد بالخلفية
+    expect(revalidateTag).toHaveBeenCalledWith("catalog", "max");
     expect(await getOrder(orderId)).toMatchObject({
       status: "cancelled",
       cancelReason: "طلب الزبون",

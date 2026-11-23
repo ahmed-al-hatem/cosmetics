@@ -260,7 +260,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs` — keep both in sync
 ### Caching
 - No `cacheComponents` / `"use cache"` for now: public pages are ISR (`generateStaticParams` + `revalidate`).
 - Shared data is read through `unstable_cache(fn, [key], { tags: [tags.X] })` with tag names from `@/config/cache-tags` only (e.g. `getStoreProfile()` → `tags.settings`). An ISR page that calls it inherits the tag.
-- Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`.
+- Invalidate inside a server action with `updateTag(tags.X)` (read-your-writes); anywhere else (route handlers, cron) with `revalidateTag(tags.X, "max")`. One exception: stock changes from orders call `refreshCatalogStock()` (`features/catalog/server/stock-refresh.ts`, `revalidateTag(catalog, "max")` even in actions) — create, cancel/expire, return to stock (`changesAvailability` in `orders/status.ts`); shipping doesn't change availability.
 - Specific pages (product, category, order): **`revalidateLocalePath("/products/<slug>")` from `@/i18n/revalidate`, never `revalidatePath` directly** (ESLint blocks it). `proxy.ts` rewrites the public URL to the internal path with the locale (`/منتجات/x` → `/ar/products/x`) and Next caches the page under that internal path, so `revalidatePath` with the public URL — or without the locale — silently matches nothing. Pass the internal path (folder names, real values, no `[locale]`/route groups). Everything at once (new exchange rate): `revalidateAllPages()`.
 
 ### Store profile and content pages

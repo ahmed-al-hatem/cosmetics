@@ -1,5 +1,7 @@
 "use server";
 
+import { refreshCatalogStock } from "@/features/catalog/server/stock-refresh";
+import { changesAvailability } from "@/features/orders/status";
 import { requireAdmin } from "@/features/auth/server/guard";
 import type { AuthErrorCode } from "@/features/auth/errors";
 import type { TransitionErrorCode } from "@/features/orders/errors";
@@ -37,6 +39,9 @@ export async function transitionOrderAction(
       ...(input.to === "cancelled" && { cancelReason: input.reason }),
       ...(input.to === "returned" && { restock: input.restock }),
     });
+    if (changesAvailability(input.to, input.to === "returned" ? { restock: input.restock } : {})) {
+      refreshCatalogStock();
+    }
     return { ok: true, data: undefined };
   } catch (e) {
     return toActionResult<TransitionErrorCode | AuthErrorCode>(e);

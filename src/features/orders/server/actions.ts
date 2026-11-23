@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalogStock } from "@/features/catalog/server/stock-refresh";
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { clientEnv } from "@/config/env";
@@ -46,6 +47,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
 
     // إشعار تيليجرام بعد إرسال الرد — فشله ما بيأثر على العميل
     if (!order.duplicate) {
+      refreshCatalogStock();
       after(() => notifyNewOrder(order).catch((e) => console.error("telegram failed", e)));
     }
 

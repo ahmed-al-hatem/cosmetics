@@ -256,4 +256,4 @@ The dashboard is designed for both desktop and mobile; build each screen for bot
 - Brand logos (category images done in 10.2).
 - Telegram alerts for low stock and reservations about to expire (owner postponed, 8.5).
 - Carrier tracking-link templates checked with a real tracking number (`features/orders/carriers.ts`).
-- Catalog cache refresh when stock changes through orders (availability may lag up to an hour).
+- ~~Catalog cache refresh when stock changes through orders~~ — done 2026-11-24: `refreshCatalogStock()` (`revalidateTag(catalog, "max")`, stale-while-revalidate) after an order is created, cancelled (admin or cron expiry) or returned to stock (`changesAvailability`).
