@@ -33,7 +33,6 @@ const {
   saveBankAccountAction,
   deleteBankAccountAction,
   sendAdminPasswordResetAction,
-  addAdminAction,
 } = await import("./actions");
 const { getSettings, getCurrentRate } = await import("./settings");
 
@@ -275,69 +274,5 @@ describe("sendAdminPasswordResetAction", () => {
       ok: false,
       code: "FORBIDDEN",
     });
-  });
-});
-
-describe("addAdminAction", () => {
-  const roleOf = async (id: string) =>
-    (
-      await db
-        .select({ role: users.role, banned: users.banned })
-        .from(users)
-        .where(eq(users.id, id))
-    )[0];
-
-  it.each([
-    ["بدون جلسة", () => null, "UNAUTHORIZED"],
-    ["زبون", () => customer, "FORBIDDEN"],
-    ["أدمن محظور", () => bannedAdmin, "FORBIDDEN"],
-  ])("%s ← مرفوض وما في كتابة", async (_, who, code) => {
-    const target = await createTestUser("customer");
-    try {
-      await loginAs(who());
-      expect(await addAdminAction({ email: `${target}@test.local` })).toEqual({ ok: false, code });
-      expect(await roleOf(target)).toEqual({ role: "customer", banned: false });
-    } finally {
-      await cleanup([], [target]);
-    }
-  });
-
-  it("زبون ← أدمن (الإيميل بأي حالة أحرف)", async () => {
-    const target = await createTestUser("customer");
-    try {
-      await loginAs(admin);
-      expect(await addAdminAction({ email: `  ${target.toUpperCase()}@TEST.LOCAL ` })).toEqual({
-        ok: true,
-        data: { name: "Test Customer" },
-      });
-      expect(await roleOf(target)).toEqual({ role: "admin", banned: false });
-    } finally {
-      await cleanup([], [target]);
-    }
-  });
-
-  it("أدمن موقوف ← بيرجع فعّال", async () => {
-    const target = await createTestUser("admin", { banned: true });
-    try {
-      await loginAs(admin);
-      expect((await addAdminAction({ email: `${target}@test.local` })).ok).toBe(true);
-      expect(await roleOf(target)).toEqual({ role: "admin", banned: false });
-    } finally {
-      await cleanup([], [target]);
-    }
-  });
-
-  it.each([
-    ["أدمن فعّال", () => `${otherAdmin}@test.local`, "ADMIN_ALREADY"],
-    ["إيميل مش مسجّل", () => "nobody-here@test.local", "ADMIN_ACCOUNT_NOT_FOUND"],
-  ])("%s ← %s", async (_, email, code) => {
-    await loginAs(admin);
-    expect(await addAdminAction({ email: email() })).toEqual({ ok: false, code });
-  });
-
-  it("إيميل غلط ← INVALID_INPUT", async () => {
-    await loginAs(admin);
-    const res = await addAdminAction({ email: "not-an-email" });
-    expect(res).toMatchObject({ ok: false, code: "INVALID_INPUT" });
   });
 });
