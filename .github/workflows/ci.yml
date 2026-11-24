@@ -68,6 +68,8 @@ jobs:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
       # lib/auth.int.test.ts بيبني Better Auth (الـ secret من GITHUB_ENV فوق)
+      # NEXT_PUBLIC_SITE_URL: روابط اللوحة برسائل تيليجرام (notify.ts — due-soon.int.test.ts)
       - run: pnpm test:int
         env:
           BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
