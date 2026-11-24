@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
+import { ClockIcon, MailIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StoreProfile } from "@/db/schema";
 import { contentPageHref, type LegalDoc } from "@/features/content/pages";
@@ -6,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
 import { formatPhone } from "@/utils/format";
 import { waLink } from "@/utils/whatsapp";
+import { FacebookIcon, InstagramIcon, TiktokIcon, WhatsappIcon } from "./brand-icons";
 
 /** الصفحات القانونية بالترتيب واسم قصير للفوتر (العنوان الكامل بالصفحة نفسها) */
 const LEGAL_LINKS = [
@@ -18,9 +20,17 @@ const LEGAL_LINKS = [
 /** صفحة منشورة (`listPublishedPages`) — الموقوفة والمسودات مش هون */
 export type FooterPage = { slug: string; isLegal: boolean; title: string };
 
-const LINK = "text-link underline underline-offset-4 hover:text-link-hover";
+/** روابط الفوتر: نص هادئ بدون أزرق وخط تحت — اللون بيتغير عند المرور فقط */
+const QUIET_LINK =
+  "text-foreground-soft transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:underline underline-offset-4";
 
 const SOCIAL = ["instagram", "facebook", "tiktok"] as const;
+
+const SOCIAL_ICONS = {
+  instagram: InstagramIcon,
+  facebook: FacebookIcon,
+  tiktok: TiktokIcon,
+} satisfies Record<(typeof SOCIAL)[number], ComponentType<{ className?: string }>>;
 
 /**
  * فوتر المتجر من `store_profile` (getStoreProfile) — DESIGN.md §4.
@@ -72,55 +82,46 @@ export function SiteFooter({
 
         {hasContact && (
           <FooterSection title={t("contact")}>
-            <dl className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-1">
               {profile.phone && (
-                <FooterItem label={t("phone")}>
-                  <a href={`tel:${profile.phone}`} dir="ltr" className={LINK}>
-                    {formatPhone(profile.phone)}
-                  </a>
-                </FooterItem>
+                <ContactRow icon={PhoneIcon} label={t("phone")} href={`tel:${profile.phone}`}>
+                  <span dir="ltr">{formatPhone(profile.phone)}</span>
+                </ContactRow>
               )}
               {profile.whatsapp && (
-                <FooterItem label={t("whatsapp")}>
-                  <a
-                    href={waLink(profile.whatsapp)}
-                    dir="ltr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={LINK}
-                  >
-                    {formatPhone(profile.whatsapp)}
-                  </a>
-                </FooterItem>
+                <ContactRow
+                  icon={WhatsappIcon}
+                  label={t("whatsapp")}
+                  href={waLink(profile.whatsapp)}
+                  external
+                >
+                  <span dir="ltr">{formatPhone(profile.whatsapp)}</span>
+                </ContactRow>
               )}
               {profile.email && (
-                <FooterItem label={t("email")}>
-                  <a href={`mailto:${profile.email}`} dir="ltr" className={LINK}>
+                <ContactRow icon={MailIcon} label={t("email")} href={`mailto:${profile.email}`}>
+                  <span dir="ltr" className="break-all">
                     {profile.email}
-                  </a>
-                </FooterItem>
+                  </span>
+                </ContactRow>
               )}
               {address && (
-                <FooterItem label={t("address")}>
+                <ContactRow
+                  icon={MapPinIcon}
+                  label={t("address")}
+                  href={profile.mapUrl || undefined}
+                  external
+                >
                   {/* عنوان تركي (Mahalle, Sokak) داخل نص عربي */}
                   <span dir="auto">{address}</span>
-                  {profile.mapUrl && (
-                    <>
-                      {" "}
-                      <a
-                        href={profile.mapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={LINK}
-                      >
-                        {t("map")}
-                      </a>
-                    </>
-                  )}
-                </FooterItem>
+                </ContactRow>
               )}
-              {hours && <FooterItem label={t("hours")}>{hours}</FooterItem>}
-            </dl>
+              {hours && (
+                <ContactRow icon={ClockIcon} label={t("hours")}>
+                  {hours}
+                </ContactRow>
+              )}
+            </ul>
           </FooterSection>
         )}
 
@@ -129,7 +130,10 @@ export function SiteFooter({
             <ul className="flex flex-col">
               {links.map((link) => (
                 <li key={link.id}>
-                  <Link href={link.href} className={cn(LINK, "inline-flex min-h-11 items-center")}>
+                  <Link
+                    href={link.href}
+                    className={cn(QUIET_LINK, "inline-flex min-h-11 items-center")}
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -140,20 +144,24 @@ export function SiteFooter({
 
         {socials.length > 0 && (
           <FooterSection title={t("follow")}>
-            <ul className="flex flex-wrap gap-x-4">
-              {socials.map((key) => (
-                <li key={key}>
-                  <a
-                    href={profile.social[key]}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    dir="ltr"
-                    className={cn(LINK, "inline-flex min-h-11 items-center")}
-                  >
-                    {t(key)}
-                  </a>
-                </li>
-              ))}
+            <ul className="flex flex-wrap gap-2">
+              {socials.map((key) => {
+                const Icon = SOCIAL_ICONS[key];
+                return (
+                  <li key={key}>
+                    <a
+                      href={profile.social[key]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t(key)}
+                      title={t(key)}
+                      className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-background text-foreground-soft transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <Icon className="size-5" />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </FooterSection>
         )}
@@ -177,11 +185,43 @@ function FooterSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
-function FooterItem({ label, children }: { label: string; children: ReactNode }) {
+/** سطر تواصل: أيقونة + قيمة؛ رابط (هاتف/واتساب/بريد/خريطة) بدون شكل رابط افتراضي */
+function ContactRow({
+  icon: Icon,
+  label,
+  href,
+  external,
+  children,
+}: {
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  label: string;
+  href?: string;
+  external?: boolean;
+  children: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-primary">
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="sr-only">{label}: </span>
+      <span className="min-w-0 leading-relaxed">{children}</span>
+    </>
+  );
+  const row = "flex min-h-11 items-center gap-3 text-sm";
   return (
-    <div className="flex flex-col">
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd className="leading-relaxed">{children}</dd>
-    </div>
+    <li>
+      {href ? (
+        <a
+          href={href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className={cn(row, QUIET_LINK)}
+        >
+          {body}
+        </a>
+      ) : (
+        <div className={cn(row, "text-foreground-soft")}>{body}</div>
+      )}
+    </li>
   );
 }
