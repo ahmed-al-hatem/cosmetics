@@ -100,7 +100,13 @@ const settingsForm: SettingsFormInput = {
     bankHours: "48",
     whatsappHours: "",
   },
-  telegram: { chatId: "-1001234567890", newOrder: true, receipt: false },
+  telegram: {
+    chatId: "-1001234567890",
+    newOrder: true,
+    receipt: false,
+    lowStock: true,
+    dueSoon: false,
+  },
   banner: { ...banner, enabled: false, title: { ar: "" }, cta: { ar: "" } },
 };
 

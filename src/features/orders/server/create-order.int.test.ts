@@ -61,6 +61,33 @@ describe("createOrder", () => {
     });
   });
 
+  it("بيرجّع الأحجام اللي نزل متاحها لعند حد المخزون القليل (مرة وحدة لكل نزول)", async () => {
+    const { getSettings } = await import("@/features/settings/server/settings");
+    const threshold = (await getSettings()).inventory.defaultLowStockThreshold;
+    const low = await catalog([{ stock: threshold + 2 }, { stock: threshold + 10 }]);
+    const [near, plenty] = low.variantIds;
+
+    const first = await createOrder(
+      await checkoutInput({
+        items: [
+          { variantId: near, quantity: 2 }, // threshold + 2 → threshold
+          { variantId: plenty, quantity: 1 },
+        ],
+      }),
+      ctx,
+    );
+    expect(first.lowStock).toEqual([
+      expect.objectContaining({ variantId: near, available: threshold }),
+    ]);
+
+    // كان أصلاً عند الحد ← ما بينبّه مرة تانية
+    const second = await createOrder(
+      await checkoutInput({ items: [{ variantId: near, quantity: 1 }] }),
+      ctx,
+    );
+    expect(second.lowStock).toEqual([]);
+  });
+
   it("rejects quantity above available with OUT_OF_STOCK details", async () => {
     const [, b] = c.variantIds;
     const before = await getStock(b);

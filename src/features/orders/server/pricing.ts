@@ -42,6 +42,7 @@ async function selectVariants(executor: Executor, variantIds: number[], lock: bo
       priceUsdCents: productVariants.priceUsdCents,
       stockOnHand: productVariants.stockOnHand,
       stockReserved: productVariants.stockReserved,
+      lowStockThreshold: productVariants.lowStockThreshold,
       variantActive: productVariants.isActive,
       productStatus: products.status,
       desi: products.desi,

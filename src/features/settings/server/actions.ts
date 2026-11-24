@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { getLocale } from "next-intl/server";
@@ -9,6 +9,7 @@ import { users } from "@/db/schema";
 import { requireAdmin } from "@/features/auth/server/guard";
 import { isActiveAdmin } from "@/features/auth/roles";
 import {
+  addAdminSchema,
   adminIdSchema,
   bankAccountIdSchema,
   bankAccountSchema,
@@ -200,6 +201,34 @@ export async function sendAdminPasswordResetAction(raw: unknown): Promise<Result
       body: { email: target.email, redirectTo: getPathname({ href: "/reset-password", locale }) },
     });
     return { ok: true, data: undefined };
+  } catch (e) {
+    return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
+  }
+}
+
+/**
+ * إضافة أدمن (owner، 2026-11-24): بيرقّي حساب موجود بالإيميل. الشخص بيعمل حسابه من /register
+ * بكلمة سره هو — ما حدا بيحدد كلمة سر غيره. حساب موقوف بيرجع فعّال (الإضافة قرار صريح).
+ * الصلاحية بتنقرا من الـ DB بكل طلب، فبيفوت على /admin فوراً بدون تسجيل دخول جديد.
+ */
+export async function addAdminAction(raw: unknown): Promise<Result<{ name: string }>> {
+  try {
+    await requireAdmin();
+    const parsed = addAdminSchema.safeParse(raw);
+    if (!parsed.success) return toActionResult(parsed.error);
+
+    const [target] = await db
+      .select({ id: users.id, name: users.name, role: users.role, banned: users.banned })
+      .from(users)
+      .where(eq(sql`lower(${users.email})`, parsed.data.email));
+    if (!target) throw new SettingsError("ADMIN_ACCOUNT_NOT_FOUND");
+    if (isActiveAdmin(target)) throw new SettingsError("ADMIN_ALREADY");
+
+    await db
+      .update(users)
+      .set({ role: "admin", banned: false, banReason: null, banExpires: null })
+      .where(eq(users.id, target.id));
+    return { ok: true, data: { name: target.name } };
   } catch (e) {
     return toActionResult<SettingsErrorCode | AuthErrorCode>(e);
   }

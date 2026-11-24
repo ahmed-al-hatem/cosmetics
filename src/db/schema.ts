@@ -785,7 +785,15 @@ export type StoreSettings = {
 };
 
 /** تنبيهات تيليجرام اللي بتنبعت (لوحة الإعدادات) */
-export type TelegramEvents = { newOrder: boolean; receipt: boolean };
+/** تنبيهات تيليجرام. مفتاح ناقص (صف قديم) = مفعّل */
+export type TelegramEvents = {
+  newOrder: boolean;
+  receipt: boolean;
+  /** طلب نزّل حجم لعند حد المخزون القليل أو تحته */
+  lowStock?: boolean;
+  /** حجز (حوالة/واتساب) بتخلص مهلته خلال 6 ساعات */
+  dueSoon?: boolean;
+};
 
 /**
  * بانر الرئيسية. `enabled: false` ← ما بينعرض. الهدف بالـ id (مش slug) حتى يضل صحيح بكل

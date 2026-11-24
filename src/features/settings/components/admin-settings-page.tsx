@@ -88,6 +88,8 @@ function toFormValues({ settings: s, rate }: SettingsPageData): Form {
       chatId: s.telegram.chatId ?? "",
       newOrder: s.telegram.events?.newOrder ?? true,
       receipt: s.telegram.events?.receipt ?? true,
+      lowStock: s.telegram.events?.lowStock ?? true,
+      dueSoon: s.telegram.events?.dueSoon ?? true,
     },
     banner: {
       enabled: b.enabled,
@@ -609,9 +611,15 @@ function TelegramSection({
   const tErrors = useTranslations("errors");
   const toast = useToast();
   const [pending, startTransition] = useTransition();
-  const [chatId, newOrder, receipt] = useWatch({
+  const [chatId, newOrder, receipt, lowStock, dueSoon] = useWatch({
     control,
-    name: ["telegram.chatId", "telegram.newOrder", "telegram.receipt"],
+    name: [
+      "telegram.chatId",
+      "telegram.newOrder",
+      "telegram.receipt",
+      "telegram.lowStock",
+      "telegram.dueSoon",
+    ],
   });
   const [testError, setTestError] = useState<string | null>(null);
 
@@ -677,6 +685,8 @@ function TelegramSection({
           [
             ["newOrder", newOrder],
             ["receipt", receipt],
+            ["lowStock", lowStock],
+            ["dueSoon", dueSoon],
           ] as const
         ).map(([key, on]) => (
           <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5">

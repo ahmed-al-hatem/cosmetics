@@ -5,6 +5,7 @@ import { getSettings } from "@/features/settings/server/settings";
 import { formatDateTime, formatTry } from "@/utils/format";
 import type { TelegramEvents } from "@/db/schema";
 import type { OrderSummary } from "@/features/orders/server/create-order";
+import type { LowStockAlert } from "@/features/inventory/low-stock";
 
 const METHOD_LABEL: Record<OrderSummary["paymentMethod"], string> = {
   bank_transfer: "🏦 حوالة بنكية",
@@ -60,4 +61,37 @@ export async function notifyReceiptUploaded(r: {
   ].join("\n");
 
   await send("receipt", text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${r.orderNumber}`);
+}
+
+/** حجم (أو أكتر) نزل لعند حد المخزون القليل بطلب — رسالة وحدة لكل الطلب */
+export async function notifyLowStock(orderNumber: number, alerts: LowStockAlert[]) {
+  if (alerts.length === 0) return;
+  const lines = alerts.map(
+    (a) =>
+      `• ${esc(a.name)}${a.label ? ` (${esc(a.label)})` : ""} — ${
+        a.available === 0 ? "<b>نفد</b>" : `باقي <b>${a.available}</b>`
+      }${a.sku ? ` · <code>${esc(a.sku)}</code>` : ""}`,
+  );
+  const text = [`📉 <b>مخزون قليل</b> — بعد طلب #${orderNumber}`, "", ...lines].join("\n");
+  await send("lowStock", text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/inventory`);
+}
+
+/** حجز بتخلص مهلته قريباً ولسا ما وصل دفع (ولا إشعار بانتظار المراجعة) */
+export async function notifyDueSoon(o: {
+  orderNumber: number;
+  customerName: string;
+  customerPhone: string;
+  totalTry: number;
+  paymentMethod: OrderSummary["paymentMethod"];
+  paymentDueAt: Date;
+}) {
+  const text = [
+    `⏳ <b>حجز بيخلص قريباً — طلب #${o.orderNumber}</b>`,
+    "",
+    `👤 ${esc(o.customerName)}`,
+    `📞 ${esc(o.customerPhone)}`,
+    `💰 <b>${formatTry(o.totalTry)}</b> · ${METHOD_LABEL[o.paymentMethod]}`,
+    `🕒 بينلغى تلقائياً: ${formatDateTime(o.paymentDueAt)}`,
+  ].join("\n");
+  await send("dueSoon", text, `${clientEnv.NEXT_PUBLIC_SITE_URL}/admin/orders/${o.orderNumber}`);
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/config/env";
 import { refreshCatalogStock } from "@/features/catalog/server/stock-refresh";
+import { notifyDueSoonOrders } from "@/features/orders/server/due-soon";
 import { expireOverdueOrders } from "@/features/orders/server/expire";
 
 export const dynamic = "force-dynamic";
@@ -16,5 +17,7 @@ export async function GET(req: Request) {
   const result = await expireOverdueOrders();
   // الحجوزات اللي انفكّت رجعت متاحة بالمتجر
   if (result.cancelled > 0) refreshCatalogStock();
-  return NextResponse.json(result);
+  // تنبيه تيليجرام للحجوزات اللي مهلتها بتخلص خلال 6 ساعات (مرة لكل طلب)
+  const dueSoonNotified = await notifyDueSoonOrders();
+  return NextResponse.json({ ...result, dueSoonNotified });
 }

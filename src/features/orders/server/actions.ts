@@ -12,7 +12,7 @@ import { buildOrderWhatsAppMessage, waLink } from "@/utils/whatsapp";
 import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
 import type { OrderErrorCode } from "@/features/orders/errors";
 import { createOrder } from "./create-order";
-import { notifyNewOrder } from "@/features/orders/server/notify";
+import { notifyLowStock, notifyNewOrder } from "@/features/orders/server/notify";
 
 export type CreateOrderResult = ActionResult<
   { orderNumber: number; trackingToken: string; whatsappUrl: string | null },
@@ -48,7 +48,12 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     // إشعار تيليجرام بعد إرسال الرد — فشله ما بيأثر على العميل
     if (!order.duplicate) {
       refreshCatalogStock();
-      after(() => notifyNewOrder(order).catch((e) => console.error("telegram failed", e)));
+      after(async () => {
+        await notifyNewOrder(order).catch((e) => console.error("telegram failed", e));
+        await notifyLowStock(order.orderNumber, order.lowStock).catch((e) =>
+          console.error("telegram low stock failed", e),
+        );
+      });
     }
 
     const trackingUrl = `${clientEnv.NEXT_PUBLIC_SITE_URL}/order/${order.trackingToken}`;

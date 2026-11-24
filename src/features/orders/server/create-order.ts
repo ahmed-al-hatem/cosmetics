@@ -21,6 +21,7 @@ import {
   NoExchangeRateError,
 } from "@/features/settings/server/settings";
 import { applyStockMovement } from "@/features/inventory/server/movements";
+import { lowStockCrossings, type LowStockAlert } from "@/features/inventory/low-stock";
 import { desiLines, loadPricedLines, mergeItems, OrderError, quoteShipping } from "./pricing";
 
 /* ───────────────────────── Types ───────────────────────── */
@@ -43,6 +44,8 @@ export type OrderSummary = {
   items: { name: string; label: string | null; quantity: number; lineTotalTry: number }[];
   /** true = نفس idempotencyKey وصل مرة تانية، ورجّعنا الطلب الأصلي */
   duplicate: boolean;
+  /** أحجام نزل متاحها لعند حد المخزون القليل بهالطلب (تنبيه تيليجرام) — فاضي للمكرّر */
+  lowStock: LowStockAlert[];
 };
 
 const RATE_LIMIT = { perPhonePerHour: 5, perIpPerHour: 10 };
@@ -244,6 +247,20 @@ export async function createOrder(
           lineTotalTry: l.lineTotalTry,
         })),
         duplicate: false,
+        // القيم من الصفوف المقفولة قبل الحجز ← نفس الطلب ما بيقدر يتحسب مرتين
+        lowStock: lowStockCrossings(
+          lines.map((l) => ({
+            variantId: l.r.variantId,
+            name: l.r.name,
+            label: l.r.optionLabel?.ar ?? null,
+            sku: l.r.sku,
+            stockOnHand: l.r.stockOnHand,
+            stockReserved: l.r.stockReserved,
+            lowStockThreshold: l.r.lowStockThreshold,
+            quantity: l.quantity,
+          })),
+          settings.inventory.defaultLowStockThreshold,
+        ),
       } satisfies OrderSummary;
     });
 
@@ -372,6 +389,7 @@ async function findByIdempotencyKey(key: string): Promise<OrderSummary | null> {
     provinceName: o.shippingAddress.provinceName,
     items,
     duplicate: true,
+    lowStock: [],
   };
 }
 

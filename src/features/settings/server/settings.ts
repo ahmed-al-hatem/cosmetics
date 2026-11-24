@@ -16,7 +16,10 @@ import { usdCentsToTry } from "@/utils/money";
 export const DEFAULT_SETTINGS: StoreSettings = {
   payment_methods: { bank_transfer: true, whatsapp: true, cod: false },
   reservation_windows: { bank_transfer: 48, whatsapp: 48 },
-  telegram: { chatId: "", events: { newOrder: true, receipt: true } },
+  telegram: {
+    chatId: "",
+    events: { newOrder: true, receipt: true, lowStock: true, dueSoon: true },
+  },
   shipping: { mode: "table", freeShippingThresholdUsdCents: null, defaultDesi: 1 },
   inventory: { defaultLowStockThreshold: 3, expiryWarningDays: 60 },
   currency: { defaultForTurkey: "TRY", defaultOther: "USD" },

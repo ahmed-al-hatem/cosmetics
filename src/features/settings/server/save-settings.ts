@@ -30,7 +30,12 @@ export function settingsPatch(
     },
     telegram: {
       chatId: input.telegram.chatId,
-      events: { newOrder: input.telegram.newOrder, receipt: input.telegram.receipt },
+      events: {
+        newOrder: input.telegram.newOrder,
+        receipt: input.telegram.receipt,
+        lowStock: input.telegram.lowStock,
+        dueSoon: input.telegram.dueSoon,
+      },
     },
     home_banner: input.banner,
   };

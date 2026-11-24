@@ -195,6 +195,8 @@ export const settingsFormSchema = z
       chatId: telegramChatIdSchema,
       newOrder: z.boolean(),
       receipt: z.boolean(),
+      lowStock: z.boolean(),
+      dueSoon: z.boolean(),
     }),
     banner: homeBannerSchema,
   })
@@ -267,6 +269,12 @@ export type BankAccountInput = z.output<typeof bankAccountSchema>;
 
 export const bankAccountIdSchema = z.object({ id: z.number().int().positive() });
 export const adminIdSchema = z.object({ userId: z.string().min(1).max(100) });
+/** إضافة أدمن: إيميل حساب موجود (الشخص بيسجّل من /register أولاً — ما حدا بيحدد كلمة سر غيره) */
+export const addAdminSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1, "invalid_required").max(254).pipe(z.email()),
+});
+export type AddAdminFormInput = z.input<typeof addAdminSchema>;
+export type AddAdminInput = z.output<typeof addAdminSchema>;
 export const telegramTestSchema = z.object({
   chatId: telegramChatIdSchema.refine(Boolean, "invalid_required"),
 });
