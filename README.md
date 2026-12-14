@@ -339,6 +339,6 @@ It needs the GitHub secret `DATABASE_URL_TEST`. The Husky pre-commit hook runs `
 
 <div align="center">
 
-Private project — all rights reserved © SAM Kozmetik
+Public project — © SAM Kozmetik
 
 </div>
