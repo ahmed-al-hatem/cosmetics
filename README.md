@@ -1,9 +1,9 @@
 <div align="center">
 
-# SAM Kozmetik — متجر إلكتروني لمستحضرات التجميل
+# SAM Kozmetik — Online Cosmetics Store
 
-متجر إلكتروني لمحل مستحضرات تجميل فعلي في تركيا: منتجات التجميل، والمنتجات الطبية والصيدلانية، والأعشاب والمكملات الغذائية (~500 منتج).
-**عربي افتراضياً (RTL)، يبدأ تصميمه من الموبايل، ومحركات البحث (SEO) فيه أساس لا إضافة.**
+The online store of a physical cosmetics shop in Turkey: beauty products, medical and pharmacy products, herbs and supplements (~500 products).
+**Arabic by default (RTL), mobile-first, with SEO as a core requirement.**
 
 [![CI](https://github.com/ahmed-al-hatem/cosmetics/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmed-al-hatem/cosmetics/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
@@ -11,334 +11,334 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Postgres](https://img.shields.io/badge/Neon-Postgres-00E599?logo=postgresql&logoColor=white)
 
-🌐 **الموقع:** [sam-kozmetik.vercel.app](https://sam-kozmetik.vercel.app)
+🌐 **Live:** [sam-kozmetik.vercel.app](https://sam-kozmetik.vercel.app)
 
 </div>
 
 ---
 
-## المحتويات
+## Contents
 
-- [نظرة عامة](#نظرة-عامة)
-- [المزايا](#المزايا)
-- [التقنيات](#التقنيات)
-- [البنية المعمارية](#البنية-المعمارية)
-- [هيكل المشروع](#هيكل-المشروع)
-- [البدء محلياً](#البدء-محلياً)
-- [متغيرات البيئة](#متغيرات-البيئة)
-- [الأوامر](#الأوامر)
-- [قاعدة البيانات](#قاعدة-البيانات)
-- [الاختبارات و CI](#الاختبارات-و-ci)
-- [قواعد العمل الأساسية](#قواعد-العمل-الأساسية)
-- [الأمان](#الأمان)
-- [النشر](#النشر)
-- [التوثيق](#التوثيق)
+- [Overview](#overview)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Scripts](#scripts)
+- [Database](#database)
+- [Testing and CI](#testing-and-ci)
+- [Business rules](#business-rules)
+- [Security](#security)
+- [Deployment](#deployment)
+- [Documentation](#documentation)
 
 ---
 
-## نظرة عامة
+## Overview
 
 | | |
 |---|---|
-| **الزبائن** | أغلبهم عرب مقيمون في تركيا |
-| **اللغات** | العربية (افتراضية، بدون بادئة في الرابط) — التركية والإنجليزية جاهزتان في البنية |
-| **العملة** | الأسعار تُدخل بالدولار (سنت)، والدفع دائماً بالليرة التركية (عدد صحيح)؛ يستطيع الزائر عرض الأسعار بالدولار |
-| **طرق الدفع** | حوالة بنكية (مع رفع الإيصال)، طلب عبر واتساب، الدفع عند الاستلام (معطّل افتراضياً) |
-| **الإدارة** | لوحة تحكم لمديرين اثنين بصلاحيات متساوية، وكل تغيير يُسجَّل باسم من قام به |
-| **التشغيل** | بسيط عمداً: بلا POS، بلا ربط محاسبي، بلا Redis |
+| **Customers** | Mostly Arabs living in Turkey |
+| **Languages** | Arabic (default, no URL prefix); Turkish and English are prepared in the routing |
+| **Currency** | Prices are entered in USD (cents); customers always pay in TRY (integer). Visitors can display prices in USD |
+| **Payment** | Bank transfer (with receipt upload), WhatsApp orders, cash on delivery (off by default) |
+| **Admin** | Two admins with equal permissions; every change records who made it |
+| **Operations** | Deliberately simple: no POS, no accounting integration, no Redis |
 
-## المزايا
+## Features
 
-### 🛍️ واجهة المتجر
+### 🛍️ Storefront
 
-- **الكتالوج:** تصنيفات بمستويين، ماركات، منتجات بأحجام (variants)، منتجات مميزة ومرتبطة، والأكثر مبيعاً.
-- **روابط عربية** للصفحات المهمة لمحركات البحث (`/عناية-بالبشرة/سيروم`، `/منتجات/<slug>`، `/ماركات/<slug>`)، وروابط ASCII للصفحات الوظيفية (`/cart`، `/checkout`، `/order/<token>`).
-- **فلترة وترتيب وترقيم** في الرابط (`nuqs`) مع بقاء الصفحات ثابتة (SSG/ISR).
-- **بحث عربي ذكي** (`pg_trgm`) يتجاهل التشكيل وفروق الكتابة («مرطب للبشره» يجد «مُرطِّب للبشرة»)، ويبحث بالاسم العربي للماركة.
-- **السلة** في المتصفح (`variantId + quantity` فقط) وتسعيرها دائماً من الخادم بنفس منطق إنشاء الطلب.
-- **إتمام الطلب كضيف** برقم الهاتف، مع حساب الشحن حسب الولاية، وكشف تغيّر السعر قبل التأكيد، وحماية Turnstile.
-- **صفحة الطلب** `/order/<token>` بلا تسجيل دخول: الحالة، العد التنازلي لمهلة الدفع، رفع إيصال الحوالة (مضغوط في المتصفح).
-- **تتبّع الطلب** برقم الطلب + الهاتف، مع حد للمحاولات.
-- **حساب الزبون:** تسجيل، استعادة كلمة المرور بالبريد، الطلبات السابقة، دفتر عناوين.
-- **مبدّل العملة ₺ / $** للعرض فقط، دون أن تتحول أي صفحة إلى ديناميكية.
-- **صفحات المحتوى:** الصفحات القانونية (الخصوصية، الإرجاع، البيع عن بعد، KVKK) وصفحات حرة يكتبها المالك بـ Markdown.
-- **SEO:** بيانات منظمة JSON-LD (`Product`، `BreadcrumbList`، `Organization`، `LocalBusiness`، `WebSite`)، `sitemap.xml`، `robots.txt`، روابط canonical، وصفحة 404 حقيقية.
+- **Catalog:** two-level categories, brands, products with sizes (variants), featured and related products, best sellers.
+- **Arabic URLs** for SEO pages (`/عناية-بالبشرة/سيروم`, `/منتجات/<slug>`, `/ماركات/<slug>`) and ASCII URLs for functional pages (`/cart`, `/checkout`, `/order/<token>`).
+- **Filters, sort and pagination** in the URL (`nuqs`) while pages stay static (SSG/ISR).
+- **Arabic-aware search** (`pg_trgm`) that ignores diacritics and spelling variants, and matches a brand's Arabic name.
+- **Cart** stored in the browser (`variantId + quantity` only) and always priced on the server with the same logic as order creation.
+- **Guest checkout** by phone, shipping priced per province, price-change detection before confirmation, Turnstile protection.
+- **Order page** `/order/<token>` without sign-in: status, payment countdown, bank-transfer receipt upload (compressed in the browser).
+- **Order tracking** by order number + phone, with an attempt limit.
+- **Customer accounts:** sign-up, password reset by email, order history, address book.
+- **₺ / $ toggle** for display only, without turning any page dynamic.
+- **Content pages:** the legal pages (privacy, returns, distance sales, KVKK) and free pages the owner writes in Markdown.
+- **SEO:** JSON-LD (`Product`, `BreadcrumbList`, `Organization`, `LocalBusiness`, `WebSite`), `sitemap.xml`, `robots.txt`, canonicals and real 404s.
 
-### 🧑‍💼 لوحة التحكم (`/admin`)
+### 🧑‍💼 Admin dashboard (`/admin`)
 
-- **نظرة عامة:** المبيعات والطلبات حسب الفترة (يوم/أسبوع/شهر) مع المقارنة، مخطط يومي، الأكثر مبيعاً، وما يحتاج إجراء.
-- **الطلبات:** قائمة بالتبويبات والبحث والفلاتر، صفحة الطلب، الانتقالات المسموحة فقط، مراجعة الإيصالات، تمديد مهلة الدفع، والتصدير إلى Excel.
-- **المنتجات:** نموذج كامل (مسودة / نشر) مع رفع الصور ومعالجتها (WebP، حذف EXIF)، أحجام، مخزون، تاريخ انتهاء، ومساعد ذكاء اصطناعي لكتابة الوصف.
-- **الاستيراد من Excel:** فحص أولي دون كتابة، ثم استيراد في معاملة واحدة، مع ملف أخطاء.
-- **التصنيفات والماركات:** ترتيب، أرشفة، صور وشعارات.
-- **المخزون:** ملخص، إضافة/خصم يدوي بسبب وملاحظة، دفعات قريبة الانتهاء، وسجل الحركات.
-- **الإعدادات:** بيانات المتجر، سعر الصرف، طرق الدفع ومهل الحجز، الحسابات البنكية، البانر الرئيسي (بجدولة ومعاينة حية)، مناطق وأسعار الشحن، إشعارات تيليجرام، إعدادات الذكاء الاصطناعي، وحسابات المديرين.
+- **Overview:** sales and orders per period (today / week / month) with comparison, daily chart, best sellers and a "needs action" list.
+- **Orders:** list with tabs, search and filters; order page with allowed transitions only; receipt review; payment deadline extension; Excel export.
+- **Products:** full form (draft / publish) with image upload and processing (WebP, EXIF stripped), sizes, stock, expiry dates and an AI writing assistant.
+- **Excel import:** a dry-run check that writes nothing, then an import in one transaction, with an error file.
+- **Categories and brands:** ordering, archiving, images and logos.
+- **Inventory:** summary, manual adjustments with a type and a note, near-expiry batches, movement log.
+- **Settings:** store profile, exchange rate, payment methods and reservation windows, bank accounts, home banner (with schedule and live preview), shipping zones and rates, Telegram notifications, AI settings, admin accounts.
 
-### 🔔 الإشعارات والمهام الخلفية
+### 🔔 Notifications and background jobs
 
-- **تيليجرام:** طلب جديد، إيصال مرفوع، مخزون منخفض، حجز يقترب من الانتهاء.
-- **Cron:** `GET /api/cron/expire-orders` كل 15 دقيقة يلغي الطلبات غير المدفوعة بعد انتهاء المهلة ويحرّر الحجز.
+- **Telegram:** new order, receipt uploaded, low stock, reservation about to expire.
+- **Cron:** `GET /api/cron/expire-orders` every 15 minutes cancels unpaid orders past their deadline and releases the reserved stock.
 
-## التقنيات
+## Tech stack
 
-| الطبقة | الأداة |
+| Layer | Tool |
 |---|---|
-| إطار العمل | **Next.js 16** (App Router) + **TypeScript strict** — Server Components و Server Actions |
-| الواجهة | **Tailwind CSS v4** + **shadcn/ui** (خصائص منطقية فقط: `ms-` `pe-` `start-`…) — الهوية في [`DESIGN.md`](DESIGN.md) |
-| الترجمة | **next-intl** (`ar` افتراضي، `tr` و `en` لاحقاً) |
-| قاعدة البيانات | **Neon Postgres** (eu-central-1) عبر **Drizzle ORM** و `neon-serverless` (Pool/WebSocket للمعاملات) |
-| المصادقة | **Better Auth** + Admin plugin |
-| التحقق | **Zod** (رسائل عربية) |
-| الحالة | **Zustand** (السلة فقط)، **nuqs** (فلاتر الرابط)، **react-hook-form** |
-| التخزين | **Cloudflare R2** — حاوية عامة للصور وأخرى خاصة لإيصالات الحوالات (روابط موقّعة لـ 5 دقائق) |
-| الصور | **sharp** |
-| الحماية من البوتات | **Cloudflare Turnstile** |
-| البريد | **Resend** REST API (استعادة كلمة المرور) |
-| الإشعارات | **Telegram Bot API** |
-| الذكاء الاصطناعي | أي API متوافق مع OpenAI Chat Completions (Gemini في الإنتاج) |
-| Excel | **exceljs** (على الخادم فقط) |
-| الاستضافة | **Vercel** (fra1) — والكود يعمل أيضاً على VPS عادي |
+| Framework | **Next.js 16** (App Router) + **TypeScript strict** — Server Components and Server Actions |
+| UI | **Tailwind CSS v4** + **shadcn/ui** (logical properties only: `ms-` `pe-` `start-`…) — identity in [`DESIGN.md`](DESIGN.md) |
+| i18n | **next-intl** (`ar` default; `tr` and `en` later) |
+| Database | **Neon Postgres** (eu-central-1) via **Drizzle ORM** and `neon-serverless` (Pool/WebSocket for interactive transactions) |
+| Auth | **Better Auth** + Admin plugin |
+| Validation | **Zod** (Arabic messages) |
+| State | **Zustand** (cart only), **nuqs** (URL filters), **react-hook-form** |
+| Storage | **Cloudflare R2** — a public bucket for images and a private bucket for receipts (5-minute signed URLs) |
+| Images | **sharp** |
+| Bot protection | **Cloudflare Turnstile** |
+| Email | **Resend** REST API (password reset) |
+| Notifications | **Telegram Bot API** |
+| AI | Any OpenAI-compatible Chat Completions API (Gemini in production) |
+| Spreadsheets | **exceljs** (server only) |
+| Hosting | **Vercel** (fra1) — the code also runs on a plain VPS |
 
-## البنية المعمارية
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[الزبون / المدير] -->|HTTPS| P[proxy.ts<br/>next-intl + عملة]
-    P --> S[صفحات المتجر<br/>SSG / ISR]
-    P --> A[لوحة التحكم<br/>requireAdminPage]
+    U[Customer / Admin] -->|HTTPS| P[proxy.ts<br/>next-intl + currency]
+    P --> S[Storefront pages<br/>SSG / ISR]
+    P --> A[Admin dashboard<br/>requireAdminPage]
     S --> SA[Server Actions<br/>Zod + ActionResult]
     A --> SA
-    SA --> F[features/*/server<br/>منطق الأعمال]
+    SA --> F[features/*/server<br/>business logic]
     F --> DB[(Neon Postgres<br/>Drizzle)]
     F --> R2[(Cloudflare R2)]
     F --> TG[Telegram]
     F --> RS[Resend]
     F --> AI[AI API]
-    CRON[Scheduler] -->|Bearer CRON_SECRET| C[/api/cron/expire-orders/]
+    CRON[Scheduler] -->|Bearer CRON_SECRET| C[api/cron/expire-orders]
     C --> F
 ```
 
-**مبادئ أساسية:**
+**Key principles:**
 
-- **طبقات مفروضة بـ ESLint:** `app/` للتوجيه فقط، `utils/` دوال نقية، `lib/` بنية تحتية لا تستورد `features/`، ومنطق الأعمال في `features/<domain>/server`.
-- **كل Server Action** تعيد `ActionResult<T, Codes>` موحّداً، والأخطاء المعروفة ترث `AppError` ولكل رمز ترجمة في `messages/ar.json`.
-- **الصفحات العامة ثابتة (●)** وتُحدَّث عند تعديلات اللوحة عبر `updateTag` و `revalidateLocalePath`.
-- **المال والمخزون** داخل معاملات بأقفال صفوف (`FOR UPDATE`) مرتبة لتجنب الـ deadlock.
+- **Layering enforced by ESLint:** `app/` is routing only, `utils/` is pure, `lib/` is infrastructure and never imports `features/`, business logic lives in `features/<domain>/server`.
+- **Every Server Action** returns a uniform `ActionResult<T, Codes>`; known errors extend `AppError`, and every error code has a translation in `messages/ar.json`.
+- **Public pages are static (●)** and refresh on dashboard edits through `updateTag` and `revalidateLocalePath`.
+- **Money and stock** change inside transactions with row locks (`FOR UPDATE`) taken in a fixed order to avoid deadlocks.
 
-## هيكل المشروع
+## Project structure
 
 ```text
 src/
 ├── app/
 │   ├── [locale]/
-│   │   ├── (store)/          # واجهة المتجر: الرئيسية، التصنيفات، المنتج، السلة، الدفع، الطلب، الحساب…
-│   │   └── (admin)/admin/    # لوحة التحكم: الطلبات، المنتجات، المخزون، الإعدادات، الصفحات…
+│   │   ├── (store)/          # Storefront: home, categories, product, cart, checkout, order, account…
+│   │   └── (admin)/admin/    # Dashboard: orders, products, inventory, settings, pages…
 │   ├── api/auth/[...all]/    # Better Auth
 │   ├── api/cron/expire-orders/
-│   ├── sitemap.ts · robots.ts
+│   └── sitemap.ts · robots.ts
 ├── features/<domain>/        # catalog, cart, checkout, orders, payments, inventory, settings, auth, content…
-│   ├── server/               # منطق الأعمال + server actions
+│   ├── server/               # business logic + server actions
 │   ├── components/
-│   └── schemas.ts            # Zod مشتركة بين النموذج والخادم
+│   └── schemas.ts            # Zod, shared by the form and the server
 ├── components/               # ui (shadcn) · layout · states · admin · seo · price · promo
 ├── lib/                      # auth, storage, telegram, turnstile, email, ai, spreadsheet
-├── utils/                    # دوال نقية: money, format, arabic, currency…
+├── utils/                    # pure functions: money, format, arabic, currency…
 ├── config/                   # env.ts, csp.ts, cache-tags, site
 ├── i18n/                     # routing, navigation, revalidate
 ├── db/                       # schema.ts, index.ts, seed/, scripts/
-└── proxy.ts                  # next-intl + حماية /admin (تجربة مستخدم، لا أمان)
-messages/ar.json              # كل نصوص الواجهة
-drizzle/                      # ملفات الـ migrations
-content/legal/ar/             # النص الأول للصفحات القانونية (seed)
-docs/                         # الموجز، خارطة الطريق، التصميم، الإطلاق
+└── proxy.ts                  # next-intl + /admin redirect (UX, not security)
+messages/ar.json              # all UI text
+drizzle/                      # migrations
+content/legal/ar/             # first published text of the legal pages (seed)
+docs/                         # brief, roadmap, design, launch
 ```
 
-## البدء محلياً
+## Getting started
 
-### المتطلبات
+### Requirements
 
 - **Node.js 24**
 - **pnpm 11**
-- مشروع **Neon** بفرعين: `production` و `test`
-- حساب **Cloudflare** (R2 + Turnstile)
+- A **Neon** project with two branches: `production` and `test`
+- A **Cloudflare** account (R2 + Turnstile)
 
-### الخطوات
+### Steps
 
 ```bash
-# 1. استنساخ المستودع وتثبيت الحزم
+# 1. Clone and install
 git clone https://github.com/ahmed-al-hatem/cosmetics.git
 cd cosmetics
 pnpm install
 
-# 2. إعداد متغيرات البيئة
+# 2. Environment variables
 cp .env.example .env.local
-# ثم املأ القيم (انظر القسم التالي)
+# then fill in the values (see below)
 
-# 3. تجهيز قاعدة بيانات الاختبار (migrations + seed)
+# 3. Prepare the test database (migrations + seed)
 pnpm db:test:reset
 
-# 4. التشغيل
+# 4. Run
 pnpm dev
 ```
 
-افتح [http://localhost:3000](http://localhost:3000)، ولوحة التحكم على `/admin` بحساب المدير من `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+Open [http://localhost:3000](http://localhost:3000). The dashboard is at `/admin`, using the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
-> **ملاحظة:** محلياً استخدم مفاتيح Turnstile التجريبية من Cloudflare، و `DATABASE_URL` يُفضّل أن يشير لفرع `test` أثناء التطوير.
+> **Tip:** locally, use Cloudflare's Turnstile test keys and point `DATABASE_URL` at the `test` branch while developing.
 
-## متغيرات البيئة
+## Environment variables
 
-كل المتغيرات تُقرأ وتُتحقق في [`src/config/env.ts`](src/config/env.ts) فقط، والتطبيق يرفض الإقلاع عند الإنتاج إذا كان أي متغير ناقصاً أو غير صالح (مع ذكر اسمه دون قيمته). القائمة الكاملة مع الشرح في [`.env.example`](.env.example).
+Only [`src/config/env.ts`](src/config/env.ts) reads `process.env`. Every variable is validated, and a production boot fails if any is missing or invalid (the error names the variable, never its value). The full list with comments is in [`.env.example`](.env.example).
 
-| المتغير | إلزامي | الوصف |
+| Variable | Required | Description |
 |---|:-:|---|
-| `DATABASE_URL` | ✅ | فرع `production` في Neon (pooled) |
-| `DATABASE_URL_TEST` | للاختبارات | فرع `test` |
-| `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` | ✅ | سر المصادقة (32 حرفاً على الأقل) ورابط الموقع |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | — | نطاقات إضافية مفصولة بفواصل |
-| `ADMIN_EMAIL` · `ADMIN_PASSWORD` | للـ seed | أول حساب مدير |
-| `NEXT_PUBLIC_SITE_URL` | ✅ | الرابط العام للموقع |
+| `DATABASE_URL` | ✅ | Neon `production` branch (pooled) |
+| `DATABASE_URL_TEST` | tests | Neon `test` branch |
+| `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` | ✅ | Auth secret (32+ chars) and site URL |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | — | Extra origins, comma-separated |
+| `ADMIN_EMAIL` · `ADMIN_PASSWORD` | seed | First admin account |
+| `NEXT_PUBLIC_SITE_URL` | ✅ | Public site URL |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` · `TURNSTILE_SECRET_KEY` | ✅ | Cloudflare Turnstile |
-| `R2_ACCOUNT_ID` · `R2_ACCESS_KEY_ID` · `R2_SECRET_ACCESS_KEY` | ✅ | Cloudflare R2 |
-| `R2_PUBLIC_BUCKET` · `R2_PRIVATE_BUCKET` · `R2_PUBLIC_URL` | ✅ | الحاويتان العامة والخاصة |
-| `CRON_SECRET` | ✅ | حماية مسار الـ cron |
-| `TELEGRAM_BOT_TOKEN` | — | إشعارات المتجر |
-| `RESEND_API_KEY` · `EMAIL_FROM` | — | بريد استعادة كلمة المرور (معاً أو لا شيء) |
-| `AI_API_KEY` · `AI_BASE_URL` · `AI_MODEL` · `AI_FALLBACK_MODEL` · `AI_REASONING_EFFORT` | — | احتياط لإعدادات الذكاء الاصطناعي في اللوحة |
-| `CSP_ENFORCE` | — | `true` لتفعيل CSP فعلياً بدل Report-Only |
+| `R2_ACCOUNT_ID` · `R2_ACCESS_KEY_ID` · `R2_SECRET_ACCESS_KEY` | ✅ | Cloudflare R2 credentials |
+| `R2_PUBLIC_BUCKET` · `R2_PRIVATE_BUCKET` · `R2_PUBLIC_URL` | ✅ | Public and private buckets |
+| `CRON_SECRET` | ✅ | Protects the cron route |
+| `TELEGRAM_BOT_TOKEN` | — | Store notifications |
+| `RESEND_API_KEY` · `EMAIL_FROM` | — | Password-reset email (both or neither) |
+| `AI_API_KEY` · `AI_BASE_URL` · `AI_MODEL` · `AI_FALLBACK_MODEL` · `AI_REASONING_EFFORT` | — | Fallbacks for the dashboard's AI settings |
+| `CSP_ENFORCE` | — | `true` enforces the CSP instead of Report-Only |
 
-> ⚠️ لا ترفع أبداً ملفات `.env*.local` إلى المستودع.
+> ⚠️ Never commit `.env*.local` files.
 
-## الأوامر
+## Scripts
 
-| الأمر | الوظيفة |
+| Command | Purpose |
 |---|---|
-| `pnpm dev` | خادم التطوير |
-| `pnpm build` · `pnpm start` | البناء والتشغيل للإنتاج |
-| `pnpm typecheck` | فحص الأنواع (TypeScript 7) |
-| `pnpm lint` · `pnpm lint:fix` | ESLint (يفرض الطبقات وقواعد RTL) |
+| `pnpm dev` | Development server |
+| `pnpm build` · `pnpm start` | Production build and server |
+| `pnpm typecheck` | Type check (TypeScript 7) |
+| `pnpm lint` · `pnpm lint:fix` | ESLint (enforces layering and RTL rules) |
 | `pnpm format` · `pnpm format:check` | Prettier |
-| `pnpm test` | كل الاختبارات |
-| `pnpm test:unit` | اختبارات الوحدة (بلا قاعدة بيانات) |
-| `pnpm test:int` | اختبارات التكامل على فرع `test` في Neon |
-| `pnpm db:generate` | توليد migration من `schema.ts` |
-| `pnpm db:migrate` | تطبيق الـ migrations (**على الإنتاج بعد الموافقة فقط**) |
-| `pnpm db:seed` | البيانات الأساسية: الولايات والمناطق، الإعدادات، المدير، الصفحات القانونية |
-| `pnpm db:seed:pages` | الصفحات القانونية فقط |
-| `pnpm db:test:reset` | إعادة تهيئة فرع `test` |
-| `pnpm r2:smoke` | اختبار حقيقي لـ R2 (رفع ← قراءة ← حذف) |
-| `pnpm launch:ready` | فحص جاهزية الإطلاق (قاعدة الإنتاج للقراءة فقط + النصوص القانونية) |
-| `pnpm launch:site <url>` | فحص الموقع المنشور: الترويسات، sitemap، الـ 404، حماية `/admin` والـ cron |
+| `pnpm test` | All tests |
+| `pnpm test:unit` | Unit tests (no database) |
+| `pnpm test:int` | Integration tests against the Neon `test` branch |
+| `pnpm db:generate` | Generate a migration from `schema.ts` |
+| `pnpm db:migrate` | Apply migrations (**production only after approval**) |
+| `pnpm db:seed` | Base data: provinces and districts, settings, admin, legal pages |
+| `pnpm db:seed:pages` | Legal pages only |
+| `pnpm db:test:reset` | Reset the `test` branch |
+| `pnpm r2:smoke` | Real R2 round trip (put → get → delete) |
+| `pnpm launch:ready` | Launch readiness: production DB (read-only) + legal texts |
+| `pnpm launch:site <url>` | Live site check: headers, sitemap, 404s, `/admin` and cron protection |
 
-## قاعدة البيانات
+## Database
 
-- **المخطط:** مصدر واحد للحقيقة في [`src/db/schema.ts`](src/db/schema.ts)، والـ migrations في [`drizzle/`](drizzle).
-- **الفروع في Neon:**
+- **Schema:** single source of truth in [`src/db/schema.ts`](src/db/schema.ts); migrations in [`drizzle/`](drizzle).
+- **Neon branches:**
 
-  | الفرع | المتغير | الاستخدام |
+  | Branch | Variable | Used for |
   |---|---|---|
-  | `production` (الافتراضي) | `DATABASE_URL` | المتجر الحي |
-  | `test` | `DATABASE_URL_TEST` | اختبارات التكامل والتجارب |
+  | `production` (default) | `DATABASE_URL` | The live store |
+  | `test` | `DATABASE_URL_TEST` | Integration tests and experiments |
 
-- **أي تغيير في المخطط:** يُطبّق على `test` أولاً، ولا يُطبّق على `production` إلا بعد موافقة المالك. لا تُعدَّل migration قديمة أبداً.
-- **المنطق الحساس** (الطلبات، المخزون، المال) يُختبر على قاعدة حقيقية لا على mocks، لأنها تخفي حالات التسابق.
+- **Schema changes** go to `test` first and reach `production` only after the owner approves. Old migrations are never edited.
+- **Sensitive logic** (orders, inventory, money) is tested against a real database, never mocks — mocks hide race conditions.
 
-## الاختبارات و CI
+## Testing and CI
 
-- `*.test.ts` — اختبارات وحدة سريعة بلا قاعدة بيانات.
-- `*.int.test.ts` — اختبارات تكامل على فرع `test` (تعمل بالتسلسل).
-- **منطق المال والمخزون:** الاختبار يُكتب أولاً.
+- `*.test.ts` — fast unit tests, no database.
+- `*.int.test.ts` — integration tests against the `test` branch (run serially).
+- **Money and inventory logic:** the test is written first.
 
-**خط CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) على كل push إلى `main`:
+**CI pipeline** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) on every push to `main`:
 
 ```text
 typecheck → lint → test:unit → db:test:reset → build → test:int
 ```
 
-يحتاج سر GitHub باسم `DATABASE_URL_TEST`. خطاف Husky قبل الـ commit يشغّل `eslint --fix` و `prettier --write` على الملفات المضافة فقط.
+It needs the GitHub secret `DATABASE_URL_TEST`. The Husky pre-commit hook runs `eslint --fix` and `prettier --write` on staged files only.
 
-## قواعد العمل الأساسية
+## Business rules
 
 <details>
-<summary><b>💰 المال</b></summary>
+<summary><b>💰 Money</b></summary>
 
-- الأسعار تُخزَّن بالدولار **سنتاً (عدد صحيح)** — لا أعداد عشرية لأي مبلغ.
-- الليرة **عدد صحيح دائماً**، والتحويل عبر `usdCentsToTry()` (تقريب للأعلى) **لكل وحدة** ثم الضرب بالكمية.
-- سعر الصرف الفعّال = آخر صف في `exchange_rates`، ويُنسخ إلى الطلب لحظة إنشائه.
-- العميل يرسل `variantId + quantity` فقط؛ الخادم يحسب كل شيء.
+- Prices are stored in USD **cents (integers)** — no floats for any amount, ever.
+- TRY is **always an integer**, converted with `usdCentsToTry()` (rounds up) **per unit**, then multiplied by quantity.
+- The active exchange rate is the latest row in `exchange_rates`; the order copies it at creation.
+- The client sends only `variantId + quantity`; the server computes everything.
 
 </details>
 
 <details>
-<summary><b>📦 المخزون</b></summary>
+<summary><b>📦 Inventory</b></summary>
 
-- أي تغيير في `stockOnHand` أو `stockReserved` يمر عبر `features/inventory/server/movements.ts` فقط، ويكتب صفاً في `stock_movements` في نفس المعاملة.
-- المتاح = `stockOnHand − stockReserved`.
+- Any change to `stockOnHand` or `stockReserved` goes through `features/inventory/server/movements.ts` only, and writes a `stock_movements` row in the same transaction.
+- Available = `stockOnHand − stockReserved`.
 
-| الحدث | المتوفر | المحجوز | نوع الحركة |
+| Event | On hand | Reserved | Movement type |
 |---|:-:|:-:|---|
-| إنشاء طلب | 0 | +الكمية | `order_reserved` |
-| إلغاء قبل الشحن | 0 | −الكمية | `order_released` |
-| الشحن | −الكمية | −الكمية | `order_shipped` |
-| الإرجاع | +الكمية | 0 | `order_returned` |
+| Order created | 0 | +qty | `order_reserved` |
+| Cancelled before shipping | 0 | −qty | `order_released` |
+| Shipped | −qty | −qty | `order_shipped` |
+| Returned | +qty | 0 | `order_returned` |
 
 </details>
 
 <details>
-<summary><b>🧾 الطلبات</b></summary>
+<summary><b>🧾 Orders</b></summary>
 
-- الانتقالات المسموحة في `ORDER_TRANSITIONS`، وأي انتقال آخر مرفوض على الخادم، وكل تغيير حالة يُسجَّل في `order_status_history`.
-- الحوالة وواتساب ← `awaiting_payment`، والدفع عند الاستلام ← `new`.
-- مهلة الحجز من الإعدادات (افتراضياً 48 ساعة)، والـ cron يلغي المتأخر **إلا** إذا كان الإيصال مرفوعاً بانتظار المراجعة.
-- الشحن يتطلب اسم شركة الشحن ورقم التتبع، والإلغاء يتطلب سبباً.
-- حد مضاد للإزعاج: 5 طلبات لكل هاتف و 10 لكل IP في الساعة، و `idempotencyKey` يمنع تكرار الطلب.
+- Allowed transitions live in `ORDER_TRANSITIONS`; anything else is rejected on the server, and every status change writes an `order_status_history` row.
+- Bank transfer and WhatsApp start at `awaiting_payment`; cash on delivery starts at `new`.
+- The reservation window comes from settings (48 h by default); the cron cancels late orders **unless** a receipt is waiting for review.
+- Shipping requires a carrier and a tracking number; cancelling requires a reason.
+- Anti-spam: 5 orders per phone and 10 per IP per hour; an `idempotencyKey` prevents duplicate orders.
 
 </details>
 
 <details>
-<summary><b>⚖️ الامتثال</b></summary>
+<summary><b>⚖️ Compliance</b></summary>
 
-- موافقة إلزامية على عقد البيع عن بعد ونموذج المعلومات المسبقة و KVKK (`termsAcceptedAt`، `kvkkAcceptedAt`).
-- لا ادعاءات علاجية أو طبية في نصوص الواجهة، ونصوص الذكاء الاصطناعي تُفحص قبل العرض.
+- Mandatory consent to the distance sales contract, preliminary information form and KVKK (`termsAcceptedAt`, `kvkkAcceptedAt`).
+- No therapeutic or medical claims in UI copy; AI-generated text is checked before it is shown.
 
 </details>
 
-## الأمان
+## Security
 
-- **ترويسات أمان** على كل المسارات من [`src/config/csp.ts`](src/config/csp.ts): CSP ثابت (مفعّل في الإنتاج)، HSTS، `nosniff`، `Referrer-Policy`، `Permissions-Policy`.
-- **الأدوار تُفحص على الخادم** في كل صفحة وإجراء إداري (`requireAdminPage` / `requireAdmin`)؛ `proxy.ts` للتجربة فقط.
-- **حد للطلبات** في Better Auth مخزّن في قاعدة البيانات (5 محاولات دخول/تسجيل لكل 10 دقائق لكل IP).
-- **نوع الملف** يُحدَّد من magic bytes فقط، وإيصالات الحوالات في حاوية خاصة لا تصبح عامة أبداً.
-- **مفتاح الذكاء الاصطناعي** من اللوحة مشفّر بـ AES-256-GCM ولا يغادر الخادم.
-- **إعادة التوجيه بعد الدخول** تمر عبر `safeNextPath()` لمنع open redirect.
+- **Security headers** on every path from [`src/config/csp.ts`](src/config/csp.ts): a static CSP (enforced in production), HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- **Roles are checked on the server** in every admin page and action (`requireAdminPage` / `requireAdmin`); `proxy.ts` is UX only.
+- **Rate limiting** in Better Auth, stored in the database (5 sign-in / sign-up attempts per 10 minutes per IP).
+- **File types** come from magic bytes only; receipts live in a private bucket that is never made public.
+- **The AI API key** entered in the dashboard is sealed with AES-256-GCM and never leaves the server.
+- **Post-login redirects** go through `safeNextPath()` to prevent open redirects.
 
-## النشر
+## Deployment
 
-- **الإنتاج:** Vercel، المنطقة `fra1`، ومشروع Neon في `eu-central-1`.
-- **قابلية النقل:** لا يعتمد الكود على ميزة خاصة بـ Vercel بلا بديل، فيعمل على VPS (مع `proxy_set_header X-Forwarded-For $remote_addr;` في nginx).
-- **الـ Cron:** أي مجدول (cron-job.org، crontab…) يستدعي:
+- **Production:** Vercel, region `fra1`; Neon in `eu-central-1`.
+- **Portable:** no Vercel-only feature without an equivalent, so it also runs on a VPS (with `proxy_set_header X-Forwarded-For $remote_addr;` in nginx).
+- **Cron:** any scheduler (cron-job.org, crontab…) calls:
 
   ```bash
   curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/expire-orders
   ```
 
-- **خطوات الإطلاق الكاملة:** [`docs/LAUNCH.md`](docs/LAUNCH.md) (وبالعربية [`docs/LAUNCH.ar.md`](docs/LAUNCH.ar.md)).
+- **Full launch steps:** [`docs/LAUNCH.md`](docs/LAUNCH.md) (Arabic: [`docs/LAUNCH.ar.md`](docs/LAUNCH.ar.md)).
 
-## التوثيق
+## Documentation
 
-| الملف | المحتوى |
+| File | Contents |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | القواعد والقرارات الثابتة للمشروع (المرجع الأساسي للمطورين) |
-| [`DESIGN.md`](DESIGN.md) | نظام التصميم: الألوان، الخطوط، المسافات، المكونات |
-| [`docs/PROJECT-BRIEF.md`](docs/PROJECT-BRIEF.md) | الهدف والحالة الحالية |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | المراحل والجلسات |
-| [`docs/design/README.md`](docs/design/README.md) | دليل تصميم الشاشات |
-| [`docs/LAUNCH.md`](docs/LAUNCH.md) | خطوات الإطلاق والإعداد الحالي |
-| [`docs/AI-AGENT.md`](docs/AI-AGENT.md) | خطة مساعد الذكاء الاصطناعي |
+| [`CLAUDE.md`](CLAUDE.md) | Fixed rules and decisions (the main reference for developers) |
+| [`DESIGN.md`](DESIGN.md) | Design system: colors, type, spacing, components |
+| [`docs/PROJECT-BRIEF.md`](docs/PROJECT-BRIEF.md) | Goal and current status |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases and sessions |
+| [`docs/design/README.md`](docs/design/README.md) | Screen design guide |
+| [`docs/LAUNCH.md`](docs/LAUNCH.md) | Launch steps and current setup |
+| [`docs/AI-AGENT.md`](docs/AI-AGENT.md) | AI agent plan |
 
 ---
 
 <div align="center">
 
-مشروع خاص — جميع الحقوق محفوظة © SAM Kozmetik
+Private project — all rights reserved © SAM Kozmetik
 
 </div>
