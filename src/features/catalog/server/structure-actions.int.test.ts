@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -38,11 +38,21 @@ vi.mock("@/lib/storage", () => ({
   publicUrl: (key: string) => `https://cdn.test/${key}`,
   getStorage: () => ({ delete: storageDelete }),
 }));
-// `after()` برا request ← بننفّذ الدالة فوراً
+// `after()` برا request ← منجمّع شغل الخلفية (الحذف من R2) ومنستناه بـ flushAfter()
+const pending = vi.hoisted(() => [] as Promise<unknown>[]);
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
-  after: (fn: () => unknown) => void fn(),
+  after: (fn: () => unknown) => void pending.push(Promise.resolve().then(fn)),
 }));
+const flushAfter = async () => {
+  await Promise.all(pending.splice(0));
+};
+afterEach(flushAfter);
+/** المفاتيح اللي انحذفت من الـ bucket العام بعد ما يخلص شغل الخلفية */
+const deletedKeys = async () => {
+  await flushAfter();
+  return storageDelete.mock.calls.map((c) => (c as unknown[])[1]);
+};
 
 const { updateTag } = await import("next/cache");
 const { revalidateLocalePath } = await import("@/i18n/revalidate");
@@ -308,22 +318,24 @@ describe("صورة التصنيف", () => {
     const id = await createCategory({ name: `صورة ${suffix}`, imageKey: first });
     const node = (await listAdminCategories()).find((c) => c.id === id);
     expect(node).toMatchObject({ imageKey: first, imageUrl: `https://cdn.test/${first}` });
-    expect(storageDelete).not.toHaveBeenCalled();
+    expect(await deletedKeys()).toEqual([]);
 
+    // القديمة مع نسختيها (480 و 960)
+    const withVariants = (k: string) => [k, k.replace(/\.webp$/, "-480.webp"), k.replace(/\.webp$/, "-960.webp")];
     const second = key();
     const replaced = await saveCategoryAction(
       categoryInput({ id, name: `صورة ${suffix}`, imageKey: second }),
     );
     expect(replaced.ok).toBe(true);
-    expect(storageDelete).toHaveBeenLastCalledWith("public", first);
+    expect(await deletedKeys()).toEqual(withVariants(first));
 
     // نفس الصورة ← ما بينحذف شي
     storageDelete.mockClear();
     await saveCategoryAction(categoryInput({ id, name: `صورة ${suffix}`, imageKey: second }));
-    expect(storageDelete).not.toHaveBeenCalled();
+    expect(await deletedKeys()).toEqual([]);
 
     await saveCategoryAction(categoryInput({ id, name: `صورة ${suffix}`, imageKey: "" }));
-    expect(storageDelete).toHaveBeenLastCalledWith("public", second);
+    expect(await deletedKeys()).toEqual(withVariants(second));
     const [row] = await db
       .select({ imageKey: categories.imageKey })
       .from(categories)
@@ -371,11 +383,12 @@ describe("شعار الماركة", () => {
       (await saveBrandAction({ id, name: `Logo ${suffix}`, nameAr: "", slug: "", logoKey: second }))
         .ok,
     ).toBe(true);
-    expect(storageDelete).toHaveBeenLastCalledWith("public", first);
+    // شعارات الماركات ما إلها نسخ ← الأصلية بس
+    expect(await deletedKeys()).toEqual([first]);
 
     storageDelete.mockClear();
     expect((await deleteBrandAction({ brandId: id })).ok).toBe(true);
-    expect(storageDelete).toHaveBeenLastCalledWith("public", second);
+    expect(await deletedKeys()).toEqual([second]);
   });
 
   it("مفتاح مش من الرفع ← INVALID_INPUT؛ الرفع بيرفض غير الأدمن", async () => {

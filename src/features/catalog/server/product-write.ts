@@ -12,7 +12,7 @@ import {
   stockBatches,
 } from "@/db/schema";
 import { applyStockMovement, lockVariants } from "@/features/inventory/server/movements";
-import { getStorage } from "@/lib/storage";
+import { deletePublicImages } from "./image-variants";
 import { isOwnImageKey, productSlugBase, uniqueSlug } from "../admin";
 import { ProductError } from "../errors";
 import type { ProductInput } from "../schemas";
@@ -332,15 +332,9 @@ export async function saveProduct(
 
 const isNumber = (n: number | null | undefined): n is number => typeof n === "number";
 
-/** حذف صور انشالت من R2 — بعد الـ commit، وفشله ما بيأثر على الحفظ (ملف يتيم بس) */
+/** حذف صور انشالت من R2 مع نسخها المصغّرة — بعد الـ commit، وفشله ما بيأثر على الحفظ (ملف يتيم بس) */
 export async function deleteProductImages(keys: string[]): Promise<void> {
-  await Promise.all(
-    keys.map((key) =>
-      getStorage()
-        .delete("public", key)
-        .catch((e) => console.error("product image delete failed", key, e)),
-    ),
-  );
+  await deletePublicImages(keys, "product image");
 }
 
 /** نجمة «مميز» أو الحالة (أرشفة / إرجاع كمسودة) — بيرجّع اللي تغيّر للـ revalidate */

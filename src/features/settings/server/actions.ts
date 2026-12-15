@@ -2,7 +2,6 @@
 
 import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
-import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -22,9 +21,10 @@ import type { AuthErrorCode } from "@/features/auth/errors";
 import { tags } from "@/config/cache-tags";
 import { serverEnv } from "@/config/env";
 import { auth } from "@/lib/auth";
-import { getStorage, publicUrl } from "@/lib/storage";
+import { publicUrl } from "@/lib/storage";
 import type { ImageErrorCode } from "@/features/catalog/errors";
 import { processBannerImage } from "@/features/catalog/server/images";
+import { deletePublicImageLater } from "@/features/catalog/server/image-variants";
 import { isEmailConfigured } from "@/lib/email";
 import { sendTelegram } from "@/lib/telegram";
 import { getPathname } from "@/i18n/navigation";
@@ -94,14 +94,8 @@ export async function saveSettingsAction(raw: unknown): Promise<Result<{ rateCha
   updateTag(tags.settings);
   if (rateChanged) updateTag(tags.exchangeRate);
   revalidateAllPages();
-  if (removedImageKey) {
-    const key = removedImageKey;
-    after(() =>
-      getStorage()
-        .delete("public", key)
-        .catch((e) => console.error("banner image delete failed", e)),
-    );
-  }
+  // الصورة القديمة ونسخها ← تنحذف من R2 بعد الرد
+  deletePublicImageLater(removedImageKey, "banner image");
   return { ok: true, data: { rateChanged } };
 }
 

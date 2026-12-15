@@ -1,7 +1,6 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { after } from "next/server";
 import { tags } from "@/config/cache-tags";
 import type { AuthErrorCode } from "@/features/auth/errors";
 import { requireAdmin } from "@/features/auth/server/guard";
@@ -14,8 +13,9 @@ import {
   categoryMoveSchema,
 } from "@/features/catalog/schemas";
 import { revalidateLocalePath } from "@/i18n/revalidate";
-import { getStorage, publicUrl } from "@/lib/storage";
+import { publicUrl } from "@/lib/storage";
 import { type ActionResult, type CommonErrorCode, toActionResult } from "@/utils/action-result";
+import { deletePublicImageLater } from "./image-variants";
 import { processBrandLogo, processCategoryImage } from "./images";
 import { deleteBrand, moveCategory, saveBrand, saveCategory, setCategoryActive } from "./structure";
 
@@ -37,14 +37,9 @@ export type SaveCategoryResult = ActionResult<{ id: number }, CategoryCodes>;
 export type CategoryResult = ActionResult<void, CategoryCodes>;
 export type SaveBrandResult = ActionResult<{ id: number }, BrandCodes>;
 export type BrandResult = ActionResult<void, BrandCodes>;
-/** صورة انشالت من الـ DB ← تنحذف من R2 بعد ما يوصل الرد (فشلها بيضل بالسجل بس) */
+/** صورة انشالت من الـ DB ← تنحذف من R2 مع نسخها بعد ما يوصل الرد (فشلها بيضل بالسجل بس) */
 function deleteLaterFromR2(key: string | null, label: string) {
-  if (!key) return;
-  after(() =>
-    getStorage()
-      .delete("public", key)
-      .catch((e) => console.error(`${label} delete failed`, e)),
-  );
+  deletePublicImageLater(key, label);
 }
 
 export type UploadCategoryImageResult = ActionResult<
