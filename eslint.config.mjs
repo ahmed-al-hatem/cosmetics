@@ -46,10 +46,19 @@ const noRawNavigation = [
   },
 ];
 
-// كل block بيحمل noRawNavigation، لأن آخر block بيطابق الملف بيستبدل القاعدة كاملة
+// الصور من StoreImage بس (loader النسخ + رجوع للأصلية إذا نسخة ناقصة، issue #6)
+const noRawImage = [
+  {
+    name: "next/image",
+    message:
+      "استعمل StoreImage من @/components/store-image (نسخ R2 + رجوع للأصلية). next/image مباشرة بيتخطى الـ fallback.",
+  },
+];
+
+// كل block بيحمل noRawNavigation و noRawImage، لأن آخر block بيطابق الملف بيستبدل القاعدة كاملة
 const restrict = (paths = [], patterns = []) => [
   "error",
-  { paths: [...noRawNavigation, ...paths], patterns },
+  { paths: [...noRawNavigation, ...noRawImage, ...paths], patterns },
 ];
 
 // قاعدة RTL — نفس regex الـ rtl-ui skill. الاتجاهات الفيزيائية ممنوعة، الـ logical (ms/me/ps/pe/start/end) بس.
@@ -177,6 +186,17 @@ const config = [
 
   // الملف الوحيد اللي بيستدعي revalidatePath مباشرة
   { files: ["src/i18n/revalidate.ts"], rules: { "no-restricted-imports": "off" } },
+
+  // الملفين الوحيدين اللي بيستوردوا next/image: الغلاف نفسه، والـ loader (type بس)
+  {
+    files: ["src/components/store-image.tsx", "src/features/catalog/image-loader.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [...noRawNavigation, ...noDbConnection], patterns: [] },
+      ],
+    },
+  },
 
   prettier,
 ];

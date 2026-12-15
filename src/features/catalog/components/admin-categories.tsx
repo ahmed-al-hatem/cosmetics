@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -166,7 +166,13 @@ function CategoryRow({
         {parent === null && (
           <span className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
             {category.imageUrl ? (
-              <Image src={category.imageUrl} alt="" fill sizes="48px" className="object-cover" />
+              <StoreImage
+                src={category.imageUrl}
+                alt=""
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
             ) : (
               <ImageIcon
                 className="absolute inset-0 m-auto size-5 text-faint"

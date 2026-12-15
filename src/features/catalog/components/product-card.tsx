@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { PackageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function ProductCard({
         aria-hidden="true"
       >
         {product.image ? (
-          <Image
+          <StoreImage
             src={product.image.url}
             alt={product.image.alt}
             fill

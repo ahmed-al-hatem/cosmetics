@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ImageIcon, PackageSearchIcon, PlusIcon } from "lucide-react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { EmptyState } from "@/components/states/empty-state";
 import { Button } from "@/components/ui/button";
 import {
@@ -160,7 +160,7 @@ function Thumb({ row, size }: { row: AdminProductRow; size: 44 | 64 }) {
       )}
     >
       {row.imageUrl ? (
-        <Image src={row.imageUrl} alt="" fill sizes={`${size}px`} className="object-cover" />
+        <StoreImage src={row.imageUrl} alt="" fill sizes={`${size}px`} className="object-cover" />
       ) : (
         <ImageIcon className="size-5" strokeWidth={1.4} aria-hidden="true" />
       )}

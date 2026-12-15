@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import type { HomeBannerView } from "@/features/catalog/home";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/utils/cn";
@@ -61,7 +61,7 @@ export function PromoBanner({
       >
         {bg && (
           <>
-            <Image
+            <StoreImage
               src={bg.url}
               alt=""
               fill
@@ -74,7 +74,7 @@ export function PromoBanner({
         )}
         {side && (
           <div className="relative h-40 @xl:order-last @xl:h-auto @xl:min-h-full">
-            <Image
+            <StoreImage
               src={side.url}
               alt=""
               fill
