@@ -20,6 +20,9 @@ export default function config(phase: string): NextConfig {
     images: {
       // صور المنتجات من الـ bucket العام بس (غايب بالـ CI ← ولا شي)
       remotePatterns: r2RemotePatterns(r2PublicUrl),
+      // حل مؤقت: حد Image Optimization المجاني على Vercel خلص (الطلبات الجديدة لـ /_next/image بترجع 402)
+      // ← الصور بتنطلب من R2 مباشرة (WebP q80 ≤ 1600px من الرفع). قبل الإطلاق: Pro أو نسخ صغيرة للصور
+      unoptimized: true,
     },
     // CSP و HSTS والباقي (config/csp.ts). بتنحسب وقت الـ build ← تغيير CSP_ENFORCE = redeploy
     async headers() {
