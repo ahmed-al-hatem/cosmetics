@@ -23,6 +23,12 @@ beforeEach(() => {
       puts.push({ bucket, key, body, contentType });
     },
     async delete() {},
+    async get() {
+      return null;
+    },
+    async list() {
+      return [];
+    },
     async signedGetUrl() {
       return "";
     },

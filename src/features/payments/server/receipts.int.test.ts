@@ -41,6 +41,14 @@ class MemoryStorage implements ObjectStorage {
   async delete(bucket: Bucket, key: string) {
     this.objects.delete(`${bucket}/${key}`);
   }
+  async get(bucket: Bucket, key: string) {
+    return this.objects.get(`${bucket}/${key}`)?.body ?? null;
+  }
+  async list(bucket: Bucket, prefix: string) {
+    return [...this.objects.keys()]
+      .filter((k) => k.startsWith(`${bucket}/${prefix}`))
+      .map((k) => k.slice(bucket.length + 1));
+  }
   async signedGetUrl(key: string, ttlSeconds: number) {
     return `https://r2.test/${key}?ttl=${ttlSeconds}`;
   }

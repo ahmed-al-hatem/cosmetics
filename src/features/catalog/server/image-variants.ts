@@ -40,16 +40,19 @@ async function putWithRetry(key: string, body: Uint8Array, retryDelayMs: number)
  * بيكتب كل نسخ `key` من الـ WebP اللي بالذاكرة (الأصلية المحفوظة). ما بيرمي أبداً.
  * العروض وحدة ورا وحدة (صورة 1600px وحدة بالذاكرة بكل لحظة). عرض مش أصغر من الأصلية
  * (صورة صغيرة، أو نسخة الـ 1600 للبانر) ← الأصلية نفسها تحت اسم النسخة، فكل صورة إلها كل نسخها.
+ * `widths` (الـ cron، #5): بس هالعروض (من عروض المفتاح)، حتى ما ينعاد كتابة نسخة موجودة.
+ * بدونه ← كل العروض (الرفع، #4).
  */
 export async function generateVariants(
   key: string,
   source: Uint8Array,
-  opts: { retryDelayMs?: number } = {},
+  opts: { retryDelayMs?: number; widths?: readonly number[] } = {},
 ): Promise<GenerateResult> {
   const retryDelayMs = opts.retryDelayMs ?? 500;
   const result: GenerateResult = { key, written: [], copied: [], failed: [] };
-  const widths = variantWidths(key);
-  if (widths.length === 0) return result; // شعار ماركة أو بادئة مش معروفة
+  const only = opts.widths;
+  const widths = only ? variantWidths(key).filter((w) => only.includes(w)) : variantWidths(key);
+  if (widths.length === 0) return result; // شعار ماركة، بادئة مش معروفة، أو ما في عرض مطلوب
 
   let srcWidth: number;
   try {

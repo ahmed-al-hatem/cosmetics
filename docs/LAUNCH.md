@@ -93,6 +93,8 @@ Done when `pnpm launch:ready` shows no ✗ (the rate-limit line waits for step 7
 
 On a VPS, crontab does the same: `*/15 * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/expire-orders`.
 
+Image variants (issue #5): on Vercel, `vercel.json` already runs `/api/cron/image-variants` once a day (nothing to set up). On a VPS or without Vercel Cron, add a second daily job with the same header, e.g. `0 0 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/image-variants` (UTC). Expect `200` with a summary; `remaining: true` means call it again. `?dryRun=1` counts what is missing without writing.
+
 ## 7. Real test orders (owner + Claude)
 
 On the live site, from a phone:
