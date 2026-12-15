@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
@@ -25,7 +25,14 @@ import { createTestUser } from "@/test/fixtures";
 const session = vi.hoisted(() => ({ current: null as unknown }));
 const stored = vi.hoisted(() => new Map<string, Uint8Array>());
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
+// `after()` برا request ← منجمّع شغل الخلفية (نسخ الصور، الحذف من R2) ومنستناه بـ flushAfter()
+const pending = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock("next/server", () => ({
+  after: (fn: () => unknown) => void pending.push(Promise.resolve().then(fn)),
+}));
+const flushAfter = async () => {
+  await Promise.all(pending.splice(0));
+};
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/cache")>()),
   updateTag: vi.fn(),
@@ -124,6 +131,7 @@ beforeEach(() => {
   vi.mocked(updateTag).mockClear();
   vi.mocked(revalidateLocalePath).mockClear();
 });
+afterEach(flushAfter);
 
 const image = () => ({
   storageKey: `products/new/${randomUUID()}.webp`,
@@ -548,6 +556,27 @@ describe("التحقق", () => {
   });
 });
 
+/** رفع صورة JPEG بالأكشن ← مفتاحها على R2 (بالذاكرة) */
+async function upload(width: number, height: number): Promise<string> {
+  const jpeg = await sharp({
+    create: { width, height, channels: 3, background: "#c08080" },
+  })
+    .jpeg()
+    .toBuffer();
+  const form = new FormData();
+  form.set("file", new File([new Uint8Array(jpeg)], "p.jpg", { type: "image/jpeg" }));
+  form.set("productId", "");
+  const result = await uploadProductImageAction(form);
+  if (!result.ok) throw new Error(`upload failed: ${result.code}`);
+  return result.data.storageKey;
+}
+
+const ref = (storageKey: string) => ({ storageKey, width: 1600, height: 1600 });
+const widthOf = async (key: string) => {
+  const body = stored.get(key);
+  return body ? (await sharp(body).metadata()).width : undefined;
+};
+
 describe("رفع الصور", () => {
   it("WebP على products/new، بدون EXIF", async () => {
     await loginAs(admin);
@@ -567,6 +596,38 @@ describe("رفع الصور", () => {
     const meta = await sharp(stored.get(result.data.storageKey)!).metadata();
     expect(meta.format).toBe("webp");
     expect(meta.exif).toBeUndefined();
+  });
+
+  it("بعد الرد: النسخ 480 و 960 جنب الأصلية", async () => {
+    await loginAs(admin);
+    const key = await upload(2400, 1200);
+    await flushAfter();
+    const base = key.slice(0, -".webp".length);
+    expect(await widthOf(`${base}-480.webp`)).toBe(480);
+    expect(await widthOf(`${base}-960.webp`)).toBe(960);
+  });
+
+  it("صورة انشالت بالحفظ ← بتنحذف من R2 مع نسخها", async () => {
+    await loginAs(admin);
+    const first = await upload(1600, 1600);
+    await flushAfter();
+    const created = await save(
+      input({ name: `صور ${randomUUID().slice(0, 6)}`, images: [ref(first)] }),
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const second = await upload(1600, 1600);
+    await flushAfter();
+    const replaced = await save(
+      input({ id: created.data.id, name: `صور ${suffix}-2`, images: [ref(second)] }),
+    );
+    expect(replaced.ok).toBe(true);
+    await flushAfter();
+
+    const keys = (k: string) => [k, `${k.slice(0, -5)}-480.webp`, `${k.slice(0, -5)}-960.webp`];
+    for (const k of keys(first)) expect(stored.has(k)).toBe(false);
+    for (const k of keys(second)) expect(stored.has(k)).toBe(true);
   });
 
   it("ملف مش صورة ← IMAGE_TYPE_NOT_ALLOWED", async () => {
