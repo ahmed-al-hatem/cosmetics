@@ -30,6 +30,12 @@ beforeEach(() => {
       deletes.push(key);
       if (deleteFails.has(key)) throw new Error("R2 down");
     },
+    async get() {
+      return null;
+    },
+    async list() {
+      return [];
+    },
     async signedGetUrl() {
       return "";
     },
@@ -138,6 +144,42 @@ describe("generateVariants", () => {
     expect(res).toMatchObject({ written: [], copied: [], failed: [480, 960] });
     expect(puts).toHaveLength(0);
     expect(errorLog).toHaveBeenCalled();
+  });
+});
+
+describe("generateVariants مع widths (الـ cron، #5)", () => {
+  it("بس العرض المطلوب بينكتب", async () => {
+    const res = await generateVariants("products/42/ab.webp", await original(1600, 800), {
+      ...opts,
+      widths: [960],
+    });
+    expect(res).toEqual({ key: "products/42/ab.webp", written: [960], copied: [], failed: [] });
+    expect(puts.map((p) => p.key)).toEqual(["products/42/ab-960.webp"]);
+  });
+
+  it("عرض مش من عروض المفتاح بينتجاهل (1600 لمنتج)", async () => {
+    const res = await generateVariants("products/42/ab.webp", await original(1600, 800), {
+      ...opts,
+      widths: [480, 1600],
+    });
+    expect(res).toMatchObject({ written: [480], copied: [], failed: [] });
+    expect(puts.map((p) => p.key)).toEqual(["products/42/ab-480.webp"]);
+  });
+
+  it("بانر ناقصه الـ 1600 بس ← نسخة من الأصلية", async () => {
+    const source = await original(1600, 600);
+    const res = await generateVariants("banners/ab.webp", source, { ...opts, widths: [1600] });
+    expect(res).toMatchObject({ written: [], copied: [1600], failed: [] });
+    expect(Buffer.from(put("banners/ab-1600.webp")!.body).equals(source)).toBe(true);
+  });
+
+  it("widths فاضية ← ولا رفع", async () => {
+    const res = await generateVariants("products/42/ab.webp", await original(1600, 800), {
+      ...opts,
+      widths: [],
+    });
+    expect(res).toEqual({ key: "products/42/ab.webp", written: [], copied: [], failed: [] });
+    expect(puts).toHaveLength(0);
   });
 });
 
