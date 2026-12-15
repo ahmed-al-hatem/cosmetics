@@ -19,14 +19,22 @@ function fakeClient(responses: (object | Error)[]) {
 describe("listObjectKeys", () => {
   it("بيلحق الصفحات لحد ما يخلص الـ ContinuationToken", async () => {
     const client = fakeClient([
-      { Contents: [{ Key: "products/1/a.webp" }, { Key: "products/1/a-480.webp" }], IsTruncated: true, NextContinuationToken: "t1" },
+      {
+        Contents: [{ Key: "products/1/a.webp" }, { Key: "products/1/a-480.webp" }],
+        IsTruncated: true,
+        NextContinuationToken: "t1",
+      },
       { Contents: [{ Key: "products/2/b.webp" }], IsTruncated: false },
     ]);
     const keys = await listObjectKeys(client as never, "bucket", "products/");
     expect(keys).toEqual(["products/1/a.webp", "products/1/a-480.webp", "products/2/b.webp"]);
     expect(client.sent).toHaveLength(2);
     const [first, second] = client.sent as ListObjectsV2Command[];
-    expect(first.input).toMatchObject({ Bucket: "bucket", Prefix: "products/", ContinuationToken: undefined });
+    expect(first.input).toMatchObject({
+      Bucket: "bucket",
+      Prefix: "products/",
+      ContinuationToken: undefined,
+    });
     expect(second.input).toMatchObject({ ContinuationToken: "t1" });
   });
 
@@ -38,7 +46,9 @@ describe("listObjectKeys", () => {
 
 describe("getObjectBytes", () => {
   it("بيرجّع البايتات", async () => {
-    const client = fakeClient([{ Body: { transformToByteArray: async () => new Uint8Array([1, 2]) } }]);
+    const client = fakeClient([
+      { Body: { transformToByteArray: async () => new Uint8Array([1, 2]) } },
+    ]);
     expect(await getObjectBytes(client as never, "bucket", "k")).toEqual(new Uint8Array([1, 2]));
     expect((client.sent[0] as GetObjectCommand).input).toEqual({ Bucket: "bucket", Key: "k" });
   });
@@ -51,8 +61,8 @@ describe("getObjectBytes", () => {
   });
 
   it("أي خطأ تاني بينرمى", async () => {
-    await expect(getObjectBytes(fakeClient([new Error("R2 down")]) as never, "b", "k")).rejects.toThrow(
-      "R2 down",
-    );
+    await expect(
+      getObjectBytes(fakeClient([new Error("R2 down")]) as never, "b", "k"),
+    ).rejects.toThrow("R2 down");
   });
 });

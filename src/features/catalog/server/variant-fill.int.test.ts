@@ -38,7 +38,10 @@ beforeAll(async () => {
   brandId = brand.id;
   const banner = { ...(bannerSnapshot[0]?.value as object), imageKey: keys.banner };
   await Promise.all([
-    db.update(categories).set({ imageKey: keys.category }).where(eq(categories.id, catalog.categoryId)),
+    db
+      .update(categories)
+      .set({ imageKey: keys.category })
+      .where(eq(categories.id, catalog.categoryId)),
     db.insert(productImages).values([
       { productId: catalog.productId, storageKey: keys.productOwn, sortOrder: 0 },
       { productId: catalog.productId, storageKey: keys.productNew, sortOrder: 1 },

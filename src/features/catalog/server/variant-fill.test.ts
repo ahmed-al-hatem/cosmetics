@@ -46,7 +46,11 @@ describe("orderSourceKeys", () => {
 
   it("شعار ماركة بينشال، ومفتاح مش .webp بينسجل وبينشال", () => {
     expect(
-      orderSourceKeys({ banners: [], categories: ["brands/l.webp"], products: ["products/1/a.jpg"] }),
+      orderSourceKeys({
+        banners: [],
+        categories: ["brands/l.webp"],
+        products: ["products/1/a.jpg"],
+      }),
     ).toEqual([]);
     expect(errorLog).toHaveBeenCalledWith("image variants: bad key", { key: "products/1/a.jpg" });
     expect(errorLog).toHaveBeenCalledTimes(1);
@@ -97,9 +101,9 @@ describe("fillMissingVariants", () => {
     // الـ 480 الموجودة ما انعاد كتابتها، والأصليات ما انلمست
     expect(storage.puts).not.toContain("products/1/a-480.webp");
     expect(storage.puts.every((k) => /-\d+\.webp$/.test(k))).toBe(true);
-    expect(await sharp((await storage.get("public", "products/1/a-960.webp"))!).metadata()).toMatchObject(
-      { width: 960, height: 480 },
-    );
+    expect(
+      await sharp((await storage.get("public", "products/1/a-960.webp"))!).metadata(),
+    ).toMatchObject({ width: 960, height: 480 });
 
     storage.puts = [];
     const second = await fillMissingVariants(keys);
