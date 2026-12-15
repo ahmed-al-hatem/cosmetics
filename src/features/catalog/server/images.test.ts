@@ -1,8 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { setStorage, type Bucket, type ObjectStorage } from "@/lib/storage";
 import { PRODUCT_IMAGE_MAX_BYTES } from "@/features/catalog/constants";
-import { processProductImage } from "./images";
+import { processBrandLogo, processProductImage } from "./images";
+
+// `after()` برا request بيرمي ← منجمّع الشغل اللي بالخلفية ومنستناه بـ flushAfter()
+const pending = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock("next/server", () => ({
+  after: (fn: () => unknown) => void pending.push(Promise.resolve().then(fn)),
+}));
+const flushAfter = async () => {
+  await Promise.all(pending.splice(0));
+};
 
 type Put = { bucket: Bucket; key: string; body: Uint8Array; contentType: string };
 let puts: Put[];
@@ -20,7 +29,10 @@ beforeEach(() => {
   };
   setStorage(storage);
 });
-afterEach(() => setStorage(null));
+afterEach(async () => {
+  await flushAfter(); // شغل الخلفية من اختبار ما بيوصل للي بعده
+  setStorage(null);
+});
 
 const solid = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: "#c08080" } });
@@ -46,6 +58,26 @@ describe("processProductImage", () => {
     });
     const meta = await sharp(puts[0]!.body).metadata();
     expect(meta).toMatchObject({ format: "webp", width: 1600, height: 800 });
+  });
+
+  it("بعد الرد: النسخ 480 و 960 جنب الأصلية", async () => {
+    const res = await processProductImage(await solid(4000, 2000).jpeg().toBuffer(), 42);
+    await flushAfter();
+    const base = res.storageKey.slice(0, -".webp".length);
+    expect(puts.map((p) => p.key)).toEqual([
+      res.storageKey,
+      `${base}-480.webp`,
+      `${base}-960.webp`,
+    ]);
+    const small = await sharp(puts[1]!.body).metadata();
+    expect(small).toMatchObject({ format: "webp", width: 480, height: 240 });
+  });
+
+  it("شعار الماركة: الأصلية بس، بلا نسخ", async () => {
+    const res = await processBrandLogo(await solid(800, 800).png().toBuffer());
+    await flushAfter();
+    expect(res.storageKey).toMatch(/^brands\/[0-9a-f-]{36}\.webp$/);
+    expect(puts.map((p) => p.key)).toEqual([res.storageKey]);
   });
 
   it("ما بيكبّر صورة صغيرة", async () => {

@@ -5,6 +5,7 @@ import { getStorage } from "@/lib/storage";
 import { detectFileType } from "@/utils/file-type";
 import { ImageError } from "@/features/catalog/errors";
 import { PRODUCT_IMAGE_MAX_BYTES, PRODUCT_IMAGE_MAX_DIMENSION } from "@/features/catalog/constants";
+import { generateVariantsLater } from "./image-variants";
 
 export type ProcessedImage = { storageKey: string; width: number; height: number };
 
@@ -36,7 +37,11 @@ export function processBrandLogo(bytes: Uint8Array): Promise<ProcessedImage> {
   return processPublicImage(bytes, "brands");
 }
 
-/** صورة بالـ bucket العام: ≤ 4MB، JPEG/PNG/WebP، ضمن 1600×1600، WebP q80 بدون metadata */
+/**
+ * صورة بالـ bucket العام: ≤ 4MB، JPEG/PNG/WebP، ضمن 1600×1600، WebP q80 بدون metadata.
+ * بعد الأصلية: النسخ المصغّرة بالخلفية (`after()` — لازم جوا request، يعني من server action).
+ * الرد ونتيجته متل ما هني؛ شعارات الماركات ما إلها نسخ.
+ */
 async function processPublicImage(bytes: Uint8Array, prefix: string): Promise<ProcessedImage> {
   if (bytes.length === 0) throw new ImageError("IMAGE_EMPTY");
   if (bytes.length > PRODUCT_IMAGE_MAX_BYTES) throw new ImageError("IMAGE_TOO_LARGE");
@@ -60,5 +65,6 @@ async function processPublicImage(bytes: Uint8Array, prefix: string): Promise<Pr
 
   const storageKey = `${prefix}/${randomUUID()}.webp`;
   await getStorage().put("public", storageKey, output.data, "image/webp");
+  generateVariantsLater(storageKey, output.data);
   return { storageKey, width: output.info.width, height: output.info.height };
 }
