@@ -321,7 +321,11 @@ describe("صورة التصنيف", () => {
     expect(await deletedKeys()).toEqual([]);
 
     // القديمة مع نسختيها (480 و 960)
-    const withVariants = (k: string) => [k, k.replace(/\.webp$/, "-480.webp"), k.replace(/\.webp$/, "-960.webp")];
+    const withVariants = (k: string) => [
+      k,
+      k.replace(/\.webp$/, "-480.webp"),
+      k.replace(/\.webp$/, "-960.webp"),
+    ];
     const second = key();
     const replaced = await saveCategoryAction(
       categoryInput({ id, name: `صورة ${suffix}`, imageKey: second }),
