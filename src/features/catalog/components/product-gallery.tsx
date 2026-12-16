@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { PackageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/utils/cn";
@@ -40,7 +40,7 @@ export function ProductGallery({
         )}
       >
         {current ? (
-          <Image
+          <StoreImage
             key={current.url}
             src={current.url}
             alt={current.alt}
@@ -80,7 +80,13 @@ export function ProductGallery({
                   i === index ? "border-2 border-primary" : "border border-input",
                 )}
               >
-                <Image src={image.url} alt="" fill sizes="60px" className="object-contain p-1" />
+                <StoreImage
+                  src={image.url}
+                  alt=""
+                  fill
+                  sizes="60px"
+                  className="object-contain p-1"
+                />
               </button>
             ))}
           </div>

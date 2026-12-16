@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { ImageIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AdminField } from "@/components/admin/admin-field";
@@ -95,11 +95,13 @@ export function ImageUploadField({
       <div className="flex items-center gap-3">
         <span className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
           {url ? (
-            <Image
+            <StoreImage
               src={url}
               alt=""
               fill
               sizes="80px"
+              // النسخ بتنعمل بعد الرفع بثواني (after()) ← المعاينة من الأصلية (بدون 404 مضمون)
+              unoptimized
               className={cn(fit === "contain" ? "object-contain p-1.5" : "object-cover")}
             />
           ) : (

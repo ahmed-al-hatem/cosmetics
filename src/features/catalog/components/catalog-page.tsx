@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -94,7 +94,7 @@ export async function CatalogPage({
             {logoUrl && (
               <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-background md:size-16">
                 {/* الشعار زينة جنب الاسم المكتوب — alt فاضي */}
-                <Image
+                <StoreImage
                   src={logoUrl}
                   alt=""
                   fill

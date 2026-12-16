@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -114,7 +114,7 @@ export function AdminBrands({ brands }: { brands: AdminBrand[] }) {
             <li key={brand.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
               <span className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
                 {brand.logoUrl ? (
-                  <Image
+                  <StoreImage
                     src={brand.logoUrl}
                     alt=""
                     fill

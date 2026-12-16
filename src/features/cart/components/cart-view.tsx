@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import {
   CheckIcon,
   MinusIcon,
@@ -272,7 +272,13 @@ function CartLine({
         className="relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface"
       >
         {line.image ? (
-          <Image src={line.image.url} alt="" fill sizes="72px" className="object-contain p-1" />
+          <StoreImage
+            src={line.image.url}
+            alt=""
+            fill
+            sizes="72px"
+            className="object-contain p-1"
+          />
         ) : (
           <PackageIcon className="size-8 text-muted-foreground" strokeWidth={1.2} />
         )}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { StoreImage } from "@/components/store-image";
 import {
   ArrowRightIcon,
   ClockIcon,
@@ -56,7 +56,7 @@ export async function HomePage({ locale, data }: { locale: Locale; data: HomePag
                 >
                   <span className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-accent text-accent-foreground transition-transform group-active:scale-[.97]">
                     {c.imageUrl ? (
-                      <Image
+                      <StoreImage
                         src={c.imageUrl}
                         alt=""
                         fill
